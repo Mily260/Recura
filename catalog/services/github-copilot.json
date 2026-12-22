@@ -1,0 +1,14 @@
+{
+  "slug": "github-copilot",
+  "name": "GitHub Copilot",
+  "aliases": ["Copilot", "GitHub"],
+  "category": "Software & Cloud",
+  "icon": "github-copilot.svg",
+  "websiteUrl": "https://github.com/features/copilot",
+  "cancelUrl": "https://github.com/settings/copilot",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro Monthly", "price": 10.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 100.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

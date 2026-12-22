@@ -1,0 +1,14 @@
+{
+  "slug": "amazon-prime",
+  "name": "Amazon Prime",
+  "aliases": ["Prime Video", "Amazon Prime PL"],
+  "category": "Streaming",
+  "icon": "amazon-prime.svg",
+  "websiteUrl": "https://www.amazon.pl/prime",
+  "cancelUrl": "https://www.amazon.pl/mc/pipelines/cancellation",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Monthly", "price": 10.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Annual", "price": 49.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

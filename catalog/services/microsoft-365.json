@@ -1,0 +1,15 @@
+{
+  "slug": "microsoft-365",
+  "name": "Microsoft 365",
+  "aliases": ["Office 365", "MS 365", "OneDrive"],
+  "category": "Software & Cloud",
+  "icon": "microsoft-365.svg",
+  "websiteUrl": "https://www.microsoft.com/microsoft-365",
+  "cancelUrl": "https://account.microsoft.com/services",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Personal Monthly", "price": 29.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Personal Annual", "price": 299.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Annual", "price": 429.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

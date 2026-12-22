@@ -40,6 +40,38 @@ const sampleUser: UserProfile = {
   updatedAt: '2026-12-22T12:00:00Z',
 };
 
+const emptyDashboard = {
+  baseCurrency: 'PLN',
+  asOfDate: '2026-12-22',
+  exchangeRateDate: '2026-12-22',
+  missingCurrencies: [],
+  normalizedMonthlyTotal: 0,
+  normalizedYearlyTotal: 0,
+  currentMonthSpent: 0,
+  currentMonthRemaining: 0,
+  activeSubscriptionsCount: 0,
+  trialSubscriptionsCount: 0,
+  categoryBreakdown: [],
+  upcoming7Days: [],
+  upcoming30Days: [],
+};
+
+function stubCommonAuthenticatedRoutes(url: string): Response | null {
+  if (url === '/api/v1/dashboard') {
+    return mockJsonResponse(emptyDashboard);
+  }
+  if (url.startsWith('/api/v1/subscriptions')) {
+    return mockJsonResponse([]);
+  }
+  if (url === '/api/v1/categories') {
+    return mockJsonResponse([]);
+  }
+  if (url === '/api/v1/payment-methods') {
+    return mockJsonResponse([]);
+  }
+  return null;
+}
+
 describe('Auth flow', () => {
   beforeEach(async () => {
     clearTokens();
@@ -129,7 +161,7 @@ describe('Auth flow', () => {
             timestampUtc: '2026-12-22T12:05:00Z',
           });
         }
-        return mockJsonResponse({}, 404);
+        return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
       });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -143,8 +175,11 @@ describe('Auth flow', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(getTokens()?.accessToken).toBe('access-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Base currency'), { target: { value: 'EUR' } });
     fireEvent.change(screen.getByLabelText('Interface language'), { target: { value: 'pl' } });
@@ -190,13 +225,13 @@ describe('Auth flow', () => {
             timestampUtc: '2026-12-22T12:05:00Z',
           });
         }
-        return mockJsonResponse({}, 404);
+        return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
       });
     vi.stubGlobal('fetch', fetchMock);
 
     renderApp();
 
-    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     await waitFor(() => {
       expect(getTokens()).toEqual({
         accessToken: 'fresh-access',

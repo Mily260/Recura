@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Recura.Api.Contracts;
 
 namespace Recura.Tests;
@@ -13,6 +14,13 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     private readonly WebApplicationFactory<Program> _factory = factory.WithWebHostBuilder(builder =>
     {
         builder.UseEnvironment("Development");
+        builder.ConfigureAppConfiguration((_, configBuilder) =>
+        {
+            configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ExchangeRates:Enabled"] = "false",
+            });
+        });
     });
 
     [Fact]

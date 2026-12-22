@@ -1,0 +1,15 @@
+{
+  "slug": "xbox-game-pass",
+  "name": "Xbox Game Pass",
+  "aliases": ["Game Pass", "PC Game Pass", "Xbox"],
+  "category": "Gaming",
+  "icon": "xbox-game-pass.svg",
+  "websiteUrl": "https://www.xbox.com/xbox-game-pass",
+  "cancelUrl": "https://account.microsoft.com/services",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Core", "price": 29.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "PC Game Pass", "price": 47.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Ultimate", "price": 73.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

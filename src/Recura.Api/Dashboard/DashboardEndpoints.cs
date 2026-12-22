@@ -1,0 +1,77 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Recura.Api.Auth;
+using Recura.Application.Common;
+using Recura.Application.Dashboard;
+using Recura.Application.ExchangeRates;
+using Recura.Domain.Subscriptions;
+using Recura.Domain.Users;
+using Recura.Infrastructure.ExchangeRates;
+using Recura.Infrastructure.Persistence;
+
+namespace Recura.Api.Dashboard;
+
+public static class DashboardEndpoints
+{
+    public static RouteGroupBuilder MapDashboardEndpoints(this RouteGroupBuilder apiV1)
+    {
+        ArgumentNullException.ThrowIfNull(apiV1);
+
+        apiV1.MapGet("/dashboard", GetDashboardAsync)
+            .RequireAuthorization()
+            .WithName("GetDashboard")
+            .WithTags("Dashboard")
+            .WithSummary("Returns normalized subscription totals, category breakdown, and upcoming payments.")
+            .Produces<DashboardResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        return apiV1;
+    }
+
+    private static async Task<IResult> GetDashboardAsync(
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        ExchangeRateSyncService exchangeRateSyncService,
+        IOptions<ExchangeRateOptions> exchangeRateOptions,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        User? user = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+
+        if (user is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, user.Timezone);
+        string pivotCurrency = exchangeRateOptions.Value.BaseCurrency.Trim().ToUpperInvariant();
+        ExchangeRateLookupResult latestRates = await exchangeRateSyncService.GetLatestRatesAsync(
+            pivotCurrency,
+            cancellationToken);
+
+        List<Subscription> subscriptions = await dbContext.Subscriptions
+            .AsNoTracking()
+            .Include(s => s.Category)
+            .Where(s => s.UserId == userId && s.DeletedAt == null
+                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
+            .ToListAsync(cancellationToken);
+
+        DashboardResponse dashboard = DashboardCalculator.Compute(
+            user.BaseCurrency,
+            userToday,
+            latestRates.RateDate,
+            latestRates.Rates,
+            pivotCurrency,
+            subscriptions);
+
+        return TypedResults.Ok(dashboard);
+    }
+}

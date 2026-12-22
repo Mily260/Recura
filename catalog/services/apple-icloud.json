@@ -1,0 +1,15 @@
+{
+  "slug": "apple-icloud",
+  "name": "Apple iCloud+",
+  "aliases": ["iCloud", "iCloud+", "Apple Storage"],
+  "category": "Software & Cloud",
+  "icon": "apple-icloud.svg",
+  "websiteUrl": "https://www.apple.com/icloud/",
+  "cancelUrl": "https://support.apple.com/HT202039",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "50 GB", "price": 4.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "200 GB", "price": 14.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "2 TB", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

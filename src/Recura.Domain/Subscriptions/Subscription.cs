@@ -1,0 +1,32 @@
+using Recura.Domain.Billing;
+using Recura.Domain.Users;
+
+namespace Recura.Domain.Subscriptions;
+
+public sealed class Subscription
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public Guid UserId { get; init; }
+    public Guid? CategoryId { get; set; }
+    public Guid? PaymentMethodId { get; set; }
+    public string? CatalogSlug { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Notes { get; set; }
+    public string? Icon { get; set; }
+    public SubscriptionStatus Status { get; set; } = SubscriptionStatus.Active;
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = "PLN";
+    public BillingIntervalUnit IntervalUnit { get; set; } = BillingIntervalUnit.Month;
+    public int IntervalCount { get; set; } = 1;
+    public DateOnly BillingAnchorDate { get; set; }
+    public DateOnly NextBillingDate { get; set; }
+    public DateOnly? TrialEndDate { get; set; }
+    public int NotifyDaysBefore { get; set; } = 3;
+    public string? CancelUrl { get; set; }
+    public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
+    public User User { get; init; } = null!;
+    public Category? Category { get; set; }
+    public PaymentMethod? PaymentMethod { get; set; }
+}

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLogoutMutation, useUpdateProfileMutation } from '../../api/auth';
+import { useUpdateProfileMutation } from '../../api/auth';
 import type { UserProfile } from '../../api/authTypes';
 import { useHealthQuery } from '../../api/health';
 
@@ -44,7 +44,6 @@ export function ProfileSettings({ user }: ProfileSettingsProps) {
   const { t, i18n } = useTranslation();
   const healthQuery = useHealthQuery();
   const updateProfileMutation = useUpdateProfileMutation();
-  const logoutMutation = useLogoutMutation();
 
   const [baseCurrency, setBaseCurrency] = useState(user.baseCurrency);
   const [timezone, setTimezone] = useState(user.timezone);
@@ -84,160 +83,143 @@ export function ProfileSettings({ user }: ProfileSettingsProps) {
         : 'bg-recura-slate';
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-recura-navy px-6 py-12 text-recura-white">
-      <section className="w-full max-w-lg rounded-2xl border border-recura-surface-elevated bg-recura-surface p-8 shadow-2xl">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img src="/favicon.svg" alt={t('app.logoAlt')} className="h-10 w-10" />
-            <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-recura-white">
-                {t('app.name')}
-              </h1>
-              <p className="text-xs font-medium text-recura-slate-muted">
-                {t('profile.signedInAs')} <span className="text-recura-white">{user.email}</span>
-              </p>
-            </div>
+    <section
+      aria-labelledby="profile-settings-title"
+      className="rounded-2xl border border-recura-surface-elevated bg-recura-surface p-6 shadow-xl sm:p-8"
+    >
+      <div className="mb-6">
+        <h1
+          id="profile-settings-title"
+          className="font-display text-xl font-bold tracking-tight text-recura-white"
+        >
+          {t('profile.title')}
+        </h1>
+        <p className="mt-1 text-xs font-medium text-recura-slate-muted">
+          {t('profile.signedInAs')} <span className="text-recura-white">{user.email}</span>
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="profile-currency"
+              className="mb-1.5 block text-sm font-medium text-recura-white"
+            >
+              {t('profile.baseCurrencyLabel')}
+            </label>
+            <select
+              id="profile-currency"
+              name="baseCurrency"
+              value={baseCurrency}
+              onChange={(event) => setBaseCurrency(event.target.value)}
+              className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-recura-cyan"
+            >
+              {COMMON_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <button
-            type="button"
-            disabled={logoutMutation.isPending}
-            onClick={() => logoutMutation.mutate()}
-            className="rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-1.5 text-xs font-semibold text-recura-slate-muted transition-colors hover:text-recura-white disabled:opacity-60"
-          >
-            {logoutMutation.isPending ? t('profile.signingOut') : t('profile.signOut')}
-          </button>
-        </header>
+          <div>
+            <label
+              htmlFor="profile-locale"
+              className="mb-1.5 block text-sm font-medium text-recura-white"
+            >
+              {t('profile.localeLabel')}
+            </label>
+            <select
+              id="profile-locale"
+              name="locale"
+              value={locale}
+              onChange={(event) => setLocale(event.target.value === 'pl' ? 'pl' : 'en')}
+              className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-recura-cyan"
+            >
+              <option value="en">{t('profile.localeEn')}</option>
+              <option value="pl">{t('profile.localePl')}</option>
+            </select>
+          </div>
+        </div>
 
-        <div
-          className="my-6 h-0.5 w-full rounded-full"
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="profile-timezone"
+              className="mb-1.5 block text-sm font-medium text-recura-white"
+            >
+              {t('profile.timezoneLabel')}
+            </label>
+            <select
+              id="profile-timezone"
+              name="timezone"
+              value={timezone}
+              onChange={(event) => setTimezone(event.target.value)}
+              className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-recura-cyan"
+            >
+              {timezones.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-notify-time"
+              className="mb-1.5 block text-sm font-medium text-recura-white"
+            >
+              {t('profile.notifyTimeLabel')}
+            </label>
+            <input
+              id="profile-notify-time"
+              name="notifyTimeLocal"
+              type="time"
+              required
+              value={notifyTime}
+              onChange={(event) => setNotifyTime(event.target.value)}
+              className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white tabular-nums focus:border-recura-cyan focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-recura-cyan"
+            />
+          </div>
+        </div>
+
+        {updateProfileMutation.isSuccess ? (
+          <p
+            role="status"
+            className="rounded-lg border border-recura-mint/30 bg-emerald-950/30 px-3 py-2 text-sm text-recura-mint"
+          >
+            {t('profile.savedMessage')}
+          </p>
+        ) : null}
+
+        {updateProfileMutation.isError ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200"
+          >
+            {t('profile.errorMessage')}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={updateProfileMutation.isPending}
+          className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-recura-navy transition-opacity hover:opacity-95 disabled:opacity-60 sm:w-auto sm:px-6"
           style={{ background: 'var(--recura-gradient)' }}
-        />
+        >
+          {updateProfileMutation.isPending ? t('profile.savingButton') : t('profile.saveButton')}
+        </button>
+      </form>
 
-        <h2 className="mb-4 text-lg font-semibold text-recura-white">{t('profile.title')}</h2>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="profile-currency"
-                className="mb-1.5 block text-sm font-medium text-recura-white"
-              >
-                {t('profile.baseCurrencyLabel')}
-              </label>
-              <select
-                id="profile-currency"
-                name="baseCurrency"
-                value={baseCurrency}
-                onChange={(event) => setBaseCurrency(event.target.value)}
-                className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none"
-              >
-                {COMMON_CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="profile-locale"
-                className="mb-1.5 block text-sm font-medium text-recura-white"
-              >
-                {t('profile.localeLabel')}
-              </label>
-              <select
-                id="profile-locale"
-                name="locale"
-                value={locale}
-                onChange={(event) => setLocale(event.target.value === 'pl' ? 'pl' : 'en')}
-                className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none"
-              >
-                <option value="en">{t('profile.localeEn')}</option>
-                <option value="pl">{t('profile.localePl')}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="profile-timezone"
-                className="mb-1.5 block text-sm font-medium text-recura-white"
-              >
-                {t('profile.timezoneLabel')}
-              </label>
-              <select
-                id="profile-timezone"
-                name="timezone"
-                value={timezone}
-                onChange={(event) => setTimezone(event.target.value)}
-                className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white focus:border-recura-cyan focus:outline-none"
-              >
-                {timezones.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="profile-notify-time"
-                className="mb-1.5 block text-sm font-medium text-recura-white"
-              >
-                {t('profile.notifyTimeLabel')}
-              </label>
-              <input
-                id="profile-notify-time"
-                name="notifyTimeLocal"
-                type="time"
-                required
-                value={notifyTime}
-                onChange={(event) => setNotifyTime(event.target.value)}
-                className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2.5 text-sm text-recura-white tabular-nums focus:border-recura-cyan focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {updateProfileMutation.isSuccess ? (
-            <p
-              role="status"
-              className="rounded-lg border border-recura-mint/30 bg-emerald-950/30 px-3 py-2 text-sm text-recura-mint"
-            >
-              {t('profile.savedMessage')}
-            </p>
-          ) : null}
-
-          {updateProfileMutation.isError ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200"
-            >
-              {t('profile.errorMessage')}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={updateProfileMutation.isPending}
-            className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-recura-navy transition-opacity hover:opacity-95 disabled:opacity-60"
-            style={{ background: 'var(--recura-gradient)' }}
-          >
-            {updateProfileMutation.isPending ? t('profile.savingButton') : t('profile.saveButton')}
-          </button>
-        </form>
-
-        <footer className="mt-8 flex items-center justify-between rounded-xl bg-recura-navy px-4 py-3 text-sm">
-          <span className="text-recura-slate-muted">{t('health.label')}</span>
-          <span className="inline-flex items-center gap-2 font-medium tabular-nums">
-            <span className={`h-2.5 w-2.5 rounded-full ${statusColorClass}`} aria-hidden="true" />
-            {statusText}
-          </span>
-        </footer>
-      </section>
-    </main>
+      <footer className="mt-6 flex items-center justify-between rounded-xl bg-recura-navy px-4 py-3 text-sm">
+        <span className="text-recura-slate-muted">{t('health.label')}</span>
+        <span className="inline-flex items-center gap-2 font-medium tabular-nums">
+          <span className={`h-2.5 w-2.5 rounded-full ${statusColorClass}`} aria-hidden="true" />
+          {statusText}
+        </span>
+      </footer>
+    </section>
   );
 }

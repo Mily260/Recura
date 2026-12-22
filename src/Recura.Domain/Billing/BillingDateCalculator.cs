@@ -26,6 +26,49 @@ public static class BillingDateCalculator
         DateOnly anchorDate,
         BillingIntervalUnit unit,
         int intervalCount,
+        DateOnly onOrAfter) =>
+        GetNextCycleAndDate(anchorDate, unit, intervalCount, onOrAfter).Date;
+
+    public static IReadOnlyList<DateOnly> GetOccurrencesInRange(
+        DateOnly anchorDate,
+        BillingIntervalUnit unit,
+        int intervalCount,
+        DateOnly startInclusive,
+        DateOnly endInclusive)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(intervalCount, 0);
+
+        if (!Enum.IsDefined(unit))
+        {
+            throw new ArgumentOutOfRangeException(nameof(unit), unit, null);
+        }
+
+        if (endInclusive < startInclusive || endInclusive < anchorDate)
+        {
+            return [];
+        }
+
+        (int cycle, DateOnly candidate) = GetNextCycleAndDate(anchorDate, unit, intervalCount, startInclusive);
+        if (candidate > endInclusive)
+        {
+            return [];
+        }
+
+        List<DateOnly> occurrences = [];
+        while (candidate <= endInclusive)
+        {
+            occurrences.Add(candidate);
+            cycle = checked(cycle + 1);
+            candidate = GetOccurrence(anchorDate, unit, intervalCount, cycle);
+        }
+
+        return occurrences;
+    }
+
+    private static (int Cycle, DateOnly Date) GetNextCycleAndDate(
+        DateOnly anchorDate,
+        BillingIntervalUnit unit,
+        int intervalCount,
         DateOnly onOrAfter)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(intervalCount, 0);
@@ -37,7 +80,7 @@ public static class BillingDateCalculator
 
         if (onOrAfter <= anchorDate)
         {
-            return anchorDate;
+            return (0, anchorDate);
         }
 
         int cycle = unit switch
@@ -56,6 +99,6 @@ public static class BillingDateCalculator
             candidate = GetOccurrence(anchorDate, unit, intervalCount, cycle);
         }
 
-        return candidate;
+        return (cycle, candidate);
     }
 }

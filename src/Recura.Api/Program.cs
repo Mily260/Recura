@@ -1,16 +1,29 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Recura.Api.Auth;
+using Recura.Api.Catalog;
+using Recura.Api.Categories;
 using Recura.Api.Contracts;
+using Recura.Api.Dashboard;
+using Recura.Api.PaymentMethods;
+using Recura.Api.Subscriptions;
 using Recura.Application;
 using Recura.Infrastructure;
+using Recura.Infrastructure.Catalog;
 using Recura.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -77,6 +90,25 @@ apiV1.MapGet("/health", () =>
     .WithSummary("Returns API liveness and server UTC timestamp.");
 
 apiV1.MapAuthEndpoints();
+apiV1.MapCategoryEndpoints();
+apiV1.MapPaymentMethodEndpoints();
+apiV1.MapSubscriptionEndpoints();
+apiV1.MapCatalogEndpoints();
+apiV1.MapDashboardEndpoints();
+
+string? catalogIconsDir = CatalogPathResolver.ResolveIconsDirectory(
+    app.Configuration[$"{CatalogOptions.SectionName}:Path"],
+    app.Environment.ContentRootPath,
+    AppContext.BaseDirectory);
+
+if (catalogIconsDir is not null)
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(catalogIconsDir),
+        RequestPath = "/catalog/icons",
+    });
+}
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

@@ -1,0 +1,15 @@
+{
+  "slug": "netflix",
+  "name": "Netflix",
+  "aliases": ["Netflix Streaming"],
+  "category": "Streaming",
+  "icon": "netflix.svg",
+  "websiteUrl": "https://www.netflix.com",
+  "cancelUrl": "https://www.netflix.com/cancelplan",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Basic", "price": 33.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard", "price": 49.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium", "price": 67.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

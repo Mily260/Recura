@@ -1,0 +1,16 @@
+{
+  "slug": "playstation-plus",
+  "name": "PlayStation Plus",
+  "aliases": ["PS Plus", "PSN", "PlayStation"],
+  "category": "Gaming",
+  "icon": "playstation-plus.svg",
+  "websiteUrl": "https://www.playstation.com/ps-plus/",
+  "cancelUrl": "https://www.playstation.com/acct/management",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Essential Monthly", "price": 37.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Essential Annual", "price": 295.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Extra Annual", "price": 520.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 630.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -14,4 +14,14 @@
   select:user-invalid {
     border-color: #fb7185;
   }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(9 13 22 / 0.75);
+  }
 }

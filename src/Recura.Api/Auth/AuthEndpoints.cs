@@ -2,8 +2,8 @@ using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Recura.Application.Auth;
+using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
 using Recura.Infrastructure.Auth;
 using Recura.Infrastructure.Persistence;
@@ -123,6 +123,7 @@ public static class AuthEndpoints
 
         AuthResponse response = IssueTokens(user, request.DeviceName, dbContext, tokenService, utcNow);
         dbContext.Users.Add(user);
+        dbContext.Categories.AddRange(DefaultCategories.CreateForUser(user.Id, utcNow));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return TypedResults.Created("/api/v1/auth/me", response);
@@ -251,7 +252,7 @@ public static class AuthEndpoints
         RecuraDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out Guid userId))
+        if (!principal.TryGetUserId(out Guid userId))
         {
             return Results.Unauthorized();
         }
@@ -273,7 +274,7 @@ public static class AuthEndpoints
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out Guid userId))
+        if (!principal.TryGetUserId(out Guid userId))
         {
             return Results.Unauthorized();
         }
@@ -341,12 +342,6 @@ public static class AuthEndpoints
             user.UpdatedAt);
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
-
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
-    {
-        string? sub = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return Guid.TryParse(sub, out userId);
-    }
 
     private static IResult InvalidRefreshToken() =>
         Results.Problem(

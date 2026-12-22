@@ -1,0 +1,14 @@
+{
+  "slug": "chatgpt-plus",
+  "name": "ChatGPT Plus",
+  "aliases": ["ChatGPT", "OpenAI", "OpenAI Plus"],
+  "category": "Software & Cloud",
+  "icon": "chatgpt-plus.svg",
+  "websiteUrl": "https://chatgpt.com",
+  "cancelUrl": "https://chatgpt.com/#settings/Subscription",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Plus", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro", "price": 200.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

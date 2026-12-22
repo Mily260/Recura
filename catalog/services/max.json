@@ -1,0 +1,15 @@
+{
+  "slug": "max",
+  "name": "Max",
+  "aliases": ["HBO Max", "HBO"],
+  "category": "Streaming",
+  "icon": "max.svg",
+  "websiteUrl": "https://www.max.com",
+  "cancelUrl": "https://auth.max.com/subscription",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Basic with Ads", "price": 19.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard", "price": 29.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

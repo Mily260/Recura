@@ -1,0 +1,270 @@
+using Recura.Domain.Billing;
+using Recura.Domain.Subscriptions;
+
+namespace Recura.Application.Dashboard;
+
+public static class DashboardCalculator
+{
+    private const string UncategorizedName = "Uncategorized";
+    private const string UncategorizedColorHex = "#64748B";
+
+    public static DashboardResponse Compute(
+        string baseCurrency,
+        DateOnly asOfDate,
+        DateOnly? exchangeRateDate,
+        IReadOnlyDictionary<string, decimal> ratesPerPivot,
+        string pivotCurrency,
+        IEnumerable<Subscription> subscriptions)
+    {
+        ArgumentNullException.ThrowIfNull(ratesPerPivot);
+        ArgumentNullException.ThrowIfNull(subscriptions);
+
+        string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
+        string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
+
+        Dictionary<string, decimal> rates = new(ratesPerPivot.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
+        {
+            if (entry.Value > 0m)
+            {
+                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
+            }
+        }
+
+        DateOnly firstOfMonth = new(asOfDate.Year, asOfDate.Month, 1);
+        DateOnly lastOfMonth = new(asOfDate.Year, asOfDate.Month, DateTime.DaysInMonth(asOfDate.Year, asOfDate.Month));
+
+        SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
+        Dictionary<Guid, CategoryAccumulator> categoryBuckets = [];
+        CategoryAccumulator? uncategorizedBucket = null;
+        List<UpcomingPaymentItem> upcoming7Days = [];
+        List<UpcomingPaymentItem> upcoming30Days = [];
+
+        decimal normalizedMonthlyTotal = 0m;
+        decimal normalizedYearlyTotal = 0m;
+        decimal currentMonthSpent = 0m;
+        decimal currentMonthRemaining = 0m;
+        int activeCount = 0;
+        int trialCount = 0;
+
+        foreach (Subscription sub in subscriptions)
+        {
+            if (sub.DeletedAt is not null ||
+                (sub.Status != SubscriptionStatus.Active && sub.Status != SubscriptionStatus.Trial))
+            {
+                continue;
+            }
+
+            string currency = sub.Currency.Trim().ToUpperInvariant();
+            DateOnly nextBillingDate = BillingDateCalculator.GetNextBillingDate(
+                sub.BillingAnchorDate,
+                sub.IntervalUnit,
+                sub.IntervalCount,
+                asOfDate);
+
+            decimal? amountBase = TryConvertToBase(sub.Amount, currency, normalizedBase, rates, normalizedPivot);
+
+            if (sub.Status == SubscriptionStatus.Active)
+            {
+                activeCount++;
+
+                if (amountBase is null)
+                {
+                    missingCurrencies.Add(currency);
+                }
+                else
+                {
+                    decimal monthly = CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+                    decimal yearly = CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+                    normalizedMonthlyTotal += monthly;
+                    normalizedYearlyTotal += yearly;
+
+                    IReadOnlyList<DateOnly> occurrences = BillingDateCalculator.GetOccurrencesInRange(
+                        sub.BillingAnchorDate,
+                        sub.IntervalUnit,
+                        sub.IntervalCount,
+                        firstOfMonth,
+                        lastOfMonth);
+
+                    foreach (DateOnly occurrence in occurrences)
+                    {
+                        if (occurrence < asOfDate)
+                        {
+                            currentMonthSpent += amountBase.Value;
+                        }
+                        else
+                        {
+                            currentMonthRemaining += amountBase.Value;
+                        }
+                    }
+
+                    Category? activeCategory = sub.Category is { DeletedAt: null } ? sub.Category : null;
+                    if (activeCategory is null)
+                    {
+                        uncategorizedBucket ??= new CategoryAccumulator(null, UncategorizedName, UncategorizedColorHex);
+                        uncategorizedBucket.Add(monthly, yearly);
+                    }
+                    else
+                    {
+                        if (!categoryBuckets.TryGetValue(activeCategory.Id, out CategoryAccumulator? bucket))
+                        {
+                            bucket = new CategoryAccumulator(activeCategory.Id, activeCategory.Name, activeCategory.ColorHex);
+                            categoryBuckets[activeCategory.Id] = bucket;
+                        }
+
+                        bucket.Add(monthly, yearly);
+                    }
+                }
+
+                AddUpcomingIfInWindow(sub, nextBillingDate, currency, amountBase, isTrialEnding: false, asOfDate, upcoming7Days, upcoming30Days);
+            }
+            else if (sub.Status == SubscriptionStatus.Trial)
+            {
+                trialCount++;
+                DateOnly trialDueDate = sub.TrialEndDate ?? nextBillingDate;
+                int daysUntilDue = trialDueDate.DayNumber - asOfDate.DayNumber;
+                if (daysUntilDue is >= 0 and <= 30)
+                {
+                    if (amountBase is null)
+                    {
+                        missingCurrencies.Add(currency);
+                    }
+
+                    AddUpcomingItem(sub, trialDueDate, daysUntilDue, currency, amountBase, isTrialEnding: true, upcoming7Days, upcoming30Days);
+                }
+            }
+        }
+
+        List<CategoryAccumulator> allBuckets = [.. categoryBuckets.Values];
+        if (uncategorizedBucket is not null)
+        {
+            allBuckets.Add(uncategorizedBucket);
+        }
+
+        List<CategoryBreakdownItem> categoryBreakdown = allBuckets
+            .Select(bucket => new CategoryBreakdownItem(
+                bucket.CategoryId,
+                bucket.CategoryName,
+                bucket.ColorHex,
+                bucket.MonthlyAmount,
+                bucket.YearlyAmount,
+                normalizedMonthlyTotal > 0m
+                    ? decimal.Round(bucket.MonthlyAmount * 100m / normalizedMonthlyTotal, 2, MidpointRounding.AwayFromZero)
+                    : 0m,
+                bucket.SubscriptionCount))
+            .OrderByDescending(item => item.MonthlyAmount)
+            .ThenBy(item => item.CategoryName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        upcoming7Days.Sort(CompareUpcomingItems);
+        upcoming30Days.Sort(CompareUpcomingItems);
+
+        return new DashboardResponse(
+            normalizedBase,
+            asOfDate,
+            exchangeRateDate,
+            [.. missingCurrencies],
+            normalizedMonthlyTotal,
+            normalizedYearlyTotal,
+            currentMonthSpent,
+            currentMonthRemaining,
+            activeCount,
+            trialCount,
+            categoryBreakdown,
+            upcoming7Days,
+            upcoming30Days);
+    }
+
+    private static decimal? TryConvertToBase(
+        decimal amount,
+        string fromCurrency,
+        string toCurrency,
+        Dictionary<string, decimal> rates,
+        string pivotCurrency)
+    {
+        if (string.Equals(fromCurrency, toCurrency, StringComparison.Ordinal))
+        {
+            return decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+        }
+
+        bool hasFrom = string.Equals(fromCurrency, pivotCurrency, StringComparison.Ordinal) || rates.ContainsKey(fromCurrency);
+        bool hasTo = string.Equals(toCurrency, pivotCurrency, StringComparison.Ordinal) || rates.ContainsKey(toCurrency);
+        if (!hasFrom || !hasTo)
+        {
+            return null;
+        }
+
+        return CurrencyConverter.Convert(amount, fromCurrency, toCurrency, rates, pivotCurrency);
+    }
+
+    private static void AddUpcomingIfInWindow(
+        Subscription sub,
+        DateOnly dueDate,
+        string currency,
+        decimal? amountBase,
+        bool isTrialEnding,
+        DateOnly asOfDate,
+        List<UpcomingPaymentItem> upcoming7Days,
+        List<UpcomingPaymentItem> upcoming30Days)
+    {
+        int daysUntilDue = dueDate.DayNumber - asOfDate.DayNumber;
+        if (daysUntilDue is >= 0 and <= 30)
+        {
+            AddUpcomingItem(sub, dueDate, daysUntilDue, currency, amountBase, isTrialEnding, upcoming7Days, upcoming30Days);
+        }
+    }
+
+    private static void AddUpcomingItem(
+        Subscription sub,
+        DateOnly dueDate,
+        int daysUntilDue,
+        string currency,
+        decimal? amountBase,
+        bool isTrialEnding,
+        List<UpcomingPaymentItem> upcoming7Days,
+        List<UpcomingPaymentItem> upcoming30Days)
+    {
+        UpcomingPaymentItem item = new(
+            sub.Id,
+            sub.Name,
+            sub.Icon,
+            sub.Status,
+            dueDate,
+            daysUntilDue,
+            sub.Amount,
+            currency,
+            amountBase,
+            isTrialEnding);
+
+        upcoming30Days.Add(item);
+        if (daysUntilDue <= 7)
+        {
+            upcoming7Days.Add(item);
+        }
+    }
+
+    private static int CompareUpcomingItems(UpcomingPaymentItem left, UpcomingPaymentItem right)
+    {
+        int dateComparison = left.DueDate.CompareTo(right.DueDate);
+        return dateComparison != 0
+            ? dateComparison
+            : StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
+    }
+
+    private sealed class CategoryAccumulator(Guid? categoryId, string categoryName, string colorHex)
+    {
+        public Guid? CategoryId { get; } = categoryId;
+        public string CategoryName { get; } = categoryName;
+        public string ColorHex { get; } = colorHex;
+        public decimal MonthlyAmount { get; private set; }
+        public decimal YearlyAmount { get; private set; }
+        public int SubscriptionCount { get; private set; }
+
+        public void Add(decimal monthly, decimal yearly)
+        {
+            MonthlyAmount += monthly;
+            YearlyAmount += yearly;
+            SubscriptionCount++;
+        }
+    }
+}

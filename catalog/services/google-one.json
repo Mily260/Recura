@@ -1,0 +1,15 @@
+{
+  "slug": "google-one",
+  "name": "Google One",
+  "aliases": ["Google Drive", "Google Storage", "Google AI"],
+  "category": "Software & Cloud",
+  "icon": "google-one.svg",
+  "websiteUrl": "https://one.google.com",
+  "cancelUrl": "https://one.google.com/settings",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Basic 100 GB", "price": 8.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard 200 GB", "price": 13.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium 2 TB", "price": 46.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

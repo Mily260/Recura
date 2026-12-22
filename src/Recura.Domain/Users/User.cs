@@ -1,3 +1,5 @@
+using Recura.Domain.Subscriptions;
+
 namespace Recura.Domain.Users;
 
 public sealed class User
@@ -12,4 +14,7 @@ public sealed class User
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
     public ICollection<RefreshToken> RefreshTokens { get; } = [];
+    public ICollection<Category> Categories { get; } = [];
+    public ICollection<PaymentMethod> PaymentMethods { get; } = [];
+    public ICollection<Subscription> Subscriptions { get; } = [];
 }

@@ -1,0 +1,14 @@
+{
+  "slug": "claude-pro",
+  "name": "Claude Pro",
+  "aliases": ["Claude", "Anthropic", "Claude Max"],
+  "category": "Software & Cloud",
+  "icon": "claude-pro.svg",
+  "websiteUrl": "https://claude.ai",
+  "cancelUrl": "https://claude.ai/settings/billing",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro Monthly", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 216.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

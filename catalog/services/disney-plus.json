@@ -1,0 +1,15 @@
+{
+  "slug": "disney-plus",
+  "name": "Disney+",
+  "aliases": ["Disney Plus", "Disney"],
+  "category": "Streaming",
+  "icon": "disney-plus.svg",
+  "websiteUrl": "https://www.disneyplus.com",
+  "cancelUrl": "https://www.disneyplus.com/account/subscription",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard", "price": 29.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 499.90, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "hetzner",
+  "name": "Hetzner Cloud",
+  "aliases": ["Hetzner", "Hetzner VPS"],
+  "category": "Software & Cloud",
+  "icon": "hetzner.svg",
+  "websiteUrl": "https://www.hetzner.com/cloud",
+  "cancelUrl": "https://console.hetzner.cloud/",
+  "defaultCurrency": "EUR",
+  "plans": [
+    { "name": "CX22", "price": 3.79, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "CX32", "price": 6.80, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "CPX21", "price": 7.05, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

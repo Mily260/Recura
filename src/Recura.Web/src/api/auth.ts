@@ -85,6 +85,7 @@ export function useUpdateProfileMutation() {
       }),
     onSuccess: (user) => {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user);
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }
@@ -113,6 +114,10 @@ export function useLogoutMutation() {
     onSettled: () => {
       clearTokens();
       queryClient.removeQueries({ queryKey: AUTH_QUERY_KEYS.me });
+      queryClient.removeQueries({ queryKey: ['dashboard'] });
+      queryClient.removeQueries({ queryKey: ['subscriptions'] });
+      queryClient.removeQueries({ queryKey: ['categories'] });
+      queryClient.removeQueries({ queryKey: ['payment-methods'] });
     },
   });
 }

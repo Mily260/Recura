@@ -1,0 +1,15 @@
+{
+  "slug": "cloudflare",
+  "name": "Cloudflare",
+  "aliases": ["Cloudflare Pro", "Cloudflare Domains", "Cloudflare Workers"],
+  "category": "Software & Cloud",
+  "icon": "cloudflare.svg",
+  "websiteUrl": "https://www.cloudflare.com",
+  "cancelUrl": "https://dash.cloudflare.com/?to=/:account/billing/subscriptions",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro Monthly", "price": 25.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 240.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Workers Paid", "price": 5.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

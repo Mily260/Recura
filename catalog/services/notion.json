@@ -1,0 +1,15 @@
+{
+  "slug": "notion",
+  "name": "Notion",
+  "aliases": ["Notion Plus", "Notion AI"],
+  "category": "Software & Cloud",
+  "icon": "notion.svg",
+  "websiteUrl": "https://www.notion.so",
+  "cancelUrl": "https://www.notion.so/my-account",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Plus Monthly", "price": 12.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Plus Annual", "price": 120.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Business Annual", "price": 180.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "allegro-smart",
+  "name": "Allegro Smart!",
+  "aliases": ["Allegro", "Smart!"],
+  "category": "Other",
+  "icon": "allegro-smart.svg",
+  "websiteUrl": "https://allegro.pl/smart",
+  "cancelUrl": "https://allegro.pl/moje-allegro/zakupy/smart",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Monthly", "price": 14.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Annual", "price": 59.90, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}
