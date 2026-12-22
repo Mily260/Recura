@@ -3,14 +3,55 @@
     "name": "Recura",
     "tagline": "Self-hosted tracker subskrypcji dbający o prywatność.",
     "logoAlt": "Sygnet Recura",
-    "phaseBadge": "Faza 0 · Fundamenty",
-    "readyMessage": "Szkielet aplikacji, tokeny marki oraz kontrakt API są gotowe do dalszego rozwoju.",
-    "languageLabel": "Język"
+    "phaseBadge": "Konto i profil",
+    "languageLabel": "Język",
+    "loadingSession": "Sprawdzanie sesji…"
   },
   "health": {
     "label": "Status API",
     "checking": "Sprawdzanie…",
     "online": "Online",
     "offline": "Offline"
+  },
+  "auth": {
+    "modeLabel": "Tryb uwierzytelniania",
+    "loginTab": "Logowanie",
+    "registerTab": "Rejestracja",
+    "loginTitle": "Zaloguj się do Recura",
+    "registerTitle": "Utwórz konto",
+    "emailLabel": "Adres e-mail",
+    "emailPlaceholder": "ty@example.com",
+    "passwordLabel": "Hasło",
+    "passwordHint": "Użyj co najmniej 8 znaków.",
+    "showPassword": "Pokaż hasło",
+    "hidePassword": "Ukryj hasło",
+    "loginSubmit": "Zaloguj się",
+    "loginSubmitting": "Logowanie…",
+    "registerSubmit": "Utwórz konto",
+    "registerSubmitting": "Tworzenie konta…",
+    "registrationDisabled": "Rejestracja nowych kont jest wyłączona na tej instancji.",
+    "errors": {
+      "invalidCredentials": "Nieprawidłowy adres e-mail lub hasło.",
+      "emailTaken": "Konto z tym adresem e-mail już istnieje.",
+      "registrationDisabled": "Rejestracja jest wyłączona na tej instancji.",
+      "validationFailed": "Sprawdź wprowadzone dane i spróbuj ponownie.",
+      "generic": "Wystąpił błąd. Spróbuj ponownie."
+    }
+  },
+  "profile": {
+    "title": "Ustawienia profilu",
+    "signedInAs": "Zalogowano jako",
+    "signOut": "Wyloguj się",
+    "signingOut": "Wylogowywanie…",
+    "baseCurrencyLabel": "Waluta bazowa",
+    "timezoneLabel": "Strefa czasowa",
+    "notifyTimeLabel": "Preferowana godzina powiadomień",
+    "localeLabel": "Język interfejsu",
+    "localeEn": "English",
+    "localePl": "Polski",
+    "saveButton": "Zapisz ustawienia",
+    "savingButton": "Zapisywanie…",
+    "savedMessage": "Ustawienia profilu zostały zapisane.",
+    "errorMessage": "Nie udało się zapisać ustawień. Sprawdź wprowadzone wartości."
   }
 }

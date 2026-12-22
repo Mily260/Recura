@@ -3,14 +3,55 @@
     "name": "Recura",
     "tagline": "Self-hosted, privacy-first subscription tracker.",
     "logoAlt": "Recura logo mark",
-    "phaseBadge": "Phase 0 · Foundation",
-    "readyMessage": "Core workspace, brand tokens, and API contract are connected and ready.",
-    "languageLabel": "Language"
+    "phaseBadge": "Account & Profile",
+    "languageLabel": "Language",
+    "loadingSession": "Checking your session…"
   },
   "health": {
     "label": "API status",
     "checking": "Checking…",
     "online": "Online",
     "offline": "Offline"
+  },
+  "auth": {
+    "modeLabel": "Authentication mode",
+    "loginTab": "Sign in",
+    "registerTab": "Create account",
+    "loginTitle": "Sign in to Recura",
+    "registerTitle": "Create your account",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "passwordHint": "Use at least 8 characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "loginSubmit": "Sign in",
+    "loginSubmitting": "Signing in…",
+    "registerSubmit": "Create account",
+    "registerSubmitting": "Creating account…",
+    "registrationDisabled": "New account registration is disabled on this instance.",
+    "errors": {
+      "invalidCredentials": "Incorrect email address or password.",
+      "emailTaken": "An account with this email address already exists.",
+      "registrationDisabled": "Registration is disabled on this instance.",
+      "validationFailed": "Please check the entered details and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "profile": {
+    "title": "Profile settings",
+    "signedInAs": "Signed in as",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "baseCurrencyLabel": "Base currency",
+    "timezoneLabel": "Timezone",
+    "notifyTimeLabel": "Preferred notification time",
+    "localeLabel": "Interface language",
+    "localeEn": "English",
+    "localePl": "Polski",
+    "saveButton": "Save settings",
+    "savingButton": "Saving…",
+    "savedMessage": "Profile settings saved.",
+    "errorMessage": "Could not save profile settings. Please check your input."
   }
 }

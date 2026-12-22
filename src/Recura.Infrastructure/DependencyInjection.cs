@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Recura.Infrastructure.Auth;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Infrastructure;
@@ -23,6 +24,9 @@ public static class DependencyInjection
                 options.UseNpgsql(connectionString);
             }
         });
+
+        services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddSingleton(TimeProvider.System);
 
         return services;
     }

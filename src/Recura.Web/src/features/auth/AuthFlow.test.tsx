@@ -1,0 +1,208 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import { vi } from 'vitest';
+import type { UserProfile } from '../../api/authTypes';
+import { clearTokens, getTokens, setTokens } from '../../api/tokenStorage';
+import App from '../../App';
+import i18n from '../../i18n';
+
+function renderApp() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+}
+
+function mockJsonResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as Response;
+}
+
+const sampleUser: UserProfile = {
+  id: '01950000-0000-7000-8000-000000000001',
+  email: 'alice@example.com',
+  baseCurrency: 'PLN',
+  timezone: 'UTC',
+  locale: 'en',
+  notifyTimeLocal: '09:00:00',
+  createdAt: '2026-12-22T12:00:00Z',
+  updatedAt: '2026-12-22T12:00:00Z',
+};
+
+describe('Auth flow', () => {
+  beforeEach(async () => {
+    clearTokens();
+    window.localStorage.clear();
+    await i18n.changeLanguage('en');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearTokens();
+  });
+
+  it('uses proper autofill attributes and toggles password visibility', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: string | URL) => {
+        if (String(input) === '/api/v1/auth/config') {
+          return mockJsonResponse({ allowRegistration: true });
+        }
+        return mockJsonResponse({}, 404);
+      }),
+    );
+
+    renderApp();
+
+    const emailInput = await screen.findByLabelText('Email address');
+    const passwordInput = screen.getByLabelText('Password');
+
+    expect(emailInput).toHaveAttribute('autocomplete', 'username');
+    expect(passwordInput).toHaveAttribute('autocomplete', 'current-password');
+    expect(passwordInput).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(passwordInput).toHaveAttribute('type', 'text');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Create account' }));
+    expect(passwordInput).toHaveAttribute('autocomplete', 'new-password');
+  });
+
+  it('hides registration tab when registration is disabled', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(mockJsonResponse({ allowRegistration: false })),
+    );
+
+    renderApp();
+
+    expect(
+      await screen.findByText('New account registration is disabled on this instance.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Create account' })).not.toBeInTheDocument();
+  });
+
+  it('logs in, updates profile settings, and switches interface language to Polish', async () => {
+    const updatedUser: UserProfile = {
+      ...sampleUser,
+      baseCurrency: 'EUR',
+      timezone: 'Europe/Warsaw',
+      locale: 'pl',
+      notifyTimeLocal: '08:30:00',
+      updatedAt: '2026-12-22T12:05:00Z',
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/config') {
+          return mockJsonResponse({ allowRegistration: true });
+        }
+        if (url === '/api/v1/auth/login' && init?.method === 'POST') {
+          return mockJsonResponse({
+            accessToken: 'access-1',
+            accessTokenExpiresAt: '2026-12-22T12:15:00Z',
+            refreshToken: 'refresh-1',
+            refreshTokenExpiresAt: '2027-01-21T12:00:00Z',
+            user: sampleUser,
+          });
+        }
+        if (url === '/api/v1/auth/me' && init?.method === 'PUT') {
+          return mockJsonResponse(updatedUser);
+        }
+        if (url === '/api/v1/health') {
+          return mockJsonResponse({
+            status: 'healthy',
+            service: 'recura-api',
+            timestampUtc: '2026-12-22T12:05:00Z',
+          });
+        }
+        return mockJsonResponse({}, 404);
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    fireEvent.change(await screen.findByLabelText('Email address'), {
+      target: { value: 'alice@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'StrongPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
+    expect(getTokens()?.accessToken).toBe('access-1');
+
+    fireEvent.change(screen.getByLabelText('Base currency'), { target: { value: 'EUR' } });
+    fireEvent.change(screen.getByLabelText('Interface language'), { target: { value: 'pl' } });
+    fireEvent.change(screen.getByLabelText('Preferred notification time'), {
+      target: { value: '08:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    expect(await screen.findByText('Ustawienia profilu zostały zapisane.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ustawienia profilu' })).toBeInTheDocument();
+  });
+
+  it('refreshes expired access token on 401 and retries /api/v1/auth/me', async () => {
+    setTokens({ accessToken: 'expired-access', refreshToken: 'valid-refresh' });
+
+    let meAttempts = 0;
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/me') {
+          meAttempts += 1;
+          if (meAttempts === 1) {
+            return mockJsonResponse({ title: 'Unauthorized' }, 401);
+          }
+          const headers = init?.headers as Record<string, string>;
+          expect(headers.Authorization).toBe('Bearer fresh-access');
+          return mockJsonResponse(sampleUser);
+        }
+        if (url === '/api/v1/auth/refresh' && init?.method === 'POST') {
+          return mockJsonResponse({
+            accessToken: 'fresh-access',
+            accessTokenExpiresAt: '2026-12-22T12:15:00Z',
+            refreshToken: 'fresh-refresh',
+            refreshTokenExpiresAt: '2027-01-21T12:00:00Z',
+            user: sampleUser,
+          });
+        }
+        if (url === '/api/v1/health') {
+          return mockJsonResponse({
+            status: 'healthy',
+            service: 'recura-api',
+            timestampUtc: '2026-12-22T12:05:00Z',
+          });
+        }
+        return mockJsonResponse({}, 404);
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(getTokens()).toEqual({
+        accessToken: 'fresh-access',
+        refreshToken: 'fresh-refresh',
+      });
+    });
+    expect(meAttempts).toBe(2);
+  });
+});

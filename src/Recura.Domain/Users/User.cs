@@ -1,0 +1,15 @@
+namespace Recura.Domain.Users;
+
+public sealed class User
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public string BaseCurrency { get; set; } = "PLN";
+    public string Timezone { get; set; } = "UTC";
+    public string Locale { get; set; } = "en";
+    public TimeOnly NotifyTimeLocal { get; set; } = new(9, 0);
+    public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public ICollection<RefreshToken> RefreshTokens { get; } = [];
+}

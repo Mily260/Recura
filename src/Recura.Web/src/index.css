@@ -9,4 +9,9 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+
+  input:user-invalid,
+  select:user-invalid {
+    border-color: #fb7185;
+  }
 }

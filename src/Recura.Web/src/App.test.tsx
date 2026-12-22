@@ -2,24 +2,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { vi } from 'vitest';
+import { clearTokens } from './api/tokenStorage';
 import App from './App';
 import i18n from './i18n';
 
 describe('App', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+  beforeEach(async () => {
+    clearTokens();
+    await i18n.changeLanguage('en');
   });
 
-  it('renders Recura heading and online status when health endpoint succeeds', async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearTokens();
+  });
+
+  it('renders Recura sign-in screen when unauthenticated', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({
-          status: 'healthy',
-          service: 'recura-api',
-          timestampUtc: '2026-12-22T00:00:00Z',
-        }),
+        status: 200,
+        json: async () => ({ allowRegistration: true }),
       }),
     );
 
@@ -36,6 +40,6 @@ describe('App', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Recura' })).toBeInTheDocument();
-    expect(await screen.findByText('Online')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in to Recura' })).toBeInTheDocument();
   });
 });
