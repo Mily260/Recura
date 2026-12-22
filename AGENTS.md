@@ -34,6 +34,11 @@ Ten plik zawiera bezwzględne zasady architektoniczne, domenowe i jakościowe dl
    * Główne encje domenowe muszą posiadać pola `UpdatedAt` (UTC) oraz `DeletedAt` (Soft Delete) na potrzeby przyszłej synchronizacji mobilnej.
 6. **Internacjonalizacja (i18n):**
    * Na frontendzie **nie wpisuj** tekstów UI na sztywno w komponentach. Każdy tekst musi trafiać do plików tłumaczeń (`en.json` oraz `pl.json`).
+7. **Bezpieczeństwo wychodzących Webhooków:**
+   * `https://` jest dozwolone wszędzie z wyjątkiem adresów link-local / metadanych chmury (`169.254.0.0/16`, `fe80::/10`, `fd00:ec2::254`).
+   * Zwykłe `http://` jest domyślnie zablokowane i dozwolone **wyłącznie** dla prywatnych sieci LAN/Docker/loopback przy `ALLOW_LAN_HTTP_WEBHOOKS=true` (z `AllowAutoRedirect = false`).
+8. **Zasoby marki:**
+   * Nie nadpisuj gotowych zasobów marki w `src/Recura.Web/public/` (`favicon*`, `pwa*`, `apple-touch-icon.png`, `site.webmanifest`) ani `src/Recura.Web/src/styles/theme.css`.
 
 ---
 
@@ -62,8 +67,9 @@ dotnet build --no-incremental
 dotnet test
 
 # Frontend
-cd src/Web
+cd src/Recura.Web
 npm run lint
+npm run format:check
 npm run typecheck
 npm run test
 npm run build
@@ -74,3 +80,4 @@ npm run build
 * Pracuj małymi krokami (Vertical Slices) zgodnie z `docs/ROADMAP.md`.
 * Dla każdej nowej reguły w silniku rozliczeń (daty, waluty, normalizacja kosztów) pisz testy jednostkowe (xUnit) **przed** lub równolegle z implementacją (TDD).
 * Nie dodawaj zewnętrznych płatnych usług chmurowych ani zależności łamiących self-hosting w Dockerze.
+* Po wygenerowaniu migracji EF Core (`dotnet-ef`) uruchom `dotnet format Recura.sln` oraz wyciągnij stałe tablice kolumn indeksów złożonych do pól `private static readonly string[]` (wymóg `CA1861` przy `TreatWarningsAsErrors`), a zgodność modelu weryfikuj przez `MigrationTests`.
