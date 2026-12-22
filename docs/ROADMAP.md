@@ -1,0 +1,35 @@
+# ROADMAP.md — Plan Wdrożenia (Recura / Vertical Slices)
+
+Plan jest podzielony na małe, niezależne etapy przystosowane do zlecania agentowi AI. Każdy krok musi kończyć się przejściem `make check` i działającym stanem repozytorium.
+
+---
+
+## Faza 0: Fundamenty i środowisko (Szkielet)
+* **Krok 0.1:** Inicjalizacja solucji .NET 10 (`Recura.Domain`, `Recura.Application`, `Recura.Infrastructure`, `Recura.Api`, `Recura.Tests`) oraz projektu React + Vite + TypeScript + Tailwind w `src/Web`.
+* **Krok 0.2:** Konfiguracja `docker-compose.yml` (PostgreSQL), `Makefile` (`make check`, `make dev`), linterów (`dotnet format`, ESLint, Prettier) oraz GitHub Actions CI.
+* **Krok 0.3:** Podpięcie EF Core + Npgsql, inicjalna migracja dla tabeli `users` oraz konfiguracja generowania OpenAPI 3.1 + skryptu generującego typy TS na frontendzie.
+
+## Faza 1: Silnik Domenowy (TDD — bez UI)
+* **Krok 1.1:** Implementacja `BillingDateCalculator` (obsługa `Day`, `Week`, `Month`, `Year`, interwałów oraz pułapki 31. dnia miesiąca i 29 lutego) + pełny zestaw testów jednostkowych.
+* **Krok 1.2:** Implementacja `CostNormalizer` (przeliczanie każdego cyklu na koszt miesięczny i roczny) oraz `CurrencyConverter` (na typie `decimal`) + testy jednostkowe.
+
+## Faza 2: Uwierzytelnianie i Profil
+* **Krok 2.1:** Backend Auth: rejestracja (z flagą `ALLOW_REGISTRATION`), logowanie (Argon2id), JWT Access Token + Refresh Token z rotacją, endpoint `/api/v1/auth/me` i edycja ustawień profilu.
+* **Krok 2.2:** Frontend Auth: konfiguracja `i18next` (`pl.json`, `en.json`), ekrany logowania/rejestracji, obsługa odświeżania tokenu i ustawień profilu (waluta, strefa czasowa, język).
+
+## Faza 3: Rdzeń MVP (Subskrypcje, Katalog, Dashboard)
+* **Krok 3.1:** Migracje dla `categories`, `payment_methods`, `subscriptions` oraz pełne CRUD API z walidacją `FluentValidation` i domyślnym zestawem kategorii dla nowego użytkownika.
+* **Krok 3.2:** Loader katalogu szablonów `/catalog/services/*.json` (na start 15–20 popularnych usług) + endpoint wyszukiwania `/api/v1/catalog`.
+* **Krok 3.3:** Integracja z API kursów walut (ECB/Frankfurter) + `ExchangeRateSyncWorker` + tabela `exchange_rates`.
+* **Krok 3.4:** Endpoint `/api/v1/dashboard` zwracający znormalizowane sumy (miesiąc/rok), wydatki w bieżącym miesiącu, rozkład kategorii i nadchodzące płatności (7/30 dni).
+* **Krok 3.5:** Frontend: Dashboard z kartami podsumowania, wykresem kategorii, listą subskrypcji, trybem prywatności oraz formularzem dodawania (ręcznie lub z szablonu).
+
+## Faza 4: Automatyzacja i Powiadomienia
+* **Krok 4.1:** `BillingCycleWorker` — zamykanie minionych cykli, generowanie niezmiennych wpisów w `payment_records`, przesuwanie `next_billing_date`.
+* **Krok 4.2:** System kanałów powiadomień (`notification_channels` + `notification_logs`) oraz `NotificationWorker` z obsługą stref czasowych i idempotentnością.
+* **Krok 4.3:** Implementacja dostawców: SMTP (e-mail), generyczny Webhook (JSON POST) oraz Web Push (PWA).
+
+## Faza 5: Eksport, PWA i Produkcja
+* **Krok 5.1:** Eksport/Import JSON oraz eksport CSV (Backend + Frontend).
+* **Krok 5.2:** Dopracowanie manifestu PWA, ikon, Service Workera i responsywności mobilnej.
+* **Krok 5.3:** Multi-stage `Dockerfile` (jeden obraz łączący API i SPA), dokumentacja `README.md` z instrukcją `docker compose up -d` i publikacja v1.0 na GitHubie.

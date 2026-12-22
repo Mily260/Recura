@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19233B"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <linearGradient id="recura-grad" x1="72" y1="56" x2="432" y2="456" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00D2FF"/>
+      <stop offset="100%" stop-color="#00F5A0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="4"/>
+  <g transform="translate(66.56, 66.56) scale(0.74)">
+    <path
+      d="M 206.67 381.58 L 158.63 429.63 A 32.00 32.00 0 0 1 104.00 407.00 L 104.00 153.00 A 80.00 80.00 0 0 1 184.00 73.00 L 276.00 73.00 A 132.00 132.00 0 0 1 358.32 308.19 A 28.00 28.00 0 0 0 355.98 349.87 L 390.49 384.37 A 32.00 32.00 0 0 1 345.23 429.63 L 180.30 264.70 A 42.00 42.00 0 0 1 168.00 235.00 L 168.00 153.00 A 16.00 16.00 0 0 1 184.00 137.00 L 276.00 137.00 A 68.00 68.00 0 0 1 276.00 273.00 L 188.60 273.00"
+      stroke="url(#recura-grad)"
+      stroke-width="36"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

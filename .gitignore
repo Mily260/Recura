@@ -1,0 +1,121 @@
+# ==============================================================================
+# Environment & Secrets
+# ==============================================================================
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+
+# ==============================================================================
+# .NET / C# (Backend & Tests)
+# ==============================================================================
+bin/
+obj/
+out/
+publish/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Test results & coverage
+TestResults/
+coverage.cobertura.xml
+coverage.opencover.xml
+*.trx
+*.coverage
+*.coveragexml
+
+# User-specific & NuGet files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ==============================================================================
+# Node.js / React / Vite / TypeScript (src/Recura.Web)
+# ==============================================================================
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.cache/
+.eslintcache
+coverage/
+*.local
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==============================================================================
+# Android / Gradle (android/)
+# ==============================================================================
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.cxx/
+android/.externalNativeBuild/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ==============================================================================
+# Docker & Local Data
+# ==============================================================================
+docker-data/
+pgdata/
+*.sqlite
+*.sqlite3
+*.db
+
+# ==============================================================================
+# IDEs & Editors
+# ==============================================================================
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+# VS Code (ignore personal settings, allow shared recommendations)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# ==============================================================================
+# Operating Systems
+# ==============================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
