@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-recura}
+      POSTGRES_USER: ${POSTGRES_USER:-recura}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-recura_dev_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recura} -d ${POSTGRES_DB:-recura}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  recura:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-recura};Username=${POSTGRES_USER:-recura};Password=${POSTGRES_PASSWORD:-recura_dev_password}
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      Jwt__Secret: ${JWT_SECRET:-replace-with-a-strong-random-secret-at-least-32-chars}
+      Jwt__Issuer: ${JWT_ISSUER:-recura}
+      Jwt__Audience: ${JWT_AUDIENCE:-recura}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+      WebPush__Subject: ${WEBPUSH_SUBJECT:-}
+      WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
+      WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
+
+volumes:
+  pgdata:

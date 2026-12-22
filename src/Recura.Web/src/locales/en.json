@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "Recura",
+    "tagline": "Self-hosted, privacy-first subscription tracker.",
+    "logoAlt": "Recura logo mark",
+    "phaseBadge": "Phase 0 · Foundation",
+    "readyMessage": "Core workspace, brand tokens, and API contract are connected and ready.",
+    "languageLabel": "Language"
+  },
+  "health": {
+    "label": "API status",
+    "checking": "Checking…",
+    "online": "Online",
+    "offline": "Offline"
+  }
+}

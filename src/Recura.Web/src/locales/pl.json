@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "Recura",
+    "tagline": "Self-hosted tracker subskrypcji dbający o prywatność.",
+    "logoAlt": "Sygnet Recura",
+    "phaseBadge": "Faza 0 · Fundamenty",
+    "readyMessage": "Szkielet aplikacji, tokeny marki oraz kontrakt API są gotowe do dalszego rozwoju.",
+    "languageLabel": "Język"
+  },
+  "health": {
+    "label": "Status API",
+    "checking": "Sprawdzanie…",
+    "online": "Online",
+    "offline": "Offline"
+  }
+}

@@ -1,0 +1,6 @@
+dist
+node_modules
+public
+src/styles/theme.css
+src/api/schema.d.ts
+package-lock.json

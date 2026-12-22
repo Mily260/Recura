@@ -1,0 +1,17 @@
+.git
+.github
+.DS_Store
+.env
+.env.*
+!.env.example
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+docs
+branding
+android
+*.md
+Makefile
+docker-compose.yml
