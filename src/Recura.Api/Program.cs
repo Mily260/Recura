@@ -10,6 +10,7 @@ using Recura.Api.Catalog;
 using Recura.Api.Categories;
 using Recura.Api.Contracts;
 using Recura.Api.Dashboard;
+using Recura.Api.Endpoints;
 using Recura.Api.PaymentMethods;
 using Recura.Api.Subscriptions;
 using Recura.Application;
@@ -95,6 +96,8 @@ apiV1.MapPaymentMethodEndpoints();
 apiV1.MapSubscriptionEndpoints();
 apiV1.MapCatalogEndpoints();
 apiV1.MapDashboardEndpoints();
+apiV1.MapPaymentRecordEndpoints();
+apiV1.MapNotificationEndpoints();
 
 string? catalogIconsDir = CatalogPathResolver.ResolveIconsDirectory(
     app.Configuration[$"{CatalogOptions.SectionName}:Path"],

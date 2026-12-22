@@ -253,5 +253,51 @@
     "delete": "Usuń",
     "confirmDelete": "Potwierdź",
     "cancelDelete": "Anuluj"
+  },
+  "notifications": {
+    "title": "Powiadomienia",
+    "subtitle": "Skonfiguruj przypomnienia o nadchodzących odnowieniach, końcu okresu próbnego i wygasających kartach.",
+    "emailTitle": "E-mail (SMTP)",
+    "emailReady": "Serwer SMTP jest skonfigurowany i gotowy.",
+    "smtpNotConfigured": "Serwer SMTP nie jest jeszcze skonfigurowany na tej instancji.",
+    "emailOverrideLabel": "Własny adres e-mail odbiorcy",
+    "emailOverridePlaceholder": "Opcjonalnie (domyślnie e-mail konta)",
+    "saveEmail": "Zapisz e-mail",
+    "webhooksTitle": "Webhooki",
+    "webhookHttpsHint": "Dozwolone są adresy HTTPS (bez metadanych chmury). Zwykłe HTTP jest wyłączone na tej instancji.",
+    "webhookLanHint": "Dozwolone są adresy HTTPS wszędzie oraz HTTP wyłącznie w prywatnych sieciach LAN.",
+    "webhookUrlLabel": "Adres URL webhooka",
+    "webhookUrlPlaceholder": "https://ntfy.example.com/recura",
+    "addWebhook": "Dodaj webhook",
+    "webhooksEmpty": "Brak skonfigurowanych webhooków.",
+    "webPushTitle": "Web Push (PWA)",
+    "webPushReady": "Subskrybuj tę przeglądarkę, aby otrzymywać powiadomienia systemowe.",
+    "webPushNotConfigured": "Klucze VAPID nie są skonfigurowane na tym serwerze.",
+    "webPushUnsupported": "Ta przeglądarka nie obsługuje powiadomień Web Push.",
+    "subscribePush": "Włącz na tym urządzeniu",
+    "pushDeviceLabel": "Subskrypcja Web Push przeglądarki",
+    "pushDenied": "Przeglądarka zablokowała uprawnienia do powiadomień.",
+    "pushEnabled": "Powiadomienia Web Push włączone na tym urządzeniu.",
+    "enabled": "Aktywne",
+    "disabled": "Wstrzymane",
+    "enable": "Włącz",
+    "sendTest": "Wyślij test",
+    "testSuccess": "Wysłano powiadomienie testowe.",
+    "testFailed": "Nie udało się wysłać powiadomienia testowego.",
+    "saved": "Ustawienia powiadomień zostały zapisane.",
+    "deleted": "Usunięto kanał powiadomień.",
+    "saveError": "Nie udało się zaktualizować ustawień powiadomień.",
+    "webhookError": "Nieprawidłowy lub niedozwolony adres URL webhooka.",
+    "logsTitle": "Ostatnie logi wysyłki",
+    "logsEmpty": "Nie wysłano jeszcze żadnych powiadomień.",
+    "status": {
+      "Sent": "Wysłane",
+      "Failed": "Błąd"
+    },
+    "kind": {
+      "Renewal": "Odnowienie",
+      "TrialEnding": "Koniec okresu próbnego",
+      "CardExpiring": "Wygasająca karta"
+    }
   }
 }

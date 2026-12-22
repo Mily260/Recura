@@ -2,7 +2,7 @@ namespace Recura.Application.Common;
 
 public static class UserTimeHelper
 {
-    public static DateOnly GetLocalToday(TimeProvider timeProvider, string? timezone)
+    public static DateTimeOffset GetLocalDateTime(TimeProvider timeProvider, string? timezone)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
 
@@ -13,7 +13,12 @@ public static class UserTimeHelper
             tz = resolved;
         }
 
-        DateTimeOffset localNow = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), tz);
+        return TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), tz);
+    }
+
+    public static DateOnly GetLocalToday(TimeProvider timeProvider, string? timezone)
+    {
+        DateTimeOffset localNow = GetLocalDateTime(timeProvider, timezone);
         return DateOnly.FromDateTime(localNow.DateTime);
     }
 

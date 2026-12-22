@@ -1,3 +1,5 @@
+using Recura.Domain.Notifications;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 
 namespace Recura.Domain.Users;
@@ -17,4 +19,6 @@ public sealed class User
     public ICollection<Category> Categories { get; } = [];
     public ICollection<PaymentMethod> PaymentMethods { get; } = [];
     public ICollection<Subscription> Subscriptions { get; } = [];
+    public ICollection<PaymentRecord> PaymentRecords { get; } = [];
+    public ICollection<NotificationChannel> NotificationChannels { get; } = [];
 }

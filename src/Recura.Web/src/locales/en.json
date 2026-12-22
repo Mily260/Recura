@@ -239,5 +239,51 @@
     "delete": "Delete",
     "confirmDelete": "Confirm",
     "cancelDelete": "Cancel"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Configure reminders for upcoming renewals, ending trials, and expiring payment cards.",
+    "emailTitle": "Email (SMTP)",
+    "emailReady": "SMTP server is configured and ready.",
+    "smtpNotConfigured": "SMTP is not configured on this server yet.",
+    "emailOverrideLabel": "Custom recipient email",
+    "emailOverridePlaceholder": "Optional override (defaults to account email)",
+    "saveEmail": "Save email",
+    "webhooksTitle": "Webhooks",
+    "webhookHttpsHint": "HTTPS endpoints allowed (excluding cloud metadata). Plain HTTP is disabled on this instance.",
+    "webhookLanHint": "HTTPS endpoints allowed anywhere, and plain HTTP is allowed for private LAN addresses only.",
+    "webhookUrlLabel": "Webhook URL",
+    "webhookUrlPlaceholder": "https://ntfy.example.com/recura",
+    "addWebhook": "Add webhook",
+    "webhooksEmpty": "No webhooks configured yet.",
+    "webPushTitle": "Web Push (PWA)",
+    "webPushReady": "Subscribe this browser for native renewal alerts.",
+    "webPushNotConfigured": "VAPID keys are not configured on this server.",
+    "webPushUnsupported": "This browser does not support Web Push notifications.",
+    "subscribePush": "Enable on this device",
+    "pushDeviceLabel": "Browser Web Push subscription",
+    "pushDenied": "Notification permission was denied by the browser.",
+    "pushEnabled": "Web Push enabled for this device.",
+    "enabled": "Enabled",
+    "disabled": "Paused",
+    "enable": "Enable",
+    "sendTest": "Send test",
+    "testSuccess": "Test notification sent.",
+    "testFailed": "Test notification failed.",
+    "saved": "Notification settings saved.",
+    "deleted": "Notification channel removed.",
+    "saveError": "Could not update notification settings.",
+    "webhookError": "Invalid or disallowed webhook URL.",
+    "logsTitle": "Recent delivery logs",
+    "logsEmpty": "No notifications sent yet.",
+    "status": {
+      "Sent": "Sent",
+      "Failed": "Failed"
+    },
+    "kind": {
+      "Renewal": "Renewal",
+      "TrialEnding": "Trial ending",
+      "CardExpiring": "Card expiring"
+    }
   }
 }

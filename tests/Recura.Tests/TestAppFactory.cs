@@ -40,6 +40,8 @@ internal static class TestAppFactory
                     ["ALLOW_REGISTRATION"] = "true",
                     ["AUTO_MIGRATE"] = "false",
                     ["ExchangeRates:Enabled"] = "false",
+                    ["BillingWorker:Enabled"] = "false",
+                    ["Notifications:Enabled"] = "false",
                     ["Jwt:Secret"] = TestJwtSecret,
                     ["Jwt:Issuer"] = "recura-test",
                     ["Jwt:Audience"] = "recura-test",

@@ -5,6 +5,7 @@ using Recura.Api.Auth;
 using Recura.Application.Common;
 using Recura.Application.Dashboard;
 using Recura.Application.ExchangeRates;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
 using Recura.Infrastructure.ExchangeRates;
@@ -64,13 +65,22 @@ public static class DashboardEndpoints
                 && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
             .ToListAsync(cancellationToken);
 
+        DateOnly firstOfMonth = new(userToday.Year, userToday.Month, 1);
+        DateOnly lastOfMonth = new(userToday.Year, userToday.Month, DateTime.DaysInMonth(userToday.Year, userToday.Month));
+
+        List<PaymentRecord> currentMonthPayments = await dbContext.PaymentRecords
+            .AsNoTracking()
+            .Where(pr => pr.UserId == userId && pr.BillingDate >= firstOfMonth && pr.BillingDate <= lastOfMonth)
+            .ToListAsync(cancellationToken);
+
         DashboardResponse dashboard = DashboardCalculator.Compute(
             user.BaseCurrency,
             userToday,
             latestRates.RateDate,
             latestRates.Rates,
             pivotCurrency,
-            subscriptions);
+            subscriptions,
+            currentMonthPayments);
 
         return TypedResults.Ok(dashboard);
     }

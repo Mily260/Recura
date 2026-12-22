@@ -32,6 +32,8 @@ public sealed class AuthEndpointsTests
                     ["ALLOW_REGISTRATION"] = allowRegistration ? "true" : "false",
                     ["AUTO_MIGRATE"] = "false",
                     ["ExchangeRates:Enabled"] = "false",
+                    ["BillingWorker:Enabled"] = "false",
+                    ["Notifications:Enabled"] = "false",
                     ["Jwt:Secret"] = TestJwtSecret,
                     ["Jwt:Issuer"] = "recura-test",
                     ["Jwt:Audience"] = "recura-test",

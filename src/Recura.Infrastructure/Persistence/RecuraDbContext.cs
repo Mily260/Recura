@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Recura.Domain.ExchangeRates;
+using Recura.Domain.Notifications;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
 
@@ -13,6 +15,9 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
+    public DbSet<NotificationChannel> NotificationChannels => Set<NotificationChannel>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -380,6 +385,205 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnName("fetched_at")
                 .HasColumnType("timestamp with time zone")
                 .IsRequired();
+        });
+
+        modelBuilder.Entity<PaymentRecord>(entity =>
+        {
+            entity.ToTable("payment_records");
+            entity.HasKey(pr => pr.Id);
+
+            entity.Property(pr => pr.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(pr => pr.SubscriptionId)
+                .HasColumnName("subscription_id")
+                .IsRequired();
+
+            entity.Property(pr => pr.UserId)
+                .HasColumnName("user_id")
+                .IsRequired();
+
+            entity.Property(pr => pr.BillingDate)
+                .HasColumnName("billing_date")
+                .HasColumnType("date")
+                .IsRequired();
+
+            entity.Property(pr => pr.AmountOriginal)
+                .HasColumnName("amount_original")
+                .HasColumnType("numeric(12,2)")
+                .IsRequired();
+
+            entity.Property(pr => pr.CurrencyOriginal)
+                .HasColumnName("currency_original")
+                .HasColumnType("char(3)")
+                .HasMaxLength(3)
+                .IsRequired();
+
+            entity.Property(pr => pr.ExchangeRateUsed)
+                .HasColumnName("exchange_rate_used")
+                .HasColumnType("numeric(12,6)")
+                .IsRequired();
+
+            entity.Property(pr => pr.AmountBase)
+                .HasColumnName("amount_base")
+                .HasColumnType("numeric(12,2)")
+                .IsRequired();
+
+            entity.Property(pr => pr.CurrencyBase)
+                .HasColumnName("currency_base")
+                .HasColumnType("char(3)")
+                .HasMaxLength(3)
+                .IsRequired();
+
+            entity.Property(pr => pr.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.HasIndex(pr => new { pr.SubscriptionId, pr.BillingDate })
+                .IsUnique()
+                .HasDatabaseName("ix_payment_records_subscription_billing_date");
+
+            entity.HasIndex(pr => new { pr.UserId, pr.BillingDate })
+                .HasDatabaseName("ix_payment_records_user_billing_date");
+
+            entity.HasOne(pr => pr.Subscription)
+                .WithMany(s => s.PaymentRecords)
+                .HasForeignKey(pr => pr.SubscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(pr => pr.User)
+                .WithMany(u => u.PaymentRecords)
+                .HasForeignKey(pr => pr.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NotificationChannel>(entity =>
+        {
+            entity.ToTable("notification_channels");
+            entity.HasKey(nc => nc.Id);
+
+            entity.Property(nc => nc.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(nc => nc.UserId)
+                .HasColumnName("user_id")
+                .IsRequired();
+
+            entity.HasIndex(nc => nc.UserId)
+                .HasDatabaseName("ix_notification_channels_user_id");
+
+            entity.Property(nc => nc.Type)
+                .HasColumnName("type")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(nc => nc.IsEnabled)
+                .HasColumnName("is_enabled")
+                .IsRequired();
+
+            entity.Property(nc => nc.ConfigJson)
+                .HasColumnName("config_json")
+                .HasColumnType("jsonb")
+                .IsRequired();
+
+            entity.Property(nc => nc.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(nc => nc.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.HasOne(nc => nc.User)
+                .WithMany(u => u.NotificationChannels)
+                .HasForeignKey(nc => nc.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NotificationLog>(entity =>
+        {
+            entity.ToTable("notification_logs");
+            entity.HasKey(nl => nl.Id);
+
+            entity.Property(nl => nl.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(nl => nl.UserId)
+                .HasColumnName("user_id")
+                .IsRequired();
+
+            entity.HasIndex(nl => new { nl.UserId, nl.SentAt })
+                .HasDatabaseName("ix_notification_logs_user_sent_at");
+
+            entity.Property(nl => nl.SubscriptionId)
+                .HasColumnName("subscription_id");
+
+            entity.Property(nl => nl.PaymentMethodId)
+                .HasColumnName("payment_method_id");
+
+            entity.Property(nl => nl.ChannelType)
+                .HasColumnName("channel_type")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(nl => nl.TargetDate)
+                .HasColumnName("target_date")
+                .HasColumnType("date")
+                .IsRequired();
+
+            entity.Property(nl => nl.NotificationKind)
+                .HasColumnName("notification_kind")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(nl => nl.SentAt)
+                .HasColumnName("sent_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(nl => nl.Status)
+                .HasColumnName("status")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(nl => nl.ErrorMessage)
+                .HasColumnName("error_message")
+                .HasColumnType("text");
+
+            entity.HasIndex(nl => new { nl.SubscriptionId, nl.TargetDate, nl.NotificationKind, nl.ChannelType })
+                .IsUnique()
+                .HasFilter("status = 'Sent' AND subscription_id IS NOT NULL")
+                .HasDatabaseName("ix_notification_logs_sub_idempotency");
+
+            entity.HasIndex(nl => new { nl.PaymentMethodId, nl.TargetDate, nl.NotificationKind, nl.ChannelType })
+                .IsUnique()
+                .HasFilter("status = 'Sent' AND payment_method_id IS NOT NULL")
+                .HasDatabaseName("ix_notification_logs_card_idempotency");
+
+            entity.HasOne(nl => nl.User)
+                .WithMany()
+                .HasForeignKey(nl => nl.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(nl => nl.Subscription)
+                .WithMany()
+                .HasForeignKey(nl => nl.SubscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(nl => nl.PaymentMethod)
+                .WithMany()
+                .HasForeignKey(nl => nl.PaymentMethodId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -1,4 +1,5 @@
 using Recura.Domain.Billing;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 
 namespace Recura.Application.Dashboard;
@@ -14,7 +15,8 @@ public static class DashboardCalculator
         DateOnly? exchangeRateDate,
         IReadOnlyDictionary<string, decimal> ratesPerPivot,
         string pivotCurrency,
-        IEnumerable<Subscription> subscriptions)
+        IEnumerable<Subscription> subscriptions,
+        IEnumerable<PaymentRecord>? currentMonthPayments = null)
     {
         ArgumentNullException.ThrowIfNull(ratesPerPivot);
         ArgumentNullException.ThrowIfNull(subscriptions);
@@ -34,6 +36,20 @@ public static class DashboardCalculator
         DateOnly firstOfMonth = new(asOfDate.Year, asOfDate.Month, 1);
         DateOnly lastOfMonth = new(asOfDate.Year, asOfDate.Month, DateTime.DaysInMonth(asOfDate.Year, asOfDate.Month));
 
+        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> recordedPayments = [];
+        decimal currentMonthSpent = 0m;
+        if (currentMonthPayments is not null)
+        {
+            foreach (PaymentRecord payment in currentMonthPayments)
+            {
+                if (payment.BillingDate >= firstOfMonth && payment.BillingDate <= lastOfMonth)
+                {
+                    currentMonthSpent += payment.AmountBase;
+                    recordedPayments.Add((payment.SubscriptionId, payment.BillingDate));
+                }
+            }
+        }
+
         SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
         Dictionary<Guid, CategoryAccumulator> categoryBuckets = [];
         CategoryAccumulator? uncategorizedBucket = null;
@@ -42,7 +58,6 @@ public static class DashboardCalculator
 
         decimal normalizedMonthlyTotal = 0m;
         decimal normalizedYearlyTotal = 0m;
-        decimal currentMonthSpent = 0m;
         decimal currentMonthRemaining = 0m;
         int activeCount = 0;
         int trialCount = 0;
@@ -79,22 +94,21 @@ public static class DashboardCalculator
                     normalizedMonthlyTotal += monthly;
                     normalizedYearlyTotal += yearly;
 
-                    IReadOnlyList<DateOnly> occurrences = BillingDateCalculator.GetOccurrencesInRange(
-                        sub.BillingAnchorDate,
-                        sub.IntervalUnit,
-                        sub.IntervalCount,
-                        firstOfMonth,
-                        lastOfMonth);
-
-                    foreach (DateOnly occurrence in occurrences)
+                    if (asOfDate <= lastOfMonth)
                     {
-                        if (occurrence < asOfDate)
+                        IReadOnlyList<DateOnly> remainingOccurrences = BillingDateCalculator.GetOccurrencesInRange(
+                            sub.BillingAnchorDate,
+                            sub.IntervalUnit,
+                            sub.IntervalCount,
+                            asOfDate,
+                            lastOfMonth);
+
+                        foreach (DateOnly occurrence in remainingOccurrences)
                         {
-                            currentMonthSpent += amountBase.Value;
-                        }
-                        else
-                        {
-                            currentMonthRemaining += amountBase.Value;
+                            if (!recordedPayments.Contains((sub.Id, occurrence)))
+                            {
+                                currentMonthRemaining += amountBase.Value;
+                            }
                         }
                     }
 

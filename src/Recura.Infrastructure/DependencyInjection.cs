@@ -3,9 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Recura.Application.Catalog;
 using Recura.Application.ExchangeRates;
+using Recura.Application.Notifications;
 using Recura.Infrastructure.Auth;
+using Recura.Infrastructure.Billing;
 using Recura.Infrastructure.Catalog;
 using Recura.Infrastructure.ExchangeRates;
+using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Infrastructure;
@@ -42,6 +45,37 @@ public static class DependencyInjection
         });
         services.AddScoped<ExchangeRateSyncService>();
         services.AddHostedService<ExchangeRateSyncWorker>();
+
+        services.Configure<BillingWorkerOptions>(configuration.GetSection(BillingWorkerOptions.SectionName));
+        services.AddScoped<BillingCycleProcessor>();
+        services.AddHostedService<BillingCycleWorker>();
+
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.Configure<WebPushOptions>(configuration.GetSection(WebPushOptions.SectionName));
+        services.Configure<NotificationOptions>(configuration.GetSection(NotificationOptions.SectionName));
+
+        services.AddSingleton<IDnsResolver, SystemDnsResolver>();
+        services.AddSingleton<WebhookUrlValidator>();
+
+        services.AddScoped<INotificationProvider, SmtpNotificationProvider>();
+        services.AddHttpClient<WebhookNotificationProvider>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+            });
+        services.AddScoped<INotificationProvider>(sp => sp.GetRequiredService<WebhookNotificationProvider>());
+
+        services.AddHttpClient<WebPushNotificationProvider>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+        services.AddScoped<INotificationProvider>(sp => sp.GetRequiredService<WebPushNotificationProvider>());
+
+        services.AddScoped<NotificationProcessor>();
+        services.AddHostedService<NotificationWorker>();
 
         return services;
     }

@@ -7,6 +7,7 @@ using Recura.Application.Dashboard;
 using Recura.Application.Subscriptions;
 using Recura.Domain.Billing;
 using Recura.Domain.ExchangeRates;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 using Recura.Infrastructure.Persistence;
 
@@ -59,15 +60,32 @@ public sealed class DashboardEndpointsTests
         Guid streamingId = categories.First(c => c.Name == "Streaming").Id;
         Guid cloudId = categories.First(c => c.Name == "Software & Cloud").Id;
 
-        // 1. Active PLN monthly (40.00): Dec 5 (< 15 => spent 40), next 2027-01-05 (21 days => upcoming30)
-        await CreateSubAsync(client, new SubscriptionRequest("Streaming PLN", null, null, null, streamingId, null, SubscriptionStatus.Active, 40m, "PLN", BillingIntervalUnit.Month, 1, new DateOnly(2026, 10, 5), null, 3, null));
+        // 1. Active PLN monthly (40.00): seed immutable PaymentRecord for Dec 5 (30.00 snapshot before a price hike to 40.00)
+        SubscriptionResponse streamingSub = await CreateSubAsync(client, new SubscriptionRequest("Streaming PLN", null, null, null, streamingId, null, SubscriptionStatus.Active, 40m, "PLN", BillingIntervalUnit.Month, 1, new DateOnly(2026, 10, 5), null, 3, null));
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            db.PaymentRecords.Add(new PaymentRecord
+            {
+                SubscriptionId = streamingSub.Id,
+                UserId = auth.User.Id,
+                BillingDate = new DateOnly(2026, 12, 5),
+                AmountOriginal = 30.00m,
+                CurrencyOriginal = "PLN",
+                ExchangeRateUsed = 1m,
+                AmountBase = 30.00m,
+                CurrencyBase = "PLN",
+                CreatedAt = nowUtc,
+            });
+            await db.SaveChangesAsync();
+        }
 
         // 2. Active EUR yearly (120 EUR = 480 PLN): monthly 40.00, yearly 480.00; Dec 20 (>= 15 => remaining 480), 5 days => upcoming7 & 30
         await CreateSubAsync(client, new SubscriptionRequest("Cloud EUR", null, null, null, cloudId, null, SubscriptionStatus.Active, 120m, "EUR", BillingIntervalUnit.Year, 1, new DateOnly(2025, 12, 20), null, 3, null));
 
         // 3. Active USD weekly uncategorized (10 USD = 40 PLN):
         //    monthly = 40 * 52 / 12 = 173.33, yearly = 40 * 52 = 2080.00
-        //    Dec occurrences: Dec 1, 8 (<15 => spent 80), Dec 15, 22, 29 (>=15 => remaining 120); next = Dec 15 (0 days => upcoming7 & 30)
+        //    Dec 15, 22, 29 (>=15 => remaining 120); next = Dec 15 (0 days => upcoming7 & 30)
         await CreateSubAsync(client, new SubscriptionRequest("Weekly USD", null, null, null, null, null, SubscriptionStatus.Active, 10m, "USD", BillingIntervalUnit.Week, 1, new DateOnly(2026, 12, 1), null, 1, null));
 
         // 4. Active missing currency JPY (500 JPY): counted in activeSubscriptionsCount, listed in missingCurrencies, amountBase = null in upcoming
@@ -93,7 +111,8 @@ public sealed class DashboardEndpointsTests
 
         Assert.Equal(253.33m, dashboard.NormalizedMonthlyTotal);
         Assert.Equal(3040.00m, dashboard.NormalizedYearlyTotal);
-        Assert.Equal(120.00m, dashboard.CurrentMonthSpent);
+        // currentMonthSpent comes strictly from immutable PaymentRecords (30.00 snapshot), not current 40.00 price.
+        Assert.Equal(30.00m, dashboard.CurrentMonthSpent);
         Assert.Equal(600.00m, dashboard.CurrentMonthRemaining);
 
         Assert.Equal(3, dashboard.CategoryBreakdown.Count);
@@ -157,9 +176,11 @@ public sealed class DashboardEndpointsTests
         Assert.Equal(new DateOnly(2026, 12, 16), dashboard.AsOfDate);
     }
 
-    private static async Task CreateSubAsync(HttpClient client, SubscriptionRequest request)
+    private static async Task<SubscriptionResponse> CreateSubAsync(HttpClient client, SubscriptionRequest request)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/subscriptions", request, TestAppFactory.JsonOptions);
         response.EnsureSuccessStatusCode();
+        SubscriptionResponse? created = await response.Content.ReadFromJsonAsync<SubscriptionResponse>(TestAppFactory.JsonOptions);
+        return created ?? throw new InvalidOperationException("Subscription response was empty.");
     }
 }

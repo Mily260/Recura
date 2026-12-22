@@ -11,12 +11,19 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false,
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
+      workbox: {
+        importScripts: ['/sw-push.js'],
+      },
     }),
   ],
   server: {
     port: 5173,
     proxy: {
       '/api': {
+        target: 'http://localhost:5080',
+        changeOrigin: true,
+      },
+      '/catalog': {
         target: 'http://localhost:5080',
         changeOrigin: true,
       },

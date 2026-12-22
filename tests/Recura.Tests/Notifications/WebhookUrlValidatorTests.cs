@@ -1,0 +1,97 @@
+using System.Net;
+using System.Net.Sockets;
+using Recura.Application.Notifications;
+
+namespace Recura.Tests.Notifications;
+
+public sealed class WebhookUrlValidatorTests
+{
+    private static WebhookUrlValidator CreateValidator(Dictionary<string, IPAddress[]> dnsMap) =>
+        new(new FakeDnsResolver(dnsMap));
+
+    [Theory]
+    [InlineData("https://hooks.example.com/abc", false)]
+    [InlineData("https://hooks.example.com/abc", true)]
+    public async Task AllowsHttpsPublicEndpointsRegardlessOfLanSetting(string url, bool allowLanHttp)
+    {
+        WebhookUrlValidator validator = CreateValidator(new()
+        {
+            ["hooks.example.com"] = [IPAddress.Parse("93.184.216.34")],
+        });
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(url, allowLanHttp, CancellationToken.None);
+        Assert.True(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData("http://192.168.1.50:8080/hook")]
+    [InlineData("http://10.0.0.5/ntfy")]
+    [InlineData("http://172.18.0.4:80/message")]
+    [InlineData("http://127.0.0.1:9000/hook")]
+    [InlineData("http://[::1]:8080/hook")]
+    public async Task LanHttpAllowedOnlyWhenEnabled(string url)
+    {
+        WebhookUrlValidator validator = CreateValidator([]);
+
+        Assert.False((await validator.ValidateAsync(url, allowLanHttp: false, CancellationToken.None)).IsValid);
+        Assert.True((await validator.ValidateAsync(url, allowLanHttp: true, CancellationToken.None)).IsValid);
+    }
+
+    [Fact]
+    public async Task PublicHttpAlwaysRejectedEvenWhenLanHttpEnabled()
+    {
+        WebhookUrlValidator validator = CreateValidator(new()
+        {
+            ["hooks.example.com"] = [IPAddress.Parse("93.184.216.34")],
+        });
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(
+            "http://hooks.example.com/hook",
+            allowLanHttp: true,
+            CancellationToken.None);
+        Assert.False(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    [InlineData("https://169.254.169.254/latest/meta-data")]
+    [InlineData("https://[::ffff:169.254.169.254]/meta")]
+    [InlineData("https://[fd00:ec2::254]/meta")]
+    [InlineData("ftp://example.com/file")]
+    [InlineData("file:///etc/passwd")]
+    public async Task AlwaysRejectsMetadataAndNonHttpSchemes(string url)
+    {
+        WebhookUrlValidator validator = CreateValidator([]);
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(
+            url,
+            allowLanHttp: true,
+            CancellationToken.None);
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task UnresolvableHttpHostnameIsRejectedEvenWhenLanHttpEnabled()
+    {
+        WebhookUrlValidator validator = CreateValidator([]);
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(
+            "http://unknown-lan-host.local/hook",
+            allowLanHttp: true,
+            CancellationToken.None);
+        Assert.False(result.IsValid);
+    }
+
+    private sealed class FakeDnsResolver(Dictionary<string, IPAddress[]> map) : IDnsResolver
+    {
+        public Task<IPAddress[]> GetHostAddressesAsync(string host, CancellationToken cancellationToken)
+        {
+            if (map.TryGetValue(host, out IPAddress[]? addresses))
+            {
+                return Task.FromResult(addresses);
+            }
+
+            throw new SocketException((int)SocketError.HostNotFound);
+        }
+    }
+}

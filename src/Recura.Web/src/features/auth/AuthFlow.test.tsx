@@ -69,6 +69,20 @@ function stubCommonAuthenticatedRoutes(url: string): Response | null {
   if (url === '/api/v1/payment-methods') {
     return mockJsonResponse([]);
   }
+  if (url === '/api/v1/notifications/config') {
+    return mockJsonResponse({
+      smtpConfigured: false,
+      webPushConfigured: false,
+      webPushPublicKey: null,
+      allowLanHttpWebhooks: false,
+    });
+  }
+  if (url === '/api/v1/notifications/channels') {
+    return mockJsonResponse([]);
+  }
+  if (url === '/api/v1/notifications/logs') {
+    return mockJsonResponse([]);
+  }
   return null;
 }
 

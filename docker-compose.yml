@@ -31,6 +31,7 @@ services:
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-recura};Username=${POSTGRES_USER:-recura};Password=${POSTGRES_PASSWORD:-recura_dev_password}
       AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      Notifications__AllowLanHttpWebhooks: ${ALLOW_LAN_HTTP_WEBHOOKS:-false}
       Jwt__Secret: ${JWT_SECRET:-replace-with-a-strong-random-secret-at-least-32-chars}
       Jwt__Issuer: ${JWT_ISSUER:-recura}
       Jwt__Audience: ${JWT_AUDIENCE:-recura}

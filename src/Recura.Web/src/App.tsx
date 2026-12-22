@@ -5,6 +5,7 @@ import { getTokens, subscribeTokens } from './api/tokenStorage';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { ProfileSettings } from './features/auth/ProfileSettings';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { ManageNotifications } from './features/settings/ManageNotifications';
 import { ManageTaxonomies } from './features/settings/ManageTaxonomies';
 
 const PRIVACY_MODE_STORAGE_KEY = 'recura.privacyMode';
@@ -196,6 +197,7 @@ export function App() {
         ) : (
           <div className="mx-auto max-w-3xl space-y-6">
             <ProfileSettings key={meQuery.data.id} user={meQuery.data} />
+            <ManageNotifications />
             <ManageTaxonomies />
           </div>
         )}

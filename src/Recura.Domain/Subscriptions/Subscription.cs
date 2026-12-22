@@ -1,4 +1,5 @@
 using Recura.Domain.Billing;
+using Recura.Domain.Payments;
 using Recura.Domain.Users;
 
 namespace Recura.Domain.Subscriptions;
@@ -29,4 +30,5 @@ public sealed class Subscription
     public User User { get; init; } = null!;
     public Category? Category { get; set; }
     public PaymentMethod? PaymentMethod { get; set; }
+    public ICollection<PaymentRecord> PaymentRecords { get; } = [];
 }

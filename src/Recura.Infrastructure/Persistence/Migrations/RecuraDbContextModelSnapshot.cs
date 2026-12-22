@@ -51,6 +51,171 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.ToTable("exchange_rates", (string)null);
                 });
 
+            modelBuilder.Entity("Recura.Domain.Notifications.NotificationChannel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConfigJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("config_json");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_notification_channels_user_id");
+
+                    b.ToTable("notification_channels", (string)null);
+                });
+
+            modelBuilder.Entity("Recura.Domain.Notifications.NotificationLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ChannelType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("channel_type");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<string>("NotificationKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("notification_kind");
+
+                    b.Property<Guid?>("PaymentMethodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_method_id");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.Property<DateOnly>("TargetDate")
+                        .HasColumnType("date")
+                        .HasColumnName("target_date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SentAt")
+                        .HasDatabaseName("ix_notification_logs_user_sent_at");
+
+                    b.HasIndex("PaymentMethodId", "TargetDate", "NotificationKind", "ChannelType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notification_logs_card_idempotency")
+                        .HasFilter("status = 'Sent' AND payment_method_id IS NOT NULL");
+
+                    b.HasIndex("SubscriptionId", "TargetDate", "NotificationKind", "ChannelType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notification_logs_sub_idempotency")
+                        .HasFilter("status = 'Sent' AND subscription_id IS NOT NULL");
+
+                    b.ToTable("notification_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Recura.Domain.Payments.PaymentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AmountBase")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount_base");
+
+                    b.Property<decimal>("AmountOriginal")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount_original");
+
+                    b.Property<DateOnly>("BillingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("billing_date");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrencyBase")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_base");
+
+                    b.Property<string>("CurrencyOriginal")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_original");
+
+                    b.Property<decimal>("ExchangeRateUsed")
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("exchange_rate_used");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId", "BillingDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_records_subscription_billing_date");
+
+                    b.HasIndex("UserId", "BillingDate")
+                        .HasDatabaseName("ix_payment_records_user_billing_date");
+
+                    b.ToTable("payment_records", (string)null);
+                });
+
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -365,6 +530,61 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Recura.Domain.Notifications.NotificationChannel", b =>
+                {
+                    b.HasOne("Recura.Domain.Users.User", "User")
+                        .WithMany("NotificationChannels")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Recura.Domain.Notifications.NotificationLog", b =>
+                {
+                    b.HasOne("Recura.Domain.Subscriptions.PaymentMethod", "PaymentMethod")
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Recura.Domain.Subscriptions.Subscription", "Subscription")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Recura.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PaymentMethod");
+
+                    b.Navigation("Subscription");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Recura.Domain.Payments.PaymentRecord", b =>
+                {
+                    b.HasOne("Recura.Domain.Subscriptions.Subscription", "Subscription")
+                        .WithMany("PaymentRecords")
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Recura.Domain.Users.User", "User")
+                        .WithMany("PaymentRecords")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Subscription");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
                 {
                     b.HasOne("Recura.Domain.Users.User", "User")
@@ -433,11 +653,20 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Navigation("Subscriptions");
                 });
 
+            modelBuilder.Entity("Recura.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.Navigation("PaymentRecords");
+                });
+
             modelBuilder.Entity("Recura.Domain.Users.User", b =>
                 {
                     b.Navigation("Categories");
 
+                    b.Navigation("NotificationChannels");
+
                     b.Navigation("PaymentMethods");
+
+                    b.Navigation("PaymentRecords");
 
                     b.Navigation("RefreshTokens");
 

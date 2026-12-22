@@ -19,6 +19,8 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
             configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ExchangeRates:Enabled"] = "false",
+                ["BillingWorker:Enabled"] = "false",
+                ["Notifications:Enabled"] = "false",
             });
         });
     });
