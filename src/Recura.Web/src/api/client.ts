@@ -79,17 +79,20 @@ async function parseError(response: Response): Promise<ApiError> {
   }
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal, skipAuth = false, skipAuthRefresh = false } = options;
-
+async function fetchWithAuth(
+  path: string,
+  buildInit: () => {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: BodyInit;
+    signal?: AbortSignal;
+  },
+  skipAuth: boolean,
+  skipAuthRefresh: boolean,
+): Promise<Response> {
   const execute = async (): Promise<Response> => {
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-    };
-
-    if (body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-    }
+    const init = buildInit();
+    const headers: Record<string, string> = { ...init.headers };
 
     if (!skipAuth) {
       const tokens = getTokens();
@@ -98,12 +101,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       }
     }
 
-    return fetch(path, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
-    });
+    return fetch(path, { ...init, headers });
   };
 
   let response = await execute();
@@ -115,6 +113,60 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     }
   }
 
+  return response;
+}
+
+function parseDownloadFilename(headerValue: string | null, fallback: string): string {
+  if (!headerValue) {
+    return fallback;
+  }
+
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(headerValue);
+  const quotedMatch = /filename\s*=\s*"([^"]+)"/i.exec(headerValue);
+  const plainMatch = /filename\s*=\s*([^;\s]+)/i.exec(headerValue);
+  let raw = utf8Match?.[1] ?? quotedMatch?.[1] ?? plainMatch?.[1];
+
+  if (!raw) {
+    return fallback;
+  }
+
+  if (utf8Match?.[1]) {
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      return fallback;
+    }
+  }
+
+  const sanitized = raw.replace(/[/\\]/g, '_').trim();
+  return sanitized.length > 0 ? sanitized : fallback;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, signal, skipAuth = false, skipAuthRefresh = false } = options;
+
+  const response = await fetchWithAuth(
+    path,
+    () => {
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+      };
+
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+
+      return {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+      };
+    },
+    skipAuth,
+    skipAuthRefresh,
+  );
+
   if (!response.ok) {
     throw await parseError(response);
   }
@@ -124,6 +176,32 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   return (await response.json()) as T;
+}
+
+export async function apiDownloadFile(path: string, fallbackFilename: string): Promise<void> {
+  const response = await fetchWithAuth(path, () => ({ method: 'GET' }), false, false);
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const blob = await response.blob();
+  const filename = parseDownloadFilename(
+    response.headers?.get('Content-Disposition') ?? null,
+    fallbackFilename,
+  );
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {

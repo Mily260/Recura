@@ -285,5 +285,50 @@
       "TrialEnding": "Trial ending",
       "CardExpiring": "Card expiring"
     }
+  },
+  "pwa": {
+    "offlineBanner": "You are offline. Changes cannot be synced until your connection returns.",
+    "installApp": "Install app"
+  },
+  "dataPortability": {
+    "title": "Data & Backups",
+    "subtitle": "Export a portable backup of your subscriptions or restore data from a Recura JSON file.",
+    "exportTitle": "Export data",
+    "exportSubtitle": "JSON backups exclude passwords, tokens, and notification secrets. CSV files open cleanly in spreadsheet apps.",
+    "exportJson": "Export JSON backup",
+    "exportSubscriptionsCsv": "Export subscriptions (CSV)",
+    "exportPaymentsCsv": "Export payments (CSV)",
+    "exporting": "Exporting…",
+    "exportSuccess": "Download started.",
+    "exportError": "Could not export data. Please try again.",
+    "importTitle": "Import JSON backup",
+    "importSubtitle": "Restore data from a backup previously exported by Recura.",
+    "fileLabel": "Backup JSON file",
+    "fileHint": "Select a .json file exported from Recura (version 1).",
+    "fileReady": "Selected file ready: {{name}}",
+    "fileRequiredError": "Please select a Recura JSON backup file first.",
+    "invalidJsonError": "The selected file is not valid JSON backup data.",
+    "modeLegend": "Import mode",
+    "modeMergeLabel": "Merge",
+    "modeMergeDescription": "Keeps existing data, matches categories and payment methods by name, and appends new records.",
+    "modeReplaceLabel": "Replace",
+    "modeReplaceDescription": "Replaces your current categories, payment methods, subscriptions, and payment history with the backup.",
+    "modeLabel": {
+      "Merge": "Merge",
+      "Replace": "Replace"
+    },
+    "replaceWarning": "Replace mode removes all your current subscriptions, categories, payment methods, and payment records before importing the backup. Export a backup first if you might need to revert.",
+    "replaceConfirmLabel": "I understand that my current data will be replaced by this backup.",
+    "importSubmit": "Import backup",
+    "importing": "Importing…",
+    "importError": "Could not import backup. Please check that the file is a valid Recura backup.",
+    "importSuccessTitle": "Import complete ({{mode}})",
+    "summary": {
+      "categories": "Categories",
+      "paymentMethods": "Payment methods",
+      "subscriptions": "Subscriptions",
+      "paymentRecords": "Payment records",
+      "skippedCount": "{{count}} skipped"
+    }
   }
 }

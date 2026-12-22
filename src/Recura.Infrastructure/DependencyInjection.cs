@@ -7,6 +7,7 @@ using Recura.Application.Notifications;
 using Recura.Infrastructure.Auth;
 using Recura.Infrastructure.Billing;
 using Recura.Infrastructure.Catalog;
+using Recura.Infrastructure.DataPortability;
 using Recura.Infrastructure.ExchangeRates;
 using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
@@ -76,6 +77,8 @@ public static class DependencyInjection
 
         services.AddScoped<NotificationProcessor>();
         services.AddHostedService<NotificationWorker>();
+
+        services.AddScoped<DataPortabilityService>();
 
         return services;
     }

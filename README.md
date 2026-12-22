@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status" src="https://img.shields.io/badge/status-in%20development-00D2FF?style=flat-square" />
+  <img alt="Status" src="https://img.shields.io/badge/status-v1.0-00F5A0?style=flat-square" />
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10%20LTS-512BD4?style=flat-square&logo=dotnet" />
   <img alt="React + TypeScript" src="https://img.shields.io/badge/React-TypeScript%20PWA-61DAFB?style=flat-square&logo=react" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
@@ -25,8 +25,8 @@
 
 **Recura** helps you stay ahead of recurring charges, free trials, and expiring payment cards without handing your financial data over to third-party SaaS platforms or linking your bank account.
 
-- **Normalized Cost Insights:** Instantly see your true monthly and yearly burn rate across weekly, monthly, quarterly, and annual billing cycles.
-- **Smart Renewal & Trial Alerts:** Get notified before a free trial converts or a renewal hits via **Web Push (PWA)**, **SMTP E-mail**, or **Webhooks** (Discord, Telegram, ntfy, Gotify, Home Assistant).
+- **Normalized Cost Insights:** Instantly see your true monthly and yearly burn rate across daily, weekly, monthly, quarterly, and annual billing cycles.
+- **Smart Renewal & Trial Alerts:** Get notified before a free trial converts, a renewal hits, or a card expires via **Web Push (PWA)**, **SMTP E-mail**, or **Webhooks** (Discord, Telegram, ntfy, Gotify, Home Assistant).
 - **Multi-Currency Support:** Track subscriptions in their original currency with automated daily exchange rate syncing and local caching.
 - **Accurate Billing Math:** Built on exact decimal arithmetic (no floating-point errors) and anchor-date scheduling (handles the 31st-of-the-month and leap years properly).
 - **Immutable Payment History:** Price hikes never rewrite your past spending; completed cycles are recorded as immutable snapshots.
@@ -40,12 +40,14 @@
 
 - **Backend:** C# / ASP.NET Core (.NET 10 LTS), Modular Monolith, Entity Framework Core, Built-in `BackgroundService` workers
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, `vite-plugin-pwa`, `i18next` (`en`, `pl`)
-- **Database:** PostgreSQL
+- **Database:** PostgreSQL 17
 - **Deployment:** Single multi-stage Docker image serving both the API and PWA + PostgreSQL via Docker Compose
 
 ---
 
-## Quick Start (Self-Hosting with Docker)
+## Self-Hosting Guide (v1.0)
+
+### Quick Start
 
 1. Clone the repository and copy the example environment file:
 
@@ -55,7 +57,7 @@ cd recura
 cp .env.example .env
 ```
 
-2. Edit `.env` to set your PostgreSQL password, JWT signing secret, and optional SMTP settings.
+2. Edit `.env` and set strong values for `POSTGRES_PASSWORD` and `JWT_SECRET` (minimum 32 random characters). Optionally configure SMTP and Web Push keys.
 
 3. Start Recura:
 
@@ -63,7 +65,53 @@ cp .env.example .env
 docker compose up -d
 ```
 
-The application will be available at `http://localhost:8080` (with automatic database migrations enabled by default via `AUTO_MIGRATE=true`).
+Recura will build and start at `http://localhost:8080` with automatic database migrations (`AUTO_MIGRATE=true`). Check container health with `docker compose ps` (both `postgres` and `recura` include built-in healthchecks).
+
+### Environment Variables
+
+All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`](./docker-compose.yml):
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `APP_PORT` | `8080` | Host port mapped to container port `8080`. |
+| `ASPNETCORE_ENVIRONMENT` | `Production` | ASP.NET Core runtime environment. |
+| `AUTO_MIGRATE` | `true` | Automatically applies pending EF Core database migrations on startup. |
+| `ALLOW_REGISTRATION` | `true` | Enables public account registration. Set to `false` on private instances after creating your account(s). |
+| `ALLOW_LAN_HTTP_WEBHOOKS` | `false` | Allows plain HTTP webhook URLs for private LAN/Docker/loopback hosts only. HTTPS is allowed everywhere except cloud metadata endpoints. |
+| `POSTGRES_DB` | `recura` | PostgreSQL database name. |
+| `POSTGRES_USER` | `recura` | PostgreSQL username. |
+| `POSTGRES_PASSWORD` | `recura_dev_password` | PostgreSQL password. **Change this in `.env` before deployment.** |
+| `POSTGRES_PORT` | `5432` | Host port bound to `127.0.0.1` for PostgreSQL. |
+| `JWT_SECRET` | *(placeholder)* | Signing key for JWT access tokens (must be cryptographically random, >= 32 chars). **Change this in `.env`.** |
+| `JWT_ISSUER` | `recura` | Expected JWT issuer claim. |
+| `JWT_AUDIENCE` | `recura` | Expected JWT audience claim. |
+| `SMTP_HOST` | *(empty)* | Optional SMTP server hostname for e-mail notifications. |
+| `SMTP_PORT` | `587` | SMTP server port. |
+| `SMTP_USERNAME` | *(empty)* | SMTP authentication username. |
+| `SMTP_PASSWORD` | *(empty)* | SMTP authentication password. |
+| `SMTP_FROM` | *(empty)* | Sender e-mail address used for outgoing notifications. |
+| `WEBPUSH_SUBJECT` | *(empty)* | VAPID subject URI (e.g., `mailto:admin@example.com` in `.env.example`). |
+| `WEBPUSH_PUBLIC_KEY` | *(empty)* | VAPID public key for browser/PWA Web Push notifications. |
+| `WEBPUSH_PRIVATE_KEY` | *(empty)* | VAPID private key for browser/PWA Web Push notifications. |
+
+### Updating & Backups
+
+**Updating:**
+
+```bash
+# When building locally from this repository
+git pull && docker compose up -d --build
+
+# Or when using a prebuilt registry image
+docker compose pull && docker compose up -d
+```
+
+With `AUTO_MIGRATE=true`, pending PostgreSQL schema migrations run automatically when the container starts.
+
+**Backups & Restore:**
+
+- **Per-user export/import (UI):** Open **Settings** to download a full **JSON** backup or **CSV** exports (subscriptions and payment records). JSON backups can be restored in **Merge** mode (safe default; reuses matching categories and payment methods) or **Replace** mode (replaces existing user data with the backup).
+- **Database backup:** Back up the PostgreSQL `pgdata` volume with `docker compose exec postgres pg_dump -U recura recura > recura.sql` (substitute your configured `POSTGRES_USER` and `POSTGRES_DB`).
 
 ---
 
@@ -72,10 +120,10 @@ The application will be available at `http://localhost:8080` (with automatic dat
 Prerequisites: **.NET 10 SDK**, **Node.js 22+**, and **Docker** (for PostgreSQL).
 
 ```bash
-# Start PostgreSQL and development servers
+# Start PostgreSQL container and print backend/frontend dev commands
 make dev
 
-# Run the full quality gate (lint, typecheck, build, unit & integration tests)
+# Run the full quality gate (lint, format, typecheck, tests, build)
 make check
 ```
 

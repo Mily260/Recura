@@ -43,6 +43,12 @@ services:
       WebPush__Subject: ${WEBPUSH_SUBJECT:-}
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
+    healthcheck:
+      test: ["CMD", "dotnet", "/app/Recura.Api.dll", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
 volumes:
   pgdata:

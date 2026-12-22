@@ -2,6 +2,22 @@
 @import './styles/theme.css';
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: var(--color-recura-cyan);
+    --target-size: 24px;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  html {
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  }
+
   html,
   body {
     background-color: var(--color-recura-navy);
@@ -10,12 +26,42 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  body {
+    overflow-wrap: break-word;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :where(button, select, input:not([type='checkbox'], [type='radio']), [role='button']) {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+
+  :where(label:has(input[type='checkbox'], input[type='radio'])) {
+    min-block-size: var(--target-size);
+  }
+
   input:user-invalid,
   select:user-invalid {
     border-color: #fb7185;
   }
 
   dialog:modal {
+    max-height: 90dvh;
+    max-width: calc(100vw - 1.5rem);
     overscroll-behavior: contain;
   }
 
@@ -23,5 +69,91 @@
     overflow: hidden;
     overscroll-behavior: contain;
     background: rgb(9 13 22 / 0.75);
+  }
+}
+
+.safe-header {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-main {
+  padding-bottom: max(2rem, calc(1.5rem + env(safe-area-inset-bottom, 0px)));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@supports not (accent-color: #00d2ff) {
+  .branded-choice {
+    position: relative;
+    padding-inline-start: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .branded-choice > input[type='checkbox'],
+  .branded-choice > input[type='radio'] {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .branded-choice > span::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid var(--color-recura-slate);
+    background: var(--color-recura-navy);
+    border-radius: 0.25rem;
+    box-sizing: border-box;
+  }
+
+  .branded-choice > input[type='radio'] + span::before {
+    border-radius: 9999px;
+  }
+
+  .branded-choice > input:focus-visible + span::before {
+    outline: 2px solid var(--color-recura-cyan);
+    outline-offset: 2px;
+  }
+
+  .branded-choice > input:checked + span::before {
+    background-color: var(--color-recura-cyan);
+    border-color: var(--color-recura-cyan);
+  }
+
+  .branded-choice > input[type='checkbox']:checked + span::after {
+    content: '✓';
+    position: absolute;
+    inset-inline-start: 0.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-recura-navy);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .branded-choice > input[type='radio']:checked + span::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0.3125rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--color-recura-navy);
   }
 }

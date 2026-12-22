@@ -299,5 +299,50 @@
       "TrialEnding": "Koniec okresu próbnego",
       "CardExpiring": "Wygasająca karta"
     }
+  },
+  "pwa": {
+    "offlineBanner": "Jesteś offline. Zmiany nie zostaną zsynchronizowane do czasu przywrócenia połączenia.",
+    "installApp": "Zainstaluj aplikację"
+  },
+  "dataPortability": {
+    "title": "Dane i kopie zapasowe",
+    "subtitle": "Wyeksportuj przenośną kopię swoich subskrypcji lub przywróć dane z pliku JSON wygenerowanego przez Recura.",
+    "exportTitle": "Eksport danych",
+    "exportSubtitle": "Kopie JSON nie zawierają haseł, tokenów ani sekretów powiadomień. Pliki CSV otwierają się poprawnie w arkuszach kalkulacyjnych.",
+    "exportJson": "Eksportuj kopię JSON",
+    "exportSubscriptionsCsv": "Eksportuj subskrypcje (CSV)",
+    "exportPaymentsCsv": "Eksportuj płatności (CSV)",
+    "exporting": "Eksportowanie…",
+    "exportSuccess": "Rozpoczęto pobieranie pliku.",
+    "exportError": "Nie udało się wyeksportować danych. Spróbuj ponownie.",
+    "importTitle": "Import kopii zapasowej JSON",
+    "importSubtitle": "Przywróć dane z kopii wcześniej wyeksportowanej przez Recura.",
+    "fileLabel": "Plik kopii JSON",
+    "fileHint": "Wybierz plik .json wyeksportowany z Recura (wersja 1).",
+    "fileReady": "Wybrany plik gotowy: {{name}}",
+    "fileRequiredError": "Najpierw wybierz plik kopii zapasowej JSON.",
+    "invalidJsonError": "Wybrany plik nie zawiera poprawnych danych JSON.",
+    "modeLegend": "Tryb importu",
+    "modeMergeLabel": "Połącz",
+    "modeMergeDescription": "Zachowuje obecne dane, dopasowuje kategorie i metody płatności po nazwie i dopisuje nowe rekordy.",
+    "modeReplaceLabel": "Zastąp",
+    "modeReplaceDescription": "Zastępuje obecne kategorie, metody płatności, subskrypcje i historię płatności zawartością kopii.",
+    "modeLabel": {
+      "Merge": "Połącz",
+      "Replace": "Zastąp"
+    },
+    "replaceWarning": "Tryb zastąpienia usuwa wszystkie obecne subskrypcje, kategorie, metody płatności i historię płatności przed wgraniem kopii. Wyeksportuj najpierw aktualny backup, jeśli możesz chcieć wrócić.",
+    "replaceConfirmLabel": "Rozumiem, że moje obecne dane zostaną zastąpione zawartością tej kopii.",
+    "importSubmit": "Importuj kopię",
+    "importing": "Importowanie…",
+    "importError": "Nie udało się zaimportować kopii. Upewnij się, że plik jest poprawnym backupem Recura.",
+    "importSuccessTitle": "Import zakończony ({{mode}})",
+    "summary": {
+      "categories": "Kategorie",
+      "paymentMethods": "Metody płatności",
+      "subscriptions": "Subskrypcje",
+      "paymentRecords": "Rekordy płatności",
+      "skippedCount": "pominięto: {{count}}"
+    }
   }
 }

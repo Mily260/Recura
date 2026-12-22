@@ -19,6 +19,25 @@ using Recura.Infrastructure.Catalog;
 using Recura.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
+if (args.Contains("--healthcheck", StringComparer.Ordinal))
+{
+    string healthUrl = Environment.GetEnvironmentVariable("HEALTHCHECK_URL")
+        ?? "http://127.0.0.1:8080/api/v1/health";
+
+    try
+    {
+        using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(3) };
+        using HttpResponseMessage response = await httpClient.GetAsync(new Uri(healthUrl));
+        Environment.ExitCode = response.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or UriFormatException)
+    {
+        Environment.ExitCode = 1;
+    }
+
+    return;
+}
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -98,6 +117,7 @@ apiV1.MapCatalogEndpoints();
 apiV1.MapDashboardEndpoints();
 apiV1.MapPaymentRecordEndpoints();
 apiV1.MapNotificationEndpoints();
+apiV1.MapDataPortabilityEndpoints();
 
 string? catalogIconsDir = CatalogPathResolver.ResolveIconsDirectory(
     app.Configuration[$"{CatalogOptions.SectionName}:Path"],

@@ -88,7 +88,7 @@ export function SubscriptionModal({
       ref={dialogRef}
       aria-labelledby="subscription-modal-title"
       onClose={handleClose}
-      className="m-auto w-[calc(100%-1.5rem)] max-w-2xl rounded-2xl border border-recura-surface-elevated bg-recura-surface p-0 text-recura-white shadow-2xl"
+      className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-recura-surface-elevated bg-recura-surface p-0 text-recura-white shadow-2xl"
     >
       {open ? (
         <SubscriptionModalBody
@@ -247,7 +247,7 @@ function SubscriptionModalBody({
     'w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-sm text-recura-white placeholder:text-recura-slate focus:border-recura-cyan focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-recura-cyan';
 
   return (
-    <div className="p-6 sm:p-7">
+    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-7">
       <div className="mb-5 flex items-center justify-between gap-4">
         <h1
           id="subscription-modal-title"

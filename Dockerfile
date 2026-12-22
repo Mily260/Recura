@@ -35,6 +35,11 @@ RUN dotnet publish src/Recura.Api/Recura.Api.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
+LABEL org.opencontainers.image.title="Recura" \
+      org.opencontainers.image.description="Self-hosted, privacy-first subscription tracker" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="1.0.0"
+
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 
@@ -45,5 +50,8 @@ COPY --from=web-build /src/Recura.Web/dist ./wwwroot
 COPY catalog/ ./catalog
 
 USER $APP_UID
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["dotnet", "/app/Recura.Api.dll", "--healthcheck"]
 
 ENTRYPOINT ["dotnet", "Recura.Api.dll"]

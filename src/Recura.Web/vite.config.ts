@@ -13,6 +13,22 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
       workbox: {
         importScripts: ['/sw-push.js'],
+        navigateFallbackDenylist: [/^\/api/, /^\/openapi/, /^\/catalog/],
+        runtimeCaching: [
+          {
+            // RegExpRoute tests url.href; check sameOrigin and pathname prefix explicitly.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^https?:\/\/[^/]+\/catalog\/icons\//.test(String(url)),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'recura-catalog-icons',
+              expiration: {
+                maxEntries: 64,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
       },
     }),
   ],
