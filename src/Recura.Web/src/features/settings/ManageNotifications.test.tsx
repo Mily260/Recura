@@ -100,8 +100,10 @@ describe('ManageNotifications', () => {
 
     renderComponent();
 
-    expect(await screen.findByText('SMTP server is configured and ready.')).toBeInTheDocument();
-    expect(await screen.findByText('2026-12-25')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Mail server (SMTP) is configured and ready.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Dec 25, 2026')).toBeInTheDocument();
     expect(
       screen.getByText(/plain HTTP is allowed for private LAN addresses only/i),
     ).toBeInTheDocument();

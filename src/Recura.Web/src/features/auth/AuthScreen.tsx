@@ -1,7 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react';
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthConfigQuery, useLoginMutation, useRegisterMutation } from '../../api/auth';
 import { ApiError } from '../../api/client';
+import { RecuraLogo } from '../../components/RecuraLogo';
+import { useTheme, type ThemePreference } from '../../hooks/useTheme';
+import { formatMoney } from '../../utils/formatMoney';
 
 type AuthMode = 'login' | 'register';
 
@@ -10,18 +14,34 @@ const LANGUAGES = [
   { code: 'pl', label: 'PL' },
 ] as const;
 
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  labelKey: 'theme.system' | 'theme.light' | 'theme.dark';
+  icon: typeof Monitor;
+}> = [
+  { value: 'system', labelKey: 'theme.system', icon: Monitor },
+  { value: 'light', labelKey: 'theme.light', icon: Sun },
+  { value: 'dark', labelKey: 'theme.dark', icon: Moon },
+];
+
 export function AuthScreen() {
   const { t, i18n } = useTranslation();
+  const { theme, setTheme } = useTheme();
   const configQuery = useAuthConfigQuery();
   const loginMutation = useLoginMutation();
   const registerMutation = useRegisterMutation();
 
-  const allowRegistration = configQuery.data?.allowRegistration ?? true;
+  const isConfigLoading = configQuery.isLoading;
+  const isConfigError = configQuery.isError;
+  const allowRegistration = configQuery.data?.allowRegistration ?? false;
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const loginTabRef = useRef<HTMLButtonElement>(null);
+  const registerTabRef = useRef<HTMLButtonElement>(null);
 
   const effectiveMode: AuthMode = mode === 'register' && !allowRegistration ? 'login' : mode;
   const activeMutation = effectiveMode === 'login' ? loginMutation : registerMutation;
@@ -45,6 +65,15 @@ export function AuthScreen() {
     return t('auth.errors.generic');
   };
 
+  const resetMutationErrors = () => {
+    if (loginMutation.isError) {
+      loginMutation.reset();
+    }
+    if (registerMutation.isError) {
+      registerMutation.reset();
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (effectiveMode === 'login') {
@@ -60,179 +89,313 @@ export function AuthScreen() {
     registerMutation.reset();
   };
 
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, current: AuthMode) => {
+    if (
+      event.key === 'ArrowRight' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'Home' ||
+      event.key === 'End'
+    ) {
+      event.preventDefault();
+      const next: AuthMode =
+        event.key === 'Home'
+          ? 'login'
+          : event.key === 'End'
+            ? 'register'
+            : current === 'login'
+              ? 'register'
+              : 'login';
+      switchMode(next);
+      (next === 'login' ? loginTabRef : registerTabRef).current?.focus();
+    }
+  };
+
+  const controls = (
+    <div className="flex items-center gap-2">
+      <div className="ui-segmented" role="group" aria-label={t('theme.label')}>
+        {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={theme === value}
+            aria-label={t(labelKey)}
+            title={t(labelKey)}
+            onClick={() => setTheme(value)}
+            className="ui-segmented-btn px-2"
+          >
+            <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+
+      <div className="ui-segmented" role="group" aria-label={t('app.languageLabel')}>
+        {LANGUAGES.map((lang) => {
+          const isActive = i18n.language.startsWith(lang.code);
+          return (
+            <button
+              key={lang.code}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => void i18n.changeLanguage(lang.code)}
+              className="ui-segmented-btn"
+            >
+              {lang.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-recura-navy px-6 py-12 text-recura-white">
-      <section className="w-full max-w-md rounded-2xl border border-recura-surface-elevated bg-recura-surface p-8 shadow-2xl">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img src="/favicon.svg" alt={t('app.logoAlt')} className="h-10 w-10" />
-            <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-recura-white">
-                {t('app.name')}
-              </h1>
-              <p className="text-xs font-medium text-recura-cyan">{t('app.phaseBadge')}</p>
-            </div>
-          </div>
+    <main className="grid min-h-svh grid-cols-1 bg-[var(--ui-bg)] text-[var(--ui-text)] lg:grid-cols-2">
+      {/* Editorial left panel (desktop only) */}
+      <aside className="hidden flex-col justify-between border-r border-[var(--ui-border)] bg-[var(--ui-sidebar)] p-12 lg:flex xl:p-16">
+        <div className="flex items-center gap-2.5">
+          <RecuraLogo alt={t('app.logoAlt')} size={26} />
+          <h1 className="font-display text-xl font-medium tracking-[-0.015em] text-[var(--ui-text)]">
+            {t('app.name')}
+          </h1>
+        </div>
 
-          <div
-            className="flex items-center gap-1 rounded-lg bg-recura-navy p-1"
-            role="group"
-            aria-label={t('app.languageLabel')}
-          >
-            {LANGUAGES.map((lang) => {
-              const isActive = i18n.language === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => void i18n.changeLanguage(lang.code)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-recura-surface-elevated text-recura-white'
-                      : 'text-recura-slate-muted hover:text-recura-white'
-                  }`}
-                >
-                  {lang.label}
-                </button>
-              );
-            })}
-          </div>
-        </header>
-
-        <div
-          className="my-6 h-0.5 w-full rounded-full"
-          style={{ background: 'var(--recura-gradient)' }}
-        />
-
-        {allowRegistration ? (
-          <div
-            className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-recura-navy p-1"
-            role="tablist"
-            aria-label={t('auth.modeLabel')}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={effectiveMode === 'login'}
-              onClick={() => switchMode('login')}
-              className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
-                effectiveMode === 'login'
-                  ? 'bg-recura-surface-elevated text-recura-white'
-                  : 'text-recura-slate-muted hover:text-recura-white'
-              }`}
-            >
-              {t('auth.loginTab')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={effectiveMode === 'register'}
-              onClick={() => switchMode('register')}
-              className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
-                effectiveMode === 'register'
-                  ? 'bg-recura-surface-elevated text-recura-white'
-                  : 'text-recura-slate-muted hover:text-recura-white'
-              }`}
-            >
-              {t('auth.registerTab')}
-            </button>
-          </div>
-        ) : (
-          <p className="mb-6 rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-xs text-recura-slate-muted">
-            {t('auth.registrationDisabled')}
+        <div className="max-w-md space-y-10">
+          <p className="font-display text-[2rem] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ui-text)]">
+            {t('app.tagline')}
           </p>
-        )}
 
-        <h2 className="mb-4 text-lg font-semibold text-recura-white">
-          {effectiveMode === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')}
-        </h2>
+          <ul aria-hidden="true" className="ui-ledger-list text-sm">
+            <li className="flex items-baseline justify-between gap-4 py-3">
+              <span className="min-w-0">
+                <span className="block font-medium text-[var(--ui-text)]">Spotify Family</span>
+                <span className="block text-xs text-[var(--ui-warning)]">
+                  {t('auth.preview.today')}
+                </span>
+              </span>
+              <span className="shrink-0 font-medium text-[var(--ui-text)] tabular-nums">
+                {formatMoney(37.99, 'PLN', i18n.language)}
+              </span>
+            </li>
+            <li className="flex items-baseline justify-between gap-4 py-3">
+              <span className="min-w-0">
+                <span className="block font-medium text-[var(--ui-text)]">Hetzner Cloud</span>
+                <span className="block text-xs text-[var(--ui-text-muted)]">
+                  {t('auth.preview.anchor')}
+                </span>
+              </span>
+              <span className="shrink-0 font-medium text-[var(--ui-text)] tabular-nums">
+                {formatMoney(5.83, 'EUR', i18n.language)}
+              </span>
+            </li>
+            <li className="flex items-baseline justify-between gap-4 py-3">
+              <span className="min-w-0">
+                <span className="block font-medium text-[var(--ui-text)]">Bitwarden</span>
+                <span className="block text-xs text-[var(--ui-text-muted)]">
+                  {t('auth.preview.yearly')}
+                </span>
+              </span>
+              <span className="shrink-0 font-medium text-[var(--ui-text)] tabular-nums">
+                {formatMoney(40.0, 'PLN', i18n.language)}
+              </span>
+            </li>
+          </ul>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="auth-email"
-              className="mb-1.5 block text-sm font-medium text-recura-white"
-            >
-              {t('auth.emailLabel')}
-            </label>
-            <input
-              id="auth-email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              spellCheck={false}
-              enterKeyHint="next"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t('auth.emailPlaceholder')}
-              className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3.5 py-2.5 text-sm text-recura-white placeholder:text-recura-slate focus:border-recura-cyan focus:outline-none"
-            />
+        <p className="text-xs text-[var(--ui-text-muted)]">{t('auth.privacyFootnote')}</p>
+      </aside>
+
+      {/* Form column */}
+      <div className="flex min-h-svh flex-col px-5 py-6 sm:px-8 lg:px-12 lg:py-10">
+        <div className="flex items-center justify-between gap-4 lg:justify-end">
+          <div className="flex items-center gap-2 lg:hidden">
+            <RecuraLogo alt={t('app.logoAlt')} size={24} />
+            <span className="font-display text-lg font-medium tracking-[-0.015em] text-[var(--ui-text)]">
+              {t('app.name')}
+            </span>
+          </div>
+          {controls}
+        </div>
+
+        <section className="mx-auto mt-10 flex w-full max-w-sm flex-col justify-center lg:my-auto lg:mt-auto">
+          <div className="mb-7 space-y-2">
+            <h2 className="font-display text-[1.75rem] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--ui-text)] sm:text-[2rem]">
+              {effectiveMode === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')}
+            </h2>
+            <p className="text-sm leading-relaxed text-[var(--ui-text-secondary)] lg:hidden">
+              {t('app.tagline')}
+            </p>
           </div>
 
-          <div>
-            <label
-              htmlFor="auth-password"
-              className="mb-1.5 block text-sm font-medium text-recura-white"
+          {isConfigLoading ? (
+            <p role="status" className="mb-5 text-xs text-[var(--ui-text-muted)]">
+              {t('auth.loadingConfig')}
+            </p>
+          ) : isConfigError ? (
+            <div
+              role="alert"
+              className="ui-alert-error mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
             >
-              {t('auth.passwordLabel')}
-            </label>
-            {effectiveMode === 'register' ? (
-              <p id="auth-password-hint" className="mb-1.5 text-xs text-recura-slate-muted">
-                {t('auth.passwordHint')}
-              </p>
-            ) : null}
-            <div className="relative">
-              <input
-                id="auth-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={effectiveMode === 'login' ? 'current-password' : 'new-password'}
-                minLength={effectiveMode === 'register' ? 8 : undefined}
-                maxLength={128}
-                enterKeyHint="done"
-                required
-                aria-describedby={effectiveMode === 'register' ? 'auth-password-hint' : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-lg border border-recura-surface-elevated bg-recura-navy px-3.5 py-2.5 pr-24 text-sm text-recura-white placeholder:text-recura-slate focus:border-recura-cyan focus:outline-none"
-              />
+              <span>{t('auth.configError')}</span>
               <button
                 type="button"
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium text-recura-slate-muted hover:text-recura-white"
+                onClick={() => void configQuery.refetch()}
+                className="ui-btn-secondary shrink-0 px-2.5 py-1 text-xs"
               >
-                {showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                {t('errors.retry')}
               </button>
             </div>
+          ) : allowRegistration ? (
+            <div
+              className="ui-segmented mb-6 grid w-full grid-cols-2"
+              role="tablist"
+              aria-label={t('auth.modeLabel')}
+            >
+              <button
+                ref={loginTabRef}
+                id="auth-tab-login"
+                type="button"
+                role="tab"
+                aria-selected={effectiveMode === 'login'}
+                aria-controls="auth-panel"
+                tabIndex={effectiveMode === 'login' ? 0 : -1}
+                onClick={() => switchMode('login')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'login')}
+                className="ui-segmented-btn py-2 text-sm"
+              >
+                {t('auth.loginTab')}
+              </button>
+              <button
+                ref={registerTabRef}
+                id="auth-tab-register"
+                type="button"
+                role="tab"
+                aria-selected={effectiveMode === 'register'}
+                aria-controls="auth-panel"
+                tabIndex={effectiveMode === 'register' ? 0 : -1}
+                onClick={() => switchMode('register')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'register')}
+                className="ui-segmented-btn py-2 text-sm"
+              >
+                {t('auth.registerTab')}
+              </button>
+            </div>
+          ) : (
+            <p className="ui-inset mb-6 px-3 py-2 text-xs text-[var(--ui-text-secondary)]">
+              {t('auth.registrationDisabled')}
+            </p>
+          )}
+
+          <div
+            id="auth-panel"
+            role={allowRegistration ? 'tabpanel' : undefined}
+            aria-labelledby={
+              allowRegistration
+                ? effectiveMode === 'login'
+                  ? 'auth-tab-login'
+                  : 'auth-tab-register'
+                : undefined
+            }
+          >
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="auth-email"
+                  className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('auth.emailLabel')}
+                </label>
+                <input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  required
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    resetMutationErrors();
+                  }}
+                  placeholder={t('auth.emailPlaceholder')}
+                  className="ui-input py-2.5"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="auth-password"
+                  className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('auth.passwordLabel')}
+                </label>
+                {effectiveMode === 'register' ? (
+                  <p id="auth-password-hint" className="mb-1.5 text-xs text-[var(--ui-text-muted)]">
+                    {t('auth.passwordHint')}
+                  </p>
+                ) : null}
+                <div className="relative">
+                  <input
+                    id="auth-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={effectiveMode === 'login' ? 'current-password' : 'new-password'}
+                    minLength={effectiveMode === 'register' ? 8 : undefined}
+                    maxLength={128}
+                    enterKeyHint="done"
+                    required
+                    aria-describedby={
+                      effectiveMode === 'register' ? 'auth-password-hint' : undefined
+                    }
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      resetMutationErrors();
+                    }}
+                    className="ui-input py-2.5 pr-12"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-1 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {activeMutation.isError ? (
+                <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
+                  {resolveErrorMessage(activeMutation.error)}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={activeMutation.isPending}
+                className="ui-btn-primary mt-2 w-full py-2.5"
+              >
+                {effectiveMode === 'login'
+                  ? activeMutation.isPending
+                    ? t('auth.loginSubmitting')
+                    : t('auth.loginSubmit')
+                  : activeMutation.isPending
+                    ? t('auth.registerSubmitting')
+                    : t('auth.registerSubmit')}
+              </button>
+            </form>
           </div>
 
-          {activeMutation.isError ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200"
-            >
-              {resolveErrorMessage(activeMutation.error)}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={activeMutation.isPending}
-            className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-recura-navy transition-opacity hover:opacity-95 disabled:opacity-60"
-            style={{ background: 'var(--recura-gradient)' }}
-          >
-            {effectiveMode === 'login'
-              ? activeMutation.isPending
-                ? t('auth.loginSubmitting')
-                : t('auth.loginSubmit')
-              : activeMutation.isPending
-                ? t('auth.registerSubmitting')
-                : t('auth.registerSubmit')}
-          </button>
-        </form>
-      </section>
+          <p className="mt-8 text-xs text-[var(--ui-text-muted)] lg:hidden">
+            {t('auth.privacyFootnote')}
+          </p>
+        </section>
+      </div>
     </main>
   );
 }

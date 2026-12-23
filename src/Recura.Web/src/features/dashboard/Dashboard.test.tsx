@@ -223,6 +223,7 @@ describe('Dashboard & Subscriptions', () => {
   beforeEach(async () => {
     clearTokens();
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
     setTokens({ accessToken: 'valid-access', refreshToken: 'valid-refresh' });
     await i18n.changeLanguage('en');
   });
@@ -262,16 +263,16 @@ describe('Dashboard & Subscriptions', () => {
     renderApp();
 
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
-    expect(await screen.findByText('Monthly burn')).toBeInTheDocument();
-    expect(screen.getByText('Yearly burn')).toBeInTheDocument();
-    expect(screen.getByText('Spent this month')).toBeInTheDocument();
-    expect(screen.getByText('Remaining this month')).toBeInTheDocument();
+    expect(await screen.findByText('Estimated monthly cost')).toBeInTheDocument();
+    expect(screen.getByText('Estimated yearly cost')).toBeInTheDocument();
+    expect(screen.getByText(/Spent this month/)).toBeInTheDocument();
+    expect(screen.getByText(/Remaining this month/)).toBeInTheDocument();
     expect(screen.getByText(/Missing exchange rates for: CHF/)).toBeInTheDocument();
 
-    const categoryBar = screen.getByRole('img', {
-      name: 'Monthly spending distribution by category',
+    const categoryList = screen.getByRole('list', {
+      name: 'Monthly spending share by category',
     });
-    expect(categoryBar).toBeInTheDocument();
+    expect(categoryList).toBeInTheDocument();
 
     const upcomingSection = screen.getByRole('region', { name: 'Upcoming payments' });
     expect(within(upcomingSection).getByText('Netflix')).toBeInTheDocument();
@@ -290,12 +291,19 @@ describe('Dashboard & Subscriptions', () => {
     );
     expect(window.localStorage.getItem('recura.privacyMode')).toBe('true');
     expect(screen.getAllByText('Amount hidden').length).toBeGreaterThan(0);
+    // True privacy mode: real currency amounts must not remain in the DOM while masked.
+    expect(screen.queryByText(/49\.00/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subscriptions' }));
+    expect(await screen.findByRole('heading', { name: 'Subscriptions' })).toBeInTheDocument();
 
     const subsSection = screen.getByRole('region', { name: 'Subscriptions' });
     expect(await within(subsSection).findByText('Netflix')).toBeInTheDocument();
     fireEvent.click(within(subsSection).getByRole('button', { name: 'Trial' }));
     expect(await within(subsSection).findByText('Hetzner Cloud')).toBeInTheDocument();
-    expect(within(subsSection).queryByText('Netflix')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(subsSection).queryByText('Netflix')).not.toBeInTheDocument();
+    });
   });
 
   it('opens Add subscription modal, searches catalog, prefills plan, and submits new subscription', async () => {
@@ -362,7 +370,9 @@ describe('Dashboard & Subscriptions', () => {
     fireEvent.change(catalogSearch, { target: { value: 'spot' } });
 
     const spotifyButton = await screen.findByRole('button', { name: /Spotify/ });
-    expect(screen.queryByRole('button', { name: /Notion/ })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Notion/ })).not.toBeInTheDocument();
+    });
     fireEvent.click(spotifyButton);
 
     expect(screen.getByText('Choose a plan for Spotify')).toBeInTheDocument();

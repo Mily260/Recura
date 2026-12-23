@@ -4,8 +4,8 @@
   "description": "Self-hosted, privacy-first subscription and recurring expense tracker.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090D16",
-  "theme_color": "#090D16",
+  "background_color": "#FAF8F4",
+  "theme_color": "#FAF8F4",
   "icons": [
     {
       "src": "/pwa-192x192.png",

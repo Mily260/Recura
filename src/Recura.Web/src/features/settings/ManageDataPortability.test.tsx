@@ -124,7 +124,7 @@ describe('ManageDataPortability', () => {
     fireEvent.change(fileInput, { target: { files: [createJsonFile('{not valid json')] } });
 
     expect(
-      await screen.findByText('The selected file is not valid JSON backup data.'),
+      await screen.findByText('The selected file is not valid Recura JSON backup data.'),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Import backup' }));
@@ -154,7 +154,7 @@ describe('ManageDataPortability', () => {
       target: { files: [createJsonFile(JSON.stringify(backup))] },
     });
 
-    expect(await screen.findByText('Selected file ready: backup.json')).toBeInTheDocument();
+    expect(await screen.findByText('Ready to import: backup.json')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Import backup' }));
 
@@ -173,7 +173,7 @@ describe('ManageDataPortability', () => {
     );
   });
 
-  it('requires confirmation checkbox before enabling submit in Replace mode', async () => {
+  it('requires fresh confirmation checkbox before enabling submit in Replace mode when file changes', async () => {
     const backup = { version: 1, subscriptions: [] };
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -191,10 +191,11 @@ describe('ManageDataPortability', () => {
 
     renderComponent();
 
-    fireEvent.change(screen.getByLabelText('Backup JSON file'), {
-      target: { files: [createJsonFile(JSON.stringify(backup))] },
+    const fileInput = screen.getByLabelText('Backup JSON file');
+    fireEvent.change(fileInput, {
+      target: { files: [createJsonFile(JSON.stringify(backup), 'first.json')] },
     });
-    expect(await screen.findByText('Selected file ready: backup.json')).toBeInTheDocument();
+    expect(await screen.findByText('Ready to import: first.json')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /Replace/ }));
 
@@ -203,11 +204,24 @@ describe('ManageDataPortability', () => {
     const submitButton = screen.getByRole('button', { name: 'Import backup' });
     expect(submitButton).toBeDisabled();
 
-    fireEvent.click(
-      screen.getByRole('checkbox', {
-        name: 'I understand that my current data will be replaced by this backup.',
-      }),
-    );
+    const firstCheckbox = screen.getByRole('checkbox', {
+      name: 'I understand that my current data will be replaced by first.json.',
+    });
+    fireEvent.click(firstCheckbox);
+    expect(submitButton).toBeEnabled();
+
+    // P0 regression: selecting another backup file MUST reset Replace confirmation.
+    fireEvent.change(fileInput, {
+      target: { files: [createJsonFile(JSON.stringify(backup), 'second.json')] },
+    });
+    expect(await screen.findByText('Ready to import: second.json')).toBeInTheDocument();
+    expect(submitButton).toBeDisabled();
+
+    const secondCheckbox = screen.getByRole('checkbox', {
+      name: 'I understand that my current data will be replaced by second.json.',
+    });
+    expect(secondCheckbox).not.toBeChecked();
+    fireEvent.click(secondCheckbox);
     expect(submitButton).toBeEnabled();
 
     fireEvent.click(submitButton);

@@ -1,26 +1,20 @@
-/* Recura Brand Tokens (Tailwind CSS v4 / CSS Custom Properties) */
+/* Recura Brand Tokens — Warm Ledger (Tailwind CSS v4 / CSS Custom Properties) */
 
 @theme {
-  --color-recura-navy: #090D16;
-  --color-recura-surface: #131B2E;
-  --color-recura-surface-elevated: #19233B;
-  --color-recura-cyan: #00D2FF;
-  --color-recura-mint: #00F5A0;
-  --color-recura-cyan-light: #0284C7;
-  --color-recura-mint-light: #059669;
-  --color-recura-white: #F8FAFC;
-  --color-recura-slate: #64748B;
-  --color-recura-slate-muted: #94A3B8;
+  --color-recura-paper: #faf8f4;
+  --color-recura-parchment: #f5f2ec;
+  --color-recura-ink: #1e1d1b;
+  --color-recura-ink-secondary: #59554e;
+  --color-recura-charcoal: #161513;
+  --color-recura-charcoal-surface: #1c1a18;
+  --color-recura-charcoal-raised: #24211e;
+  --color-recura-ivory: #efe9de;
+  --color-recura-emerald: #047857;
+  --color-recura-emerald-dark: #4cc38a;
 
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-}
-
-:root {
-  --recura-gradient: linear-gradient(135deg, #00D2FF 0%, #00F5A0 100%);
-  --recura-gradient-light: linear-gradient(135deg, #0284C7 0%, #059669 100%);
-  --recura-surface-gradient: linear-gradient(135deg, #19233B 0%, #090D16 100%);
+  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 .tabular-nums {

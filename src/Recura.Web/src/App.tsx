@@ -1,22 +1,82 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  Download,
+  Eye,
+  EyeOff,
+  LayoutGrid,
+  LogOut,
+  Monitor,
+  Moon,
+  MoreHorizontal,
+  Plus,
+  Repeat,
+  SlidersHorizontal,
+  Sun,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLogoutMutation, useMeQuery } from './api/auth';
-import { getTokens, subscribeTokens } from './api/tokenStorage';
+import { useLogoutMutation, useMeQuery, useUpdateProfileMutation } from './api/auth';
+import type { UserProfile } from './api/authTypes';
+import { isUnauthorizedError } from './api/client';
+import type { Subscription } from './api/coreTypes';
+import { useCategoriesQuery, usePaymentMethodsQuery } from './api/subscriptions';
+import { clearTokens, getTokens, subscribeTokens } from './api/tokenStorage';
+import { RecuraLogo } from './components/RecuraLogo';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { ProfileSettings } from './features/auth/ProfileSettings';
 import { DashboardPage } from './features/dashboard/DashboardPage';
-import { ManageDataPortability } from './features/settings/ManageDataPortability';
-import { ManageNotifications } from './features/settings/ManageNotifications';
-import { ManageTaxonomies } from './features/settings/ManageTaxonomies';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
+import { SubscriptionsPage } from './features/subscriptions/SubscriptionsPage';
 import { usePwaStatus } from './hooks/usePwaStatus';
+import { useTheme, type ThemePreference } from './hooks/useTheme';
 
 const PRIVACY_MODE_STORAGE_KEY = 'recura.privacyMode';
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
 const LANGUAGES = [
   { code: 'en', label: 'EN' },
   { code: 'pl', label: 'PL' },
 ] as const;
 
-type AppTab = 'dashboard' | 'settings';
+type AppView = 'overview' | 'subscriptions' | 'settings';
+
+const VIEW_PATHS: Record<AppView, string> = {
+  overview: '/',
+  subscriptions: '/subscriptions',
+  settings: '/settings',
+};
+
+function parseViewFromPath(pathname: string): AppView {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (normalized === '/subscriptions') {
+    return 'subscriptions';
+  }
+  if (normalized === '/settings') {
+    return 'settings';
+  }
+  return 'overview';
+}
+
+const NAV_ITEMS: ReadonlyArray<{
+  id: AppView;
+  labelKey: 'nav.overview' | 'nav.subscriptions' | 'nav.settings';
+  icon: typeof LayoutGrid;
+}> = [
+  { id: 'overview', labelKey: 'nav.overview', icon: LayoutGrid },
+  { id: 'subscriptions', labelKey: 'nav.subscriptions', icon: Repeat },
+  { id: 'settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
+];
+
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  labelKey: 'theme.system' | 'theme.light' | 'theme.dark';
+  icon: typeof Monitor;
+}> = [
+  { value: 'system', labelKey: 'theme.system', icon: Monitor },
+  { value: 'light', labelKey: 'theme.light', icon: Sun },
+  { value: 'dark', labelKey: 'theme.dark', icon: Moon },
+];
 
 function readInitialPrivacyMode(): boolean {
   if (typeof window === 'undefined') {
@@ -29,15 +89,571 @@ function readInitialPrivacyMode(): boolean {
   }
 }
 
+function subscribeIsDesktop(callback: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mql.addEventListener('change', callback);
+  return () => mql.removeEventListener('change', callback);
+}
+
+function getIsDesktopSnapshot(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(subscribeIsDesktop, getIsDesktopSnapshot, () => true);
+}
+
+interface AuthenticatedShellProps {
+  user: UserProfile;
+  activeView: AppView;
+  onChangeView: (view: AppView) => void;
+  privacyMode: boolean;
+  onTogglePrivacyMode: () => void;
+}
+
+function AuthenticatedShell({
+  user,
+  activeView,
+  onChangeView,
+  privacyMode,
+  onTogglePrivacyMode,
+}: AuthenticatedShellProps) {
+  const { t, i18n } = useTranslation();
+  const isDesktop = useIsDesktop();
+  const { theme, resolvedTheme, setTheme } = useTheme();
+  const logoutMutation = useLogoutMutation();
+  const updateProfileMutation = useUpdateProfileMutation();
+  const { isOnline, canInstall, promptInstall } = usePwaStatus();
+
+  const categoriesQuery = useCategoriesQuery();
+  const paymentMethodsQuery = usePaymentMethodsQuery();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalInitialTab, setModalInitialTab] = useState<'catalog' | 'form'>('catalog');
+  const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuId = useId();
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const previousViewRef = useRef<AppView>(activeView);
+
+  useEffect(() => {
+    if (previousViewRef.current !== activeView) {
+      previousViewRef.current = activeView;
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      const heading = mainRef.current?.querySelector<HTMLElement>('h1');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [mobileMenuOpen]);
+
+  const openAddModal = (initialTab: 'catalog' | 'form' = 'catalog') => {
+    setEditingSubscription(null);
+    setModalInitialTab(initialTab);
+    setModalOpen(true);
+    setMobileMenuOpen(false);
+  };
+
+  const openEditModal = (subscription: Subscription) => {
+    setEditingSubscription(subscription);
+    setModalInitialTab('form');
+    setModalOpen(true);
+  };
+
+  const handleLanguageChange = (nextLocale: 'en' | 'pl') => {
+    void i18n.changeLanguage(nextLocale);
+    if (user.locale !== nextLocale) {
+      updateProfileMutation.mutate({
+        baseCurrency: user.baseCurrency,
+        timezone: user.timezone,
+        locale: nextLocale,
+        notifyTimeLocal: user.notifyTimeLocal,
+      });
+    }
+  };
+
+  const privacyLabel = privacyMode ? t('nav.privacyShow') : t('nav.privacyHide');
+  const PrivacyIcon = privacyMode ? EyeOff : Eye;
+
+  const themeLabel =
+    theme === 'system'
+      ? t('theme.systemWithCurrent', {
+          current: resolvedTheme === 'dark' ? t('theme.dark') : t('theme.light'),
+        })
+      : theme === 'dark'
+        ? t('theme.dark')
+        : t('theme.light');
+
+  const offlineBanner = !isOnline ? (
+    <div
+      role="status"
+      className="border-b border-[var(--ui-border)] bg-[var(--ui-warning-bg)] px-4 py-2 text-center text-xs font-medium text-[var(--ui-warning-text)] sm:px-6"
+    >
+      <span className="inline-flex items-center justify-center gap-2">
+        <WifiOff size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+        <span>{t('pwa.offlineBanner')}</span>
+      </span>
+    </div>
+  ) : null;
+
+  const pageContent =
+    activeView === 'overview' ? (
+      <DashboardPage
+        user={user}
+        privacyMode={privacyMode}
+        onAddSubscription={() => openAddModal('catalog')}
+        onAddManual={() => openAddModal('form')}
+        onNavigateSubscriptions={() => onChangeView('subscriptions')}
+      />
+    ) : activeView === 'subscriptions' ? (
+      <SubscriptionsPage
+        user={user}
+        privacyMode={privacyMode}
+        onAddSubscription={() => openAddModal('catalog')}
+        onEditSubscription={openEditModal}
+      />
+    ) : (
+      <SettingsPage user={user} />
+    );
+
+  const modal = (
+    <SubscriptionModal
+      open={modalOpen}
+      initialTab={modalInitialTab}
+      userTimezone={user.timezone}
+      onClose={() => {
+        setModalOpen(false);
+        setEditingSubscription(null);
+      }}
+      subscription={editingSubscription}
+      defaultCurrency={user.baseCurrency}
+      categories={categoriesQuery.data ?? []}
+      categoriesError={categoriesQuery.isError}
+      paymentMethods={paymentMethodsQuery.data ?? []}
+      paymentMethodsError={paymentMethodsQuery.isError}
+    />
+  );
+
+  if (isDesktop) {
+    return (
+      <div className="flex min-h-svh bg-[var(--ui-bg)] text-[var(--ui-text)]">
+        <a href="#main-content" className="skip-link">
+          {t('nav.skipToContent')}
+        </a>
+
+        <aside className="sticky top-0 flex h-svh w-60 shrink-0 flex-col justify-between overflow-y-auto border-r border-[var(--ui-border)] bg-[var(--ui-sidebar)] px-4 py-6">
+          <div className="space-y-6">
+            <div className="flex items-center gap-2.5 px-2">
+              <RecuraLogo alt={t('app.logoAlt')} size={24} />
+              <span className="font-display text-lg font-medium tracking-[-0.01em] text-[var(--ui-text)]">
+                {t('app.name')}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openAddModal('catalog')}
+              className="ui-btn-primary w-full"
+            >
+              <Plus size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+              <span>{t('dashboard.addSubscription')}</span>
+            </button>
+
+            <nav aria-label={t('nav.label')} className="space-y-1">
+              {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
+                const isActive = activeView === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => onChangeView(id)}
+                    className={`flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent-soft-text)]'
+                        : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]'
+                    }`}
+                  >
+                    <span className="inline-flex w-4 shrink-0 items-center justify-center">
+                      <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                    <span>{t(labelKey)}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="space-y-3 border-t border-[var(--ui-border)] pt-4">
+            <button
+              type="button"
+              aria-pressed={privacyMode}
+              onClick={onTogglePrivacyMode}
+              className={`flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap transition-colors ${
+                privacyMode
+                  ? 'bg-[var(--ui-active)] text-[var(--ui-text)]'
+                  : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]'
+              }`}
+            >
+              <span className="inline-flex w-4 shrink-0 items-center justify-center">
+                <PrivacyIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <span>{privacyLabel}</span>
+            </button>
+
+            <div className="space-y-1.5 px-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-[var(--ui-text-muted)]">{t('theme.label')}</span>
+                <span className="text-[11px] text-[var(--ui-text-muted)]">{themeLabel}</span>
+              </div>
+              <div
+                className="ui-segmented grid w-full grid-cols-3"
+                role="group"
+                aria-label={t('theme.label')}
+              >
+                {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={theme === value}
+                    title={t(labelKey)}
+                    aria-label={t(labelKey)}
+                    onClick={() => setTheme(value)}
+                    className="ui-segmented-btn px-1.5"
+                  >
+                    <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-3">
+              <span className="text-xs text-[var(--ui-text-muted)]">{t('app.languageLabel')}</span>
+              <div className="ui-segmented" role="group" aria-label={t('app.languageLabel')}>
+                {LANGUAGES.map((lang) => {
+                  const isActive = i18n.language.startsWith(lang.code);
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleLanguageChange(lang.code)}
+                      className="ui-segmented-btn"
+                    >
+                      {lang.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {canInstall ? (
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
+                className="flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+              >
+                <span className="inline-flex w-4 shrink-0 items-center justify-center">
+                  <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <span>{t('pwa.installApp')}</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              disabled={logoutMutation.isPending}
+              onClick={() => logoutMutation.mutate()}
+              className="flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)] disabled:opacity-50"
+            >
+              <span className="inline-flex w-4 shrink-0 items-center justify-center">
+                <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <span>
+                {logoutMutation.isPending ? t('profile.signingOut') : t('profile.signOut')}
+              </span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          {offlineBanner}
+          <main
+            ref={mainRef}
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1080px] px-8 py-10 focus:outline-none lg:px-12"
+          >
+            {pageContent}
+          </main>
+        </div>
+
+        {modal}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-svh flex-col bg-[var(--ui-bg)] text-[var(--ui-text)]">
+      <a href="#main-content" className="skip-link">
+        {t('nav.skipToContent')}
+      </a>
+
+      <header className="safe-header sticky top-0 z-20 border-b border-[var(--ui-border)] bg-[var(--ui-bg)]">
+        <div className="flex items-center justify-between gap-2 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <RecuraLogo alt={t('app.logoAlt')} size={22} />
+            <span className="truncate font-display text-lg font-medium tracking-[-0.01em] text-[var(--ui-text)]">
+              {t('app.name')}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1" ref={moreMenuRef}>
+            <button
+              type="button"
+              aria-label={privacyLabel}
+              aria-pressed={privacyMode}
+              onClick={onTogglePrivacyMode}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors ${
+                privacyMode
+                  ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent-soft-text)]'
+                  : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]'
+              }`}
+            >
+              <PrivacyIcon size={18} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={mobileMenuOpen}
+                aria-controls={mobileMenuId}
+                aria-label={mobileMenuOpen ? t('app.closeMenu') : t('app.moreMenu')}
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+              >
+                {mobileMenuOpen ? (
+                  <X size={18} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <MoreHorizontal size={18} strokeWidth={1.5} aria-hidden="true" />
+                )}
+              </button>
+
+              {mobileMenuOpen ? (
+                <div
+                  id={mobileMenuId}
+                  className="wl-menu-panel absolute top-full right-0 z-40 mt-2 space-y-3 p-3"
+                >
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[var(--ui-text-muted)]">
+                      {t('theme.label')}
+                    </p>
+                    <div
+                      className="ui-segmented grid w-full grid-cols-3"
+                      role="group"
+                      aria-label={t('theme.label')}
+                    >
+                      {THEME_OPTIONS.map(({ value, labelKey }) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={theme === value}
+                          onClick={() => setTheme(value)}
+                          className="ui-segmented-btn min-h-11 px-2"
+                        >
+                          {t(labelKey)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[var(--ui-text-muted)]">
+                      {t('app.languageLabel')}
+                    </p>
+                    <div
+                      className="ui-segmented grid w-full grid-cols-2"
+                      role="group"
+                      aria-label={t('app.languageLabel')}
+                    >
+                      {LANGUAGES.map((lang) => {
+                        const isActive = i18n.language.startsWith(lang.code);
+                        return (
+                          <button
+                            key={lang.code}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => handleLanguageChange(lang.code)}
+                            className="ui-segmented-btn min-h-11"
+                          >
+                            {lang.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 border-t border-[var(--ui-border)] pt-2">
+                    {canInstall ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          void promptInstall();
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-medium text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+                      >
+                        <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+                        <span>{t('pwa.installApp')}</span>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={logoutMutation.isPending}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        logoutMutation.mutate();
+                      }}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-medium text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)] disabled:opacity-50"
+                    >
+                      <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>
+                        {logoutMutation.isPending ? t('profile.signingOut') : t('profile.signOut')}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {offlineBanner}
+
+      <main
+        ref={mainRef}
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 pt-6 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] focus:outline-none sm:pr-[max(1.5rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))]"
+      >
+        {pageContent}
+      </main>
+
+      <nav
+        aria-label={t('nav.mobileLabel')}
+        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ui-border)] bg-[var(--ui-surface)]"
+      >
+        <div className="grid grid-cols-4 items-stretch">
+          {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
+            const isActive = activeView === id;
+            const label = t(labelKey);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onChangeView(id)}
+                className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors min-[360px]:text-[11px] ${
+                  isActive
+                    ? 'text-[var(--ui-accent)]'
+                    : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
+                }`}
+              >
+                {isActive ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-4 top-0 h-0.5 bg-[var(--ui-accent)]"
+                  />
+                ) : null}
+                <Icon size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                <span className="max-w-full truncate">{label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            aria-label={t('nav.addQuickAria')}
+            onClick={() => openAddModal('catalog')}
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium text-[var(--ui-accent)] transition-colors hover:bg-[var(--ui-accent-soft)] min-[360px]:text-[11px]"
+          >
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[var(--ui-cta-bg)] text-[var(--ui-cta-text)]">
+              <Plus size={14} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="max-w-full truncate">{t('nav.addQuick')}</span>
+          </button>
+        </div>
+      </nav>
+
+      {modal}
+    </div>
+  );
+}
+
 export function App() {
   const { t, i18n } = useTranslation();
   const tokens = useSyncExternalStore(subscribeTokens, getTokens);
   const meQuery = useMeQuery(tokens !== null);
-  const logoutMutation = useLogoutMutation();
-  const { isOnline, canInstall, promptInstall } = usePwaStatus();
 
-  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    typeof window !== 'undefined' ? parseViewFromPath(window.location.pathname) : 'overview',
+  );
   const [privacyMode, setPrivacyMode] = useState<boolean>(readInitialPrivacyMode);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const handlePopState = () => {
+      setActiveView(parseViewFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const handleChangeView = (view: AppView) => {
+    setActiveView(view);
+    if (typeof window !== 'undefined' && window.location.pathname !== VIEW_PATHS[view]) {
+      window.history.pushState(null, '', VIEW_PATHS[view]);
+    }
+  };
 
   useEffect(() => {
     const userLocale = meQuery.data?.locale;
@@ -49,6 +665,31 @@ export function App() {
       void i18n.changeLanguage(userLocale);
     }
   }, [meQuery.data?.locale, i18n]);
+
+  const hasValidSession = tokens !== null && Boolean(meQuery.data);
+  const hasConfirmedUnauthorized =
+    tokens !== null && meQuery.isError && isUnauthorizedError(meQuery.error);
+  const hasTransientSessionError =
+    tokens !== null && meQuery.isError && !isUnauthorizedError(meQuery.error);
+
+  useEffect(() => {
+    if (hasConfirmedUnauthorized) {
+      clearTokens();
+    }
+  }, [hasConfirmedUnauthorized]);
+
+  const titleKey =
+    !tokens || hasConfirmedUnauthorized
+      ? 'titles.auth'
+      : activeView === 'overview'
+        ? 'titles.overview'
+        : activeView === 'subscriptions'
+          ? 'titles.subscriptions'
+          : 'titles.settings';
+
+  useEffect(() => {
+    document.title = t(titleKey);
+  }, [t, titleKey, i18n.language]);
 
   const togglePrivacyMode = () => {
     setPrivacyMode((prev) => {
@@ -62,204 +703,61 @@ export function App() {
     });
   };
 
-  if (!tokens) {
+  if (!tokens || hasConfirmedUnauthorized) {
     return <AuthScreen />;
   }
 
   if (meQuery.isLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-recura-navy px-6 text-recura-slate-muted">
+      <main
+        role="status"
+        aria-busy="true"
+        className="flex min-h-svh items-center justify-center bg-[var(--ui-bg)] px-6 text-[var(--ui-text-secondary)]"
+      >
         <p className="text-sm">{t('app.loadingSession')}</p>
       </main>
     );
   }
 
-  if (!meQuery.data) {
+  if (hasTransientSessionError) {
+    return (
+      <main className="flex min-h-svh items-center justify-center bg-[var(--ui-bg)] px-6 py-12 text-[var(--ui-text)]">
+        <div className="w-full max-w-md space-y-5 border-t border-[var(--ui-border-strong)] pt-6">
+          <div className="flex items-center gap-2.5">
+            <RecuraLogo alt={t('app.logoAlt')} size={24} />
+            <span className="font-display text-lg font-medium">{t('app.name')}</span>
+          </div>
+          <h1 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ui-text)]">
+            {t('errors.sessionUnreachableTitle')}
+          </h1>
+          <p className="text-sm leading-relaxed text-[var(--ui-text-secondary)]">
+            {t('errors.sessionUnreachableDescription')}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => void meQuery.refetch()} className="ui-btn-primary">
+              {t('errors.retry')}
+            </button>
+            <button type="button" onClick={() => clearTokens()} className="ui-btn-secondary">
+              {t('errors.signOutLocal')}
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!hasValidSession || !meQuery.data) {
     return <AuthScreen />;
   }
 
   return (
-    <div className="min-h-screen bg-recura-navy text-recura-white">
-      <header className="safe-header sticky top-0 z-10 border-b border-recura-surface-elevated bg-recura-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-            <div className="flex items-center gap-2.5">
-              <img src="/favicon.svg" alt={t('app.logoAlt')} className="h-8 w-8" />
-              <span className="font-display text-xl font-bold tracking-tight text-recura-white">
-                {t('app.name')}
-              </span>
-            </div>
-
-            <nav
-              aria-label={t('nav.label')}
-              className="flex flex-wrap items-center gap-1 rounded-lg bg-recura-navy p-1"
-            >
-              <button
-                type="button"
-                aria-current={activeTab === 'dashboard' ? 'page' : undefined}
-                onClick={() => setActiveTab('dashboard')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  activeTab === 'dashboard'
-                    ? 'bg-recura-surface-elevated text-recura-white'
-                    : 'text-recura-slate-muted hover:text-recura-white'
-                }`}
-              >
-                {t('nav.dashboard')}
-              </button>
-              <button
-                type="button"
-                aria-current={activeTab === 'settings' ? 'page' : undefined}
-                onClick={() => setActiveTab('settings')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  activeTab === 'settings'
-                    ? 'bg-recura-surface-elevated text-recura-white'
-                    : 'text-recura-slate-muted hover:text-recura-white'
-                }`}
-              >
-                {t('nav.settings')}
-              </button>
-            </nav>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {canInstall ? (
-              <button
-                type="button"
-                onClick={() => void promptInstall()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-recura-cyan/40 bg-sky-950/30 px-2.5 py-1.5 text-xs font-semibold text-recura-cyan transition-colors hover:border-recura-cyan hover:text-recura-white"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-3.5 w-3.5"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                <span>{t('pwa.installApp')}</span>
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              aria-pressed={privacyMode}
-              onClick={togglePrivacyMode}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                privacyMode
-                  ? 'border-recura-cyan/50 bg-sky-950/40 text-recura-cyan'
-                  : 'border-recura-surface-elevated bg-recura-navy text-recura-slate-muted hover:text-recura-white'
-              }`}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-3.5 w-3.5"
-              >
-                {privacyMode ? (
-                  <>
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </>
-                )}
-              </svg>
-              <span>{privacyMode ? t('nav.privacyShow') : t('nav.privacyHide')}</span>
-            </button>
-
-            <div
-              className="flex items-center gap-1 rounded-lg bg-recura-navy p-1"
-              role="group"
-              aria-label={t('app.languageLabel')}
-            >
-              {LANGUAGES.map((lang) => {
-                const isActive = i18n.language === lang.code;
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => void i18n.changeLanguage(lang.code)}
-                    className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                      isActive
-                        ? 'bg-recura-surface-elevated text-recura-white'
-                        : 'text-recura-slate-muted hover:text-recura-white'
-                    }`}
-                  >
-                    {lang.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              disabled={logoutMutation.isPending}
-              onClick={() => logoutMutation.mutate()}
-              className="rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-1.5 text-xs font-semibold text-recura-slate-muted transition-colors hover:text-recura-white disabled:opacity-60"
-            >
-              {logoutMutation.isPending ? t('profile.signingOut') : t('profile.signOut')}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {!isOnline ? (
-        <div
-          role="status"
-          className="border-b border-amber-500/40 bg-amber-950/50 px-4 py-2 text-center text-xs font-medium text-amber-200 sm:px-6"
-        >
-          <span className="inline-flex items-center justify-center gap-1.5">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-3.5 w-3.5 shrink-0"
-            >
-              <line x1="1" y1="1" x2="23" y2="23" />
-              <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
-              <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
-              <path d="M10.71 5.05A16 16 0 0 1 22.58 9" />
-              <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-              <line x1="12" y1="20" x2="12.01" y2="20" />
-            </svg>
-            <span>{t('pwa.offlineBanner')}</span>
-          </span>
-        </div>
-      ) : null}
-
-      <main className="safe-main mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
-        {activeTab === 'dashboard' ? (
-          <DashboardPage user={meQuery.data} privacyMode={privacyMode} />
-        ) : (
-          <div className="mx-auto max-w-3xl space-y-6">
-            <ProfileSettings key={meQuery.data.id} user={meQuery.data} />
-            <ManageNotifications />
-            <ManageTaxonomies />
-            <ManageDataPortability />
-          </div>
-        )}
-      </main>
-    </div>
+    <AuthenticatedShell
+      user={meQuery.data}
+      activeView={activeView}
+      onChangeView={handleChangeView}
+      privacyMode={privacyMode}
+      onTogglePrivacyMode={togglePrivacyMode}
+    />
   );
 }
 

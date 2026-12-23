@@ -15,6 +15,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -47,7 +51,10 @@ async function refreshAccessToken(): Promise<boolean> {
       });
 
       if (!response.ok) {
-        clearTokens();
+        // Only clear local session when the server explicitly rejects the refresh token.
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+          clearTokens();
+        }
         return false;
       }
 
@@ -58,7 +65,7 @@ async function refreshAccessToken(): Promise<boolean> {
       });
       return true;
     } catch {
-      clearTokens();
+      // Preserve tokens on transient network errors so the user can retry.
       return false;
     } finally {
       refreshPromise = null;

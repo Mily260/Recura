@@ -3,13 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('recura.theme');
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta && (saved === 'light' || saved === 'dark')) {
+            meta.setAttribute('content', saved);
+          }
+        } catch (e) {
+          /* Ignore storage errors. */
+        }
+      })();
+    </script>
     <title>Recura — Subscription Tracker</title>
+    <meta
+      name="description"
+      content="Track renewals, trials and subscription costs on your own server."
+    />
+    <meta property="og:title" content="Recura — Subscription Tracker" />
+    <meta
+      property="og:description"
+      content="Track renewals, trials and subscription costs on your own server."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/pwa-512x512.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#090D16" />
+    <meta name="theme-color" content="#FAF8F4" />
   </head>
   <body>
     <div id="root"></div>

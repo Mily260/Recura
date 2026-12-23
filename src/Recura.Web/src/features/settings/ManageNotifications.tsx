@@ -11,6 +11,8 @@ import {
   useUpsertNotificationChannelMutation,
   type NotificationChannel,
 } from '../../api/notifications';
+import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
+import { formatDateOnly } from '../../utils/formatMoney';
 
 interface ParsedEmailConfig {
   email?: string | null;
@@ -52,7 +54,7 @@ function bytesToBase64(bytes: ArrayBuffer | null): string {
 }
 
 export function ManageNotifications() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const configQuery = useNotificationConfigQuery();
   const channelsQuery = useNotificationChannelsQuery();
   const logsQuery = useNotificationLogsQuery();
@@ -62,9 +64,12 @@ export function ManageNotifications() {
   const testMutation = useTestNotificationChannelMutation();
 
   const [webhookUrl, setWebhookUrl] = useState('');
-  const [emailOverride, setEmailOverride] = useState('');
+  // null = untouched (display saved override); '' = explicitly cleared by user.
+  const [emailOverrideDraft, setEmailOverrideDraft] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [busyChannelId, setBusyChannelId] = useState<string | null>(null);
 
   const channels = channelsQuery.data ?? [];
   const emailChannel = channels.find((c) => c.type === 'Email');
@@ -72,9 +77,9 @@ export function ManageNotifications() {
   const webPushChannels = channels.filter((c) => c.type === 'WebPush');
   const config = configQuery.data;
 
-  const currentEmailOverride =
-    emailOverride ||
-    (parseJsonObject<ParsedEmailConfig>(emailChannel?.configJson ?? '{}')?.email ?? '');
+  const savedEmail =
+    parseJsonObject<ParsedEmailConfig>(emailChannel?.configJson ?? '{}')?.email ?? '';
+  const currentEmailOverride = emailOverrideDraft ?? savedEmail;
 
   const showError = (err: unknown, fallbackKey: string) => {
     if (err instanceof ApiError && err.errors?.configJson?.[0]) {
@@ -98,7 +103,10 @@ export function ManageNotifications() {
         configJson: JSON.stringify({ email: trimmed.length > 0 ? trimmed : null }),
       },
       {
-        onSuccess: () => setFeedback({ kind: 'ok', message: t('notifications.saved') }),
+        onSuccess: () => {
+          setEmailOverrideDraft(null);
+          setFeedback({ kind: 'ok', message: t('notifications.saved') });
+        },
         onError: (err) => showError(err, 'notifications.saveError'),
       },
     );
@@ -125,25 +133,33 @@ export function ManageNotifications() {
 
   const handleToggleChannel = (channel: NotificationChannel) => {
     setFeedback(null);
+    setBusyChannelId(channel.id);
     updateMutation.mutate(
       { id: channel.id, payload: { isEnabled: !channel.isEnabled } },
       {
         onSuccess: () => setFeedback({ kind: 'ok', message: t('notifications.saved') }),
         onError: (err) => showError(err, 'notifications.saveError'),
+        onSettled: () => setBusyChannelId(null),
       },
     );
   };
 
   const handleDeleteChannel = (id: string) => {
     setFeedback(null);
+    setBusyChannelId(id);
     deleteMutation.mutate(id, {
-      onSuccess: () => setFeedback({ kind: 'ok', message: t('notifications.deleted') }),
+      onSuccess: () => {
+        setConfirmDeleteId(null);
+        setFeedback({ kind: 'ok', message: t('notifications.deleted') });
+      },
       onError: (err) => showError(err, 'notifications.saveError'),
+      onSettled: () => setBusyChannelId(null),
     });
   };
 
   const handleTestChannel = (id: string) => {
     setFeedback(null);
+    setBusyChannelId(id);
     testMutation.mutate(id, {
       onSuccess: (res) => {
         if (res.success) {
@@ -156,6 +172,7 @@ export function ManageNotifications() {
         }
       },
       onError: (err) => showError(err, 'notifications.testFailed'),
+      onSettled: () => setBusyChannelId(null),
     });
   };
 
@@ -205,45 +222,94 @@ export function ManageNotifications() {
     }
   };
 
+  const logs = logsQuery.data ?? [];
+
+  if (configQuery.isLoading || channelsQuery.isLoading) {
+    return (
+      <section aria-busy="true" className="space-y-4">
+        <div className="h-6 w-40 rounded bg-[var(--ui-raised)]" />
+        <div className="h-24 w-full rounded bg-[var(--ui-raised)]" />
+        <p className="text-sm text-[var(--ui-text-muted)]">{t('notifications.loading')}</p>
+      </section>
+    );
+  }
+
   return (
-    <section className="rounded-2xl border border-recura-surface-elevated bg-recura-surface p-6 shadow-xl">
-      <h2 className="text-lg font-semibold text-recura-white">{t('notifications.title')}</h2>
-      <p className="mt-1 text-sm text-recura-slate-muted">{t('notifications.subtitle')}</p>
+    <section aria-labelledby="notifications-settings-title" className="space-y-10">
+      <div className="border-b border-[var(--ui-border)] pb-4">
+        <h2 id="notifications-settings-title" className="text-lg font-medium text-[var(--ui-text)]">
+          {t('notifications.title')}
+        </h2>
+        <p className="mt-1 text-sm text-[var(--ui-text-muted)]">{t('notifications.subtitle')}</p>
+      </div>
+
+      {configQuery.isError ? (
+        <div
+          role="alert"
+          className="ui-alert-error flex items-center justify-between gap-3 px-4 py-3 text-sm"
+        >
+          <span>{t('notifications.loadError')}</span>
+          <button
+            type="button"
+            onClick={() => void configQuery.refetch()}
+            className="ui-btn-secondary px-3 text-xs"
+          >
+            {t('dashboard.retry')}
+          </button>
+        </div>
+      ) : null}
+
+      {channelsQuery.isError ? (
+        <div
+          role="alert"
+          className="ui-alert-error flex items-center justify-between gap-3 px-4 py-3 text-sm"
+        >
+          <span>{t('notifications.channelsLoadError')}</span>
+          <button
+            type="button"
+            onClick={() => void channelsQuery.refetch()}
+            className="ui-btn-secondary px-3 text-xs"
+          >
+            {t('dashboard.retry')}
+          </button>
+        </div>
+      ) : null}
 
       {feedback ? (
         <p
           role={feedback.kind === 'error' ? 'alert' : 'status'}
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
+          className={
             feedback.kind === 'error'
-              ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-              : 'border-recura-mint/30 bg-emerald-950/30 text-recura-mint'
-          }`}
+              ? 'ui-alert-error px-3.5 py-2.5 text-sm'
+              : 'ui-alert-success px-3.5 py-2.5 text-sm'
+          }
         >
           {feedback.message}
         </p>
       ) : null}
 
-      <div className="mt-6 space-y-6">
-        {/* Email (SMTP) */}
-        <div className="rounded-xl border border-recura-surface-elevated bg-recura-navy/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-recura-white">
+      <div className="space-y-10 divide-y divide-[var(--ui-border)]">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-sm font-medium text-[var(--ui-text)]">
                 {t('notifications.emailTitle')}
               </h3>
-              <p className="text-xs text-recura-slate-muted">
-                {config?.smtpConfigured
-                  ? t('notifications.emailReady')
-                  : t('notifications.smtpNotConfigured')}
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                {configQuery.isError
+                  ? t('notifications.loadError')
+                  : config?.smtpConfigured
+                    ? t('notifications.emailReady')
+                    : t('notifications.smtpNotConfigured')}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {emailChannel ? (
                 <button
                   type="button"
-                  disabled={testMutation.isPending}
+                  disabled={testMutation.isPending && busyChannelId === emailChannel.id}
                   onClick={() => handleTestChannel(emailChannel.id)}
-                  className="rounded-lg border border-recura-surface-elevated bg-recura-surface px-2.5 py-1.5 text-xs font-semibold text-recura-slate-muted hover:text-recura-white disabled:opacity-60"
+                  className="ui-btn-secondary px-3 text-xs"
                 >
                   {t('notifications.sendTest')}
                 </button>
@@ -251,213 +317,290 @@ export function ManageNotifications() {
               <button
                 type="button"
                 aria-pressed={emailChannel?.isEnabled ?? false}
-                disabled={upsertMutation.isPending}
+                disabled={upsertMutation.isPending || channelsQuery.isError}
                 onClick={() => handleSaveEmail(!(emailChannel?.isEnabled ?? false))}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
-                  emailChannel?.isEnabled
-                    ? 'bg-recura-mint text-recura-navy'
-                    : 'border border-recura-surface-elevated bg-recura-surface text-recura-slate-muted hover:text-recura-white'
-                }`}
+                className="ui-btn-secondary px-3 text-xs"
               >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    emailChannel?.isEnabled ? 'bg-[var(--ui-accent)]' : 'bg-[var(--ui-text-muted)]'
+                  }`}
+                  aria-hidden="true"
+                />
                 {emailChannel?.isEnabled ? t('notifications.enabled') : t('notifications.enable')}
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="notification-email-override" className="sr-only">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="notification-email-override"
+              className="block text-sm font-medium text-[var(--ui-text-secondary)]"
+            >
               {t('notifications.emailOverrideLabel')}
             </label>
-            <input
-              id="notification-email-override"
-              type="email"
-              value={currentEmailOverride}
-              onChange={(event) => setEmailOverride(event.target.value)}
-              placeholder={t('notifications.emailOverridePlaceholder')}
-              className="flex-1 rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-sm text-recura-white placeholder:text-recura-slate focus:border-recura-cyan focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={upsertMutation.isPending}
-              onClick={() => handleSaveEmail(emailChannel?.isEnabled ?? true)}
-              className="rounded-lg border border-recura-surface-elevated bg-recura-surface px-3 py-2 text-xs font-semibold text-recura-white hover:border-recura-cyan disabled:opacity-60"
-            >
-              {t('notifications.saveEmail')}
-            </button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <input
+                id="notification-email-override"
+                type="email"
+                value={currentEmailOverride}
+                onChange={(event) => setEmailOverrideDraft(event.target.value)}
+                placeholder={t('notifications.emailOverridePlaceholder')}
+                className="ui-input min-w-0"
+              />
+              <button
+                type="button"
+                disabled={upsertMutation.isPending || channelsQuery.isError}
+                onClick={() => handleSaveEmail(emailChannel?.isEnabled ?? true)}
+                className="ui-btn-secondary shrink-0"
+              >
+                {t('notifications.saveEmail')}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Webhooks */}
-        <div className="rounded-xl border border-recura-surface-elevated bg-recura-navy/60 p-4">
-          <h3 className="text-sm font-semibold text-recura-white">
-            {t('notifications.webhooksTitle')}
-          </h3>
-          <p className="mt-0.5 text-xs text-recura-slate-muted">
-            {config?.allowLanHttpWebhooks
-              ? t('notifications.webhookLanHint')
-              : t('notifications.webhookHttpsHint')}
-          </p>
+        <div className="space-y-4 pt-8">
+          <div>
+            <h3 className="text-sm font-medium text-[var(--ui-text)]">
+              {t('notifications.webhooksTitle')}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+              {config?.allowLanHttpWebhooks
+                ? t('notifications.webhookLanHint')
+                : t('notifications.webhookHttpsHint')}
+            </p>
+          </div>
 
-          <form onSubmit={handleAddWebhook} className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="notification-webhook-url" className="sr-only">
+          <form onSubmit={handleAddWebhook} className="space-y-1.5">
+            <label
+              htmlFor="notification-webhook-url"
+              className="block text-sm font-medium text-[var(--ui-text-secondary)]"
+            >
               {t('notifications.webhookUrlLabel')}
             </label>
-            <input
-              id="notification-webhook-url"
-              type="url"
-              required
-              value={webhookUrl}
-              onChange={(event) => setWebhookUrl(event.target.value)}
-              placeholder={t('notifications.webhookUrlPlaceholder')}
-              className="flex-1 rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-sm text-recura-white placeholder:text-recura-slate focus:border-recura-cyan focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={upsertMutation.isPending}
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-recura-navy disabled:opacity-60"
-              style={{ background: 'var(--recura-gradient)' }}
-            >
-              {t('notifications.addWebhook')}
-            </button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <input
+                id="notification-webhook-url"
+                type="url"
+                required
+                value={webhookUrl}
+                onChange={(event) => setWebhookUrl(event.target.value)}
+                placeholder={t('notifications.webhookUrlPlaceholder')}
+                className="ui-input mono-code min-w-0"
+              />
+              <button
+                type="submit"
+                disabled={upsertMutation.isPending || channelsQuery.isError}
+                className="ui-btn-primary shrink-0"
+              >
+                {t('notifications.addWebhook')}
+              </button>
+            </div>
           </form>
 
           {webhookChannels.length > 0 ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="ui-ledger-list">
               {webhookChannels.map((channel) => {
                 const parsed = parseJsonObject<ParsedWebhookConfig>(channel.configJson);
+                const label = parsed?.url ?? channel.configJson;
+                const isBusy = busyChannelId === channel.id;
                 return (
                   <li
                     key={channel.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                   >
-                    <span className="min-w-0 flex-1 truncate font-mono text-recura-white">
-                      {parsed?.url ?? channel.configJson}
+                    <span className="mono-code min-w-0 flex-1 truncate text-[var(--ui-text)]">
+                      {label}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <button
                         type="button"
+                        disabled={isBusy}
                         onClick={() => handleToggleChannel(channel)}
-                        className={`rounded-md px-2 py-1 font-semibold ${
-                          channel.isEnabled
-                            ? 'bg-emerald-950/60 text-recura-mint'
-                            : 'bg-recura-surface text-recura-slate-muted'
-                        }`}
+                        className="ui-btn-ghost px-2.5 text-xs"
                       >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            channel.isEnabled
+                              ? 'bg-[var(--ui-accent)]'
+                              : 'bg-[var(--ui-text-muted)]'
+                          }`}
+                          aria-hidden="true"
+                        />
                         {channel.isEnabled
                           ? t('notifications.enabled')
                           : t('notifications.disabled')}
                       </button>
                       <button
                         type="button"
+                        disabled={isBusy}
                         onClick={() => handleTestChannel(channel.id)}
-                        className="rounded-md bg-recura-surface px-2 py-1 font-semibold text-recura-slate-muted hover:text-recura-white"
+                        className="ui-btn-secondary px-2.5 text-xs"
                       >
                         {t('notifications.sendTest')}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteChannel(channel.id)}
-                        className="rounded-md bg-recura-surface px-2 py-1 font-semibold text-rose-300 hover:text-rose-200"
-                      >
-                        {t('taxonomies.delete')}
-                      </button>
+                      <ConfirmDeleteButton
+                        itemName={label}
+                        deleteLabel={t('notifications.deleteChannel')}
+                        deleteAriaLabel={t('notifications.deleteChannelAria', { name: label })}
+                        confirmLabel={t('notifications.deleteChannel')}
+                        confirmAriaLabel={t('notifications.confirmDeleteChannelAria', {
+                          name: label,
+                        })}
+                        cancelLabel={t('taxonomies.cancelDelete')}
+                        isConfirming={confirmDeleteId === channel.id}
+                        isPending={deleteMutation.isPending && isBusy}
+                        onStartConfirm={() => setConfirmDeleteId(channel.id)}
+                        onCancel={() => setConfirmDeleteId(null)}
+                        onConfirm={() => handleDeleteChannel(channel.id)}
+                      />
                     </div>
                   </li>
                 );
               })}
             </ul>
-          ) : (
-            <p className="mt-3 text-xs text-recura-slate-muted">
+          ) : !channelsQuery.isError ? (
+            <p className="text-xs text-[var(--ui-text-muted)]">
               {t('notifications.webhooksEmpty')}
             </p>
-          )}
+          ) : null}
         </div>
 
-        {/* Web Push */}
-        <div className="rounded-xl border border-recura-surface-elevated bg-recura-navy/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-recura-white">
+        <div className="space-y-4 pt-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-sm font-medium text-[var(--ui-text)]">
                 {t('notifications.webPushTitle')}
               </h3>
-              <p className="text-xs text-recura-slate-muted">
-                {!config?.webPushConfigured
-                  ? t('notifications.webPushNotConfigured')
-                  : !pushSupported
-                    ? t('notifications.webPushUnsupported')
-                    : t('notifications.webPushReady')}
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                {configQuery.isError
+                  ? t('notifications.loadError')
+                  : !config?.webPushConfigured
+                    ? t('notifications.webPushNotConfigured')
+                    : !pushSupported
+                      ? t('notifications.webPushUnsupported')
+                      : t('notifications.webPushReady')}
               </p>
             </div>
             <button
               type="button"
               disabled={!config?.webPushConfigured || !pushSupported || pushBusy}
               onClick={() => void handleSubscribeWebPush()}
-              className="rounded-lg border border-recura-surface-elevated bg-recura-surface px-3 py-1.5 text-xs font-semibold text-recura-white hover:border-recura-cyan disabled:opacity-50"
+              className="ui-btn-secondary px-3 text-xs"
             >
               {t('notifications.subscribePush')}
             </button>
           </div>
 
           {webPushChannels.length > 0 ? (
-            <ul className="mt-3 space-y-2">
-              {webPushChannels.map((channel) => (
-                <li
-                  key={channel.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-recura-surface-elevated bg-recura-navy px-3 py-2 text-xs"
-                >
-                  <span className="text-recura-white">{t('notifications.pushDeviceLabel')}</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleTestChannel(channel.id)}
-                      className="rounded-md bg-recura-surface px-2 py-1 font-semibold text-recura-slate-muted hover:text-recura-white"
-                    >
-                      {t('notifications.sendTest')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteChannel(channel.id)}
-                      className="rounded-md bg-recura-surface px-2 py-1 font-semibold text-rose-300 hover:text-rose-200"
-                    >
-                      {t('taxonomies.delete')}
-                    </button>
-                  </div>
-                </li>
-              ))}
+            <ul className="ui-ledger-list">
+              {webPushChannels.map((channel) => {
+                const isBusy = busyChannelId === channel.id;
+                const label = t('notifications.pushDeviceLabel');
+                return (
+                  <li
+                    key={channel.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                  >
+                    <span className="text-[var(--ui-text)]">{label}</span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleTestChannel(channel.id)}
+                        className="ui-btn-secondary px-2.5 text-xs"
+                      >
+                        {t('notifications.sendTest')}
+                      </button>
+                      <ConfirmDeleteButton
+                        itemName={label}
+                        deleteLabel={t('notifications.deleteChannel')}
+                        deleteAriaLabel={t('notifications.deleteChannelAria', { name: label })}
+                        confirmLabel={t('notifications.deleteChannel')}
+                        confirmAriaLabel={t('notifications.confirmDeleteChannelAria', {
+                          name: label,
+                        })}
+                        cancelLabel={t('taxonomies.cancelDelete')}
+                        isConfirming={confirmDeleteId === channel.id}
+                        isPending={deleteMutation.isPending && isBusy}
+                        onStartConfirm={() => setConfirmDeleteId(channel.id)}
+                        onCancel={() => setConfirmDeleteId(null)}
+                        onConfirm={() => handleDeleteChannel(channel.id)}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
         </div>
 
-        {/* Recent Logs */}
-        <div>
-          <h3 className="text-sm font-semibold text-recura-white">
+        <div className="space-y-3 pt-8">
+          <h3 className="text-sm font-medium text-[var(--ui-text)]">
             {t('notifications.logsTitle')}
           </h3>
-          {(logsQuery.data ?? []).length === 0 ? (
-            <p className="mt-2 text-xs text-recura-slate-muted">{t('notifications.logsEmpty')}</p>
+
+          {logsQuery.isError ? (
+            <div
+              role="alert"
+              className="ui-alert-error flex items-center justify-between gap-3 px-4 py-3 text-sm"
+            >
+              <span>{t('notifications.logsLoadError')}</span>
+              <button
+                type="button"
+                onClick={() => void logsQuery.refetch()}
+                className="ui-btn-secondary px-3 text-xs"
+              >
+                {t('dashboard.retry')}
+              </button>
+            </div>
+          ) : logs.length === 0 ? (
+            <p className="text-xs text-[var(--ui-text-muted)]">{t('notifications.logsEmpty')}</p>
           ) : (
-            <ul className="mt-2 space-y-1.5">
-              {(logsQuery.data ?? []).slice(0, 10).map((log) => (
-                <li
-                  key={log.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-recura-navy px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-semibold ${
-                        log.status === 'Sent'
-                          ? 'bg-emerald-950/60 text-recura-mint'
-                          : 'bg-rose-950/60 text-rose-200'
-                      }`}
-                    >
-                      {t(`notifications.status.${log.status}`)}
+            <ul className="ui-ledger-list">
+              {logs.slice(0, 10).map((log) => (
+                <li key={log.id} className="space-y-1.5 py-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-medium ${
+                          log.status === 'Sent'
+                            ? 'text-[var(--ui-accent)]'
+                            : 'text-[var(--ui-danger)]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            log.status === 'Sent'
+                              ? 'bg-[var(--ui-accent)]'
+                              : 'bg-[var(--ui-danger)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {t(`notifications.status.${log.status}`)}
+                      </span>
+                      <span className="text-[var(--ui-text)]">
+                        {t(`notifications.kind.${log.notificationKind}`)}
+                      </span>
+                      <span className="text-[var(--ui-text-muted)]">
+                        {t(`notifications.channelType.${log.channelType}`)}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-[var(--ui-text-muted)] tabular-nums">
+                      {formatDateOnly(log.targetDate, i18n.language)}
                     </span>
-                    <span className="text-recura-white">
-                      {t(`notifications.kind.${log.notificationKind}`)}
-                    </span>
-                    <span className="text-recura-slate-muted">{log.channelType}</span>
                   </div>
-                  <span className="text-recura-slate-muted tabular-nums">{log.targetDate}</span>
+                  {log.errorMessage ? (
+                    <details className="text-[var(--ui-text-muted)]">
+                      <summary className="cursor-pointer hover:text-[var(--ui-text)]">
+                        {t('notifications.showErrorDetails')}
+                      </summary>
+                      <p className="mono-code mt-1 break-words text-[11px] text-[var(--ui-danger)]">
+                        {log.errorMessage}
+                      </p>
+                    </details>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -9,7 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
 export interface PwaStatus {
   isOnline: boolean;
   canInstall: boolean;
-  promptInstall: () => Promise<void>;
+  promptInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
 }
 
 export function usePwaStatus(): PwaStatus {
@@ -44,15 +44,21 @@ export function usePwaStatus(): PwaStatus {
     };
   }, []);
 
-  const promptInstall = useCallback(async () => {
+  const promptInstall = useCallback(async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
     if (!installPrompt) {
-      return;
+      return 'unavailable';
     }
 
     const activePrompt = installPrompt;
-    setInstallPrompt(null);
-    await activePrompt.prompt();
-    await activePrompt.userChoice;
+    try {
+      await activePrompt.prompt();
+      const choice = await activePrompt.userChoice;
+      return choice.outcome;
+    } catch {
+      return 'dismissed';
+    } finally {
+      setInstallPrompt(null);
+    }
   }, [installPrompt]);
 
   return {

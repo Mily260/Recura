@@ -34,6 +34,7 @@ export function useMeQuery(enabled: boolean) {
     queryKey: AUTH_QUERY_KEYS.me,
     queryFn: ({ signal }) => apiRequest<UserProfile>('/api/v1/auth/me', { signal }),
     enabled,
+    staleTime: 60_000,
     retry: false,
   });
 }

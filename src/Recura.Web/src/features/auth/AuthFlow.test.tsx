@@ -90,6 +90,7 @@ describe('Auth flow', () => {
   beforeEach(async () => {
     clearTokens();
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
     await i18n.changeLanguage('en');
   });
 
@@ -253,5 +254,63 @@ describe('Auth flow', () => {
       });
     });
     expect(meAttempts).toBe(2);
+  });
+
+  it('switches between Settings sub-tabs cleanly', async () => {
+    setTokens({ accessToken: 'valid-access', refreshToken: 'valid-refresh' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: string | URL) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/me') {
+          return mockJsonResponse(sampleUser);
+        }
+        if (url === '/api/v1/health') {
+          return mockJsonResponse({
+            status: 'healthy',
+            service: 'recura-api',
+            timestampUtc: '2026-12-22T12:05:00Z',
+          });
+        }
+        return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
+      }),
+    );
+
+    renderApp();
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: 'Profile settings' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
+    expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Categories & payments' }));
+    expect(await screen.findByRole('heading', { name: 'Categories' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Payment methods' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Data & backups' }));
+    expect(await screen.findByRole('heading', { name: 'Data & backups' })).toBeInTheDocument();
+  });
+
+  it('keeps local session and shows retry screen on transient server error', async () => {
+    setTokens({ accessToken: 'valid-access', refreshToken: 'valid-refresh' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(mockJsonResponse({ title: 'Service Unavailable' }, 503)),
+    );
+
+    renderApp();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Could not reach Recura' }),
+    ).toBeInTheDocument();
+    expect(getTokens()?.accessToken).toBe('valid-access');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

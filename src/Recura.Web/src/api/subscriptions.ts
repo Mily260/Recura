@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './client';
 import type {
   CatalogService,
@@ -57,6 +57,7 @@ export function useSubscriptionsQuery(filters: SubscriptionFilters) {
   return useQuery({
     queryKey: CORE_QUERY_KEYS.subscriptionsFiltered(filters),
     queryFn: ({ signal }) => apiRequest<Subscription[]>(buildSubscriptionsUrl(filters), { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -113,6 +114,7 @@ export function useCatalogQuery(q: string, enabled: boolean) {
     queryFn: ({ signal }) => apiRequest<CatalogService[]>(buildCatalogUrl(q), { signal }),
     enabled,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 

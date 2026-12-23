@@ -1,8 +1,27 @@
 /* global self, clients */
 
+function sanitizeSameOriginPath(rawUrl) {
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0) {
+    return '/';
+  }
+  // Reject protocol-relative URLs (//evil.example) and absolute external origins.
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
+    return '/';
+  }
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (parsed.origin !== self.location.origin) {
+      return '/';
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return '/';
+  }
+}
+
 self.addEventListener('push', (event) => {
   let title = 'Recura';
-  let body = 'You have an upcoming subscription notification.';
+  let body = 'Upcoming subscription reminder.';
   let url = '/';
   let tag = 'recura-notification';
 
@@ -15,14 +34,17 @@ self.addEventListener('push', (event) => {
       if (typeof payload.body === 'string' && payload.body.length > 0) {
         body = payload.body;
       }
-      if (typeof payload.url === 'string' && payload.url.startsWith('/')) {
-        url = payload.url;
+      if (typeof payload.url === 'string') {
+        url = sanitizeSameOriginPath(payload.url);
       }
       if (typeof payload.tag === 'string' && payload.tag.length > 0) {
         tag = payload.tag;
       }
     } catch {
-      body = event.data.text();
+      const text = event.data.text();
+      if (text) {
+        body = text;
+      }
     }
   }
 
@@ -39,15 +61,23 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl =
+  const rawUrl =
     event.notification.data && typeof event.notification.data.url === 'string'
       ? event.notification.data.url
       : '/';
+  const targetUrl = sanitizeSameOriginPath(rawUrl);
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
       for (const client of windowClients) {
         if ('focus' in client) {
+          if ('navigate' in client && typeof client.navigate === 'function') {
+            try {
+              await client.navigate(targetUrl);
+            } catch {
+              // Ignore navigation failure and still focus the existing tab.
+            }
+          }
           return client.focus();
         }
       }

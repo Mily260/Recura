@@ -11,7 +11,8 @@ interface ServiceIconProps {
 
 export function ServiceIcon({ name, icon, accentHex, size = 'md' }: ServiceIconProps) {
   const [failedIcon, setFailedIcon] = useState<string | null>(null);
-  const sizeClass = size === 'sm' ? 'h-8 w-8 text-xs' : 'h-10 w-10 text-sm';
+  const isSmall = size === 'sm';
+  const sizeClass = isSmall ? 'h-8 w-8 rounded-md text-xs' : 'h-10 w-10 rounded-lg text-sm';
   const canLoad = icon !== null && SAFE_ICON_FILE.test(icon) && failedIcon !== icon;
 
   if (canLoad) {
@@ -19,26 +20,28 @@ export function ServiceIcon({ name, icon, accentHex, size = 'md' }: ServiceIconP
       <img
         src={`/catalog/icons/${icon}`}
         alt=""
-        width={size === 'sm' ? 32 : 40}
-        height={size === 'sm' ? 32 : 40}
+        width={isSmall ? 32 : 40}
+        height={isSmall ? 32 : 40}
         onError={() => setFailedIcon(icon)}
-        className={`${sizeClass} shrink-0 rounded-xl bg-recura-navy object-cover`}
+        className={`${sizeClass} shrink-0 border border-[var(--ui-border)] bg-[var(--ui-surface)] object-cover`}
       />
     );
   }
 
   const initial = name.trim().charAt(0).toUpperCase() || '?';
-  const fallbackStyle = accentHex
-    ? { backgroundColor: `${accentHex}26`, color: accentHex, borderColor: `${accentHex}55` }
-    : undefined;
 
   return (
     <span
       aria-hidden="true"
-      style={fallbackStyle}
-      className={`${sizeClass} inline-flex shrink-0 items-center justify-center rounded-xl border border-recura-surface-elevated bg-recura-navy font-display font-bold text-recura-cyan`}
+      className={`${sizeClass} relative inline-flex shrink-0 items-center justify-center border border-[var(--ui-border)] bg-[var(--ui-surface-low)] font-medium text-[var(--ui-text-secondary)]`}
     >
       {initial}
+      {accentHex ? (
+        <span
+          className="absolute right-0.5 bottom-0.5 h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: accentHex }}
+        />
+      ) : null}
     </span>
   );
 }
