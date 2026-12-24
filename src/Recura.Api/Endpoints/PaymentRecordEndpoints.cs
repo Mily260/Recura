@@ -20,6 +20,23 @@ public static class PaymentRecordEndpoints
             .Produces<PaymentRecordResponse[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        apiV1.MapGet("/subscriptions/{id:guid}/price-history", GetSubscriptionPriceHistoryAsync)
+            .RequireAuthorization()
+            .WithName("GetSubscriptionPriceHistory")
+            .WithTags("Subscriptions")
+            .WithSummary("Returns historical prices, latest price change, and lifetime spend for a subscription.")
+            .Produces<SubscriptionPriceHistoryResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        apiV1.MapGet("/price-changes", ListPriceChangesAsync)
+            .RequireAuthorization()
+            .WithName("GetPriceChanges")
+            .WithTags("PaymentRecords")
+            .WithSummary("Returns the latest detected price change per active or retained subscription.")
+            .Produces<PriceChangeSummary[]>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         return apiV1;
     }
 
@@ -73,5 +90,55 @@ public static class PaymentRecordEndpoints
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(rows);
+    }
+
+    private static async Task<IResult> GetSubscriptionPriceHistoryAsync(
+        Guid id,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var sub = await dbContext.Subscriptions
+            .AsNoTracking()
+            .Where(s => s.Id == id && s.UserId == userId && s.DeletedAt == null)
+            .Select(s => new { s.Id, s.Name, s.User.BaseCurrency })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (sub is null)
+        {
+            return Results.NotFound();
+        }
+
+        List<Recura.Domain.Payments.PaymentRecord> records = await dbContext.PaymentRecords
+            .AsNoTracking()
+            .Where(pr => pr.UserId == userId && pr.SubscriptionId == id)
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(PriceHistoryCalculator.ComputeForSubscription(
+            sub.Id, sub.Name, sub.BaseCurrency, records));
+    }
+
+    private static async Task<IResult> ListPriceChangesAsync(
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        List<Recura.Domain.Payments.PaymentRecord> records = await dbContext.PaymentRecords
+            .AsNoTracking()
+            .Include(pr => pr.Subscription)
+            .Where(pr => pr.UserId == userId && pr.Subscription.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(PriceHistoryCalculator.ComputeLatestChanges(records));
     }
 }

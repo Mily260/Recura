@@ -266,6 +266,7 @@ function AuthenticatedShell({
       open={modalOpen}
       initialTab={modalInitialTab}
       userTimezone={user.timezone}
+      privacyMode={privacyMode}
       onClose={() => {
         setModalOpen(false);
         setEditingSubscription(null);

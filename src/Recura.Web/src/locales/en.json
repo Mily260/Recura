@@ -529,5 +529,23 @@
       "shownOnce": "This link is shown only once. Creating a new link invalidates the old one.",
       "error": "Could not update the calendar feed."
     }
+  },
+  "priceHistory": {
+    "title": "Price history",
+    "lifetimeSpend": "Lifetime spend",
+    "paymentsCount_one": "{{count}} payment",
+    "paymentsCount_other": "{{count}} payments",
+    "skippedOtherBase_one": "{{count}} older payment in another base currency is excluded from lifetime spend.",
+    "skippedOtherBase_other": "{{count}} older payments in another base currency are excluded from lifetime spend.",
+    "empty": "No recorded payments yet. Price history builds automatically after each billing cycle.",
+    "chartHidden": "Price chart hidden while privacy mode is enabled.",
+    "chartAria": "Price history chart across {{count}} payments",
+    "rangeMin": "Low: {{value}}",
+    "rangeMax": "High: {{value}}",
+    "badgeUp": "Up {{percent}}",
+    "badgeDown": "Down {{percent}}",
+    "badgeUpHidden": "Price up",
+    "badgeDownHidden": "Price down",
+    "badgeTooltip": "{{from}} → {{to}} on {{date}}"
   }
 }

@@ -559,5 +559,27 @@
       "shownOnce": "Ten link jest pokazywany tylko raz. Utworzenie nowego unieważnia poprzedni.",
       "error": "Nie udało się zmienić kanału kalendarza."
     }
+  },
+  "priceHistory": {
+    "title": "Historia cen",
+    "lifetimeSpend": "Wydano łącznie",
+    "paymentsCount_one": "{{count}} płatność",
+    "paymentsCount_few": "{{count}} płatności",
+    "paymentsCount_many": "{{count}} płatności",
+    "paymentsCount_other": "{{count}} płatności",
+    "skippedOtherBase_one": "{{count}} starsza płatność w innej walucie bazowej została pominięta w sumie.",
+    "skippedOtherBase_few": "{{count}} starsze płatności w innej walucie bazowej zostały pominięte w sumie.",
+    "skippedOtherBase_many": "{{count}} starszych płatności w innej walucie bazowej zostało pominiętych w sumie.",
+    "skippedOtherBase_other": "{{count}} starszych płatności w innej walucie bazowej zostało pominiętych w sumie.",
+    "empty": "Brak zapisanych płatności. Historia cen tworzy się automatycznie po każdym cyklu.",
+    "chartHidden": "Wykres cen jest ukryty w trybie prywatności.",
+    "chartAria": "Wykres historii cen dla {{count}} płatności",
+    "rangeMin": "Min.: {{value}}",
+    "rangeMax": "Maks.: {{value}}",
+    "badgeUp": "Podrożało o {{percent}}",
+    "badgeDown": "Staniało o {{percent}}",
+    "badgeUpHidden": "Podwyżka",
+    "badgeDownHidden": "Obniżka",
+    "badgeTooltip": "{{from}} → {{to}} dnia {{date}}"
   }
 }

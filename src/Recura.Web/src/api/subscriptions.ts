@@ -74,6 +74,7 @@ export function useCreateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['price-history'] });
     },
   });
 }
@@ -91,6 +92,7 @@ export function useUpdateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['price-history'] });
     },
   });
 }
@@ -107,6 +109,7 @@ export function useDeleteSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['price-history'] });
     },
   });
 }

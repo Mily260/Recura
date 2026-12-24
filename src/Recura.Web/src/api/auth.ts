@@ -92,6 +92,7 @@ export function useUpdateProfileMutation() {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user);
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['price-history'] });
     },
   });
 }
