@@ -1,0 +1,17 @@
+{
+  "slug": "google-ai-pro",
+  "name": "Google AI Pro (Gemini)",
+  "aliases": ["Google AI Pro", "Gemini Advanced", "Google AI Ultra"],
+  "category": "Software & Cloud",
+  "icon": "google-ai-pro.svg",
+  "websiteUrl": "https://gemini.google/subscriptions/",
+  "cancelUrl": "https://one.google.com/settings",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Plus Monthly", "price": 23.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Monthly", "price": 97.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 979.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Ultra 5x Monthly", "price": 469.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Ultra 20x Monthly", "price": 979.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

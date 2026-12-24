@@ -1,0 +1,17 @@
+{
+  "slug": "figma",
+  "name": "Figma",
+  "aliases": ["Figma Design", "Figma Pro", "FigJam"],
+  "category": "Software & Cloud",
+  "icon": "figma.svg",
+  "websiteUrl": "https://www.figma.com",
+  "cancelUrl": "https://www.figma.com",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Professional Full Seat Monthly", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Professional Full Seat Annual", "price": 192.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Professional Dev Seat Monthly", "price": 15.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Professional Collab Seat Monthly", "price": 5.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Organization Full Seat Annual", "price": 660.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

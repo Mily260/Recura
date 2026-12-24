@@ -1,0 +1,13 @@
+{
+  "slug": "health-insurance-contribution",
+  "name": "Health insurance contribution",
+  "aliases": ["Składka zdrowotna", "ZUS", "NFZ"],
+  "category": "Bills & Utilities",
+  "icon": "health-insurance-contribution.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

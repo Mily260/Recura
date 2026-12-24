@@ -1,0 +1,13 @@
+{
+  "slug": "car-insurance",
+  "name": "Car insurance (OC/AC)",
+  "aliases": ["Ubezpieczenie samochodu", "OC", "AC", "OC/AC"],
+  "category": "Bills & Utilities",
+  "icon": "car-insurance.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

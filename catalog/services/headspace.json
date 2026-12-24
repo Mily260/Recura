@@ -1,0 +1,16 @@
+{
+  "slug": "headspace",
+  "name": "Headspace",
+  "aliases": ["Headspace Plus", "Headspace App"],
+  "category": "Health & Fitness",
+  "icon": "headspace.svg",
+  "websiteUrl": "https://www.headspace.com",
+  "cancelUrl": "https://www.headspace.com/subscription/manage",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Monthly", "price": 12.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Annual", "price": 69.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Student Annual", "price": 9.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Annual", "price": 99.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

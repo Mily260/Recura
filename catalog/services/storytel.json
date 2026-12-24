@@ -1,0 +1,17 @@
+{
+  "slug": "storytel",
+  "name": "Storytel",
+  "aliases": ["Storytel Polska"],
+  "category": "Streaming",
+  "icon": "storytel.svg",
+  "websiteUrl": "https://www.storytel.com/pl",
+  "cancelUrl": "https://www.storytel.com/pl/account",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Basic", "price": 24.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium", "price": 34.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Unlimited", "price": 44.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family (2 accounts)", "price": 59.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family (3 accounts)", "price": 69.90, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

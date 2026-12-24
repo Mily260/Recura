@@ -1,0 +1,15 @@
+{
+  "slug": "adobe-creative-cloud",
+  "name": "Adobe Creative Cloud",
+  "aliases": ["Adobe CC", "Creative Cloud", "Adobe"],
+  "category": "Software & Cloud",
+  "icon": "adobe-creative-cloud.svg",
+  "websiteUrl": "https://www.adobe.com/pl/creativecloud.html",
+  "cancelUrl": "https://account.adobe.com/plans",
+  "defaultCurrency": "EUR",
+  "plans": [
+    { "name": "Creative Cloud Pro Monthly", "price": 80.61, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Creative Cloud Pro Promo", "price": 45.13, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Photography 1TB Monthly", "price": 24.59, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

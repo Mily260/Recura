@@ -1,0 +1,17 @@
+{
+  "slug": "nintendo-switch-online",
+  "name": "Nintendo Switch Online",
+  "aliases": ["NSO", "Nintendo Online"],
+  "category": "Gaming",
+  "icon": "nintendo-switch-online.svg",
+  "websiteUrl": "https://www.nintendo.com",
+  "cancelUrl": "https://accounts.nintendo.com/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Individual Monthly", "price": 16.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Individual Annual", "price": 80.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Annual", "price": 140.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Individual + Expansion Pack Annual", "price": 170.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family + Expansion Pack Annual", "price": 290.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "slug": "nordvpn",
+  "name": "NordVPN",
+  "aliases": ["Nord Security", "Nord VPN"],
+  "category": "Software & Cloud",
+  "icon": "nordvpn.svg",
+  "websiteUrl": "https://nordvpn.com/pl/",
+  "cancelUrl": "https://my.nordaccount.com/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Basic Monthly", "price": 47.09, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Complete Monthly", "price": 62.79, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Basic Annual", "price": 188.28, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Basic 2-Year", "price": 225.36, "intervalUnit": "Year", "intervalCount": 2 }
+  ]
+}

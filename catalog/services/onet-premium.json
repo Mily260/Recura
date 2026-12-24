@@ -1,0 +1,15 @@
+{
+  "slug": "onet-premium",
+  "name": "Onet Premium",
+  "aliases": ["Onet", "Onet+"],
+  "category": "News & Education",
+  "icon": "onet-premium.svg",
+  "websiteUrl": "https://www.onet.pl",
+  "cancelUrl": "https://konto.onet.pl/subscriptions",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard Monthly", "price": 24.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard Annual", "price": 249.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Annual", "price": 349.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

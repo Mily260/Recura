@@ -1,0 +1,17 @@
+{
+  "slug": "empik-go",
+  "name": "Empik Go",
+  "aliases": ["EmpikGo", "Empik Go Abonament"],
+  "category": "Streaming",
+  "icon": "empik-go.svg",
+  "websiteUrl": "https://www.empik.com/go",
+  "cancelUrl": "https://www.empik.com/twoje-konto/abonamenty",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Go Standard", "price": 24.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Go Smart", "price": 39.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Go Smart Annual", "price": 399.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Go Max", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Go Max Annual", "price": 499.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

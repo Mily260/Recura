@@ -1,0 +1,16 @@
+{
+  "slug": "canva-pro",
+  "name": "Canva Pro",
+  "aliases": ["Canva", "Canva Business"],
+  "category": "Software & Cloud",
+  "icon": "canva-pro.svg",
+  "websiteUrl": "https://www.canva.com",
+  "cancelUrl": "https://www.canva.com/settings",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Pro Monthly", "price": 50.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 450.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Business Monthly", "price": 70.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Business Annual", "price": 700.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

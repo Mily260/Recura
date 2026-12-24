@@ -1,0 +1,14 @@
+{
+  "slug": "audible",
+  "name": "Audible",
+  "aliases": ["Amazon Audible", "Audible DE"],
+  "category": "Streaming",
+  "icon": "audible.svg",
+  "websiteUrl": "https://www.audible.de",
+  "cancelUrl": "https://www.audible.de/account/overview",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard", "price": 28.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Plus", "price": 41.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

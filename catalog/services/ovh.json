@@ -1,0 +1,16 @@
+{
+  "slug": "ovh",
+  "name": "OVHcloud",
+  "aliases": ["OVH", "OVH VPS", "OVH Polska"],
+  "category": "Software & Cloud",
+  "icon": "ovh.svg",
+  "websiteUrl": "https://www.ovhcloud.com/pl/vps/",
+  "cancelUrl": "https://manager.eu.ovhcloud.com",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "VPS-1", "price": 20.07, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "VPS-2", "price": 37.85, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "VPS-3", "price": 54.58, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "VPS-4", "price": 104.65, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

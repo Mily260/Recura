@@ -1,0 +1,16 @@
+{
+  "slug": "substack",
+  "name": "Substack",
+  "aliases": ["Substack Paid", "Substack Newsletter"],
+  "category": "News & Education",
+  "icon": "substack.svg",
+  "websiteUrl": "https://substack.com",
+  "cancelUrl": "https://substack.com/settings/subscriptions",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Newsletter Monthly (Typical)", "price": 5.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Newsletter Annual (Typical)", "price": 50.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Supporter Monthly (Typical)", "price": 10.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Supporter Annual (Typical)", "price": 100.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

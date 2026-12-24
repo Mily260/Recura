@@ -1,0 +1,17 @@
+{
+  "slug": "proton",
+  "name": "Proton",
+  "aliases": ["Proton Mail", "Proton VPN", "Proton Drive"],
+  "category": "Software & Cloud",
+  "icon": "proton.svg",
+  "websiteUrl": "https://proton.me",
+  "cancelUrl": "https://account.proton.me/",
+  "defaultCurrency": "EUR",
+  "plans": [
+    { "name": "Mail Plus Monthly", "price": 4.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Mail Plus Annual", "price": 47.88, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "VPN Plus Monthly", "price": 9.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Unlimited Monthly", "price": 12.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Unlimited Annual", "price": 119.88, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

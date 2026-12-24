@@ -1,0 +1,13 @@
+{
+  "slug": "home-insurance",
+  "name": "Home insurance",
+  "aliases": ["Ubezpieczenie mieszkania", "Ubezpieczenie domu", "Polisa mieszkaniowa"],
+  "category": "Bills & Utilities",
+  "icon": "home-insurance.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

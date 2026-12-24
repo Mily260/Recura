@@ -1,0 +1,17 @@
+{
+  "slug": "cyberfolks",
+  "name": "cyber_Folks",
+  "aliases": ["cyberFolks", "cyber_Folks hosting"],
+  "category": "Software & Cloud",
+  "icon": "cyberfolks.svg",
+  "websiteUrl": "https://cyberfolks.pl",
+  "cancelUrl": "https://panel.cyberfolks.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "cyber_IN! Annual", "price": 515.37, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "cyber_UP! Annual", "price": 810.57, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "cyber_GO! Annual", "price": 1031.97, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "cyber_FLY! Annual", "price": 1462.47, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Domain .pl Annual", "price": 244.77, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

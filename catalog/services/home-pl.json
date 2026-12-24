@@ -1,0 +1,17 @@
+{
+  "slug": "home-pl",
+  "name": "home.pl",
+  "aliases": ["home.pl hosting", "Home Hosting"],
+  "category": "Software & Cloud",
+  "icon": "home-pl.svg",
+  "websiteUrl": "https://home.pl",
+  "cancelUrl": "https://panel.home.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Hosting Start Annual", "price": 613.77, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Hosting Biznes Annual", "price": 638.37, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Hosting Profesjonalny Annual", "price": 1290.27, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Hosting Premium Annual", "price": 1819.17, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Domain .pl Annual", "price": 221.39, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

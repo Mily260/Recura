@@ -1,0 +1,15 @@
+{
+  "slug": "ubisoft-plus",
+  "name": "Ubisoft+",
+  "aliases": ["Ubisoft Plus", "Uplay+", "Ubisoft+ Premium"],
+  "category": "Gaming",
+  "icon": "ubisoft-plus.svg",
+  "websiteUrl": "https://store.ubisoft.com",
+  "cancelUrl": "https://store.ubi.com/account",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Classics Monthly", "price": 34.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Monthly", "price": 74.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 749.90, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

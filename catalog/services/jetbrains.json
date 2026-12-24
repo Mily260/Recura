@@ -1,0 +1,16 @@
+{
+  "slug": "jetbrains",
+  "name": "JetBrains All Products Pack",
+  "aliases": ["JetBrains", "All Products Pack", "IntelliJ Ultimate"],
+  "category": "Software & Cloud",
+  "icon": "jetbrains.svg",
+  "websiteUrl": "https://www.jetbrains.com/all/",
+  "cancelUrl": "https://account.jetbrains.com/",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Individual Monthly (Year 1)", "price": 29.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Individual Annual (Year 1)", "price": 299.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Individual Annual (Year 2)", "price": 239.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Individual Annual (Year 3+)", "price": 179.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

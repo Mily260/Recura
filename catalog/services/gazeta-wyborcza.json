@@ -1,0 +1,17 @@
+{
+  "slug": "gazeta-wyborcza",
+  "name": "Gazeta Wyborcza",
+  "aliases": ["Wyborcza.pl", "GW Prenumerata"],
+  "category": "News & Education",
+  "icon": "gazeta-wyborcza.svg",
+  "websiteUrl": "https://wyborcza.pl",
+  "cancelUrl": "https://wyborcza.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Podstawowy Monthly", "price": 19.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Monthly", "price": 36.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Klubowy Monthly", "price": 44.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 189.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Klubowy Annual", "price": 289.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

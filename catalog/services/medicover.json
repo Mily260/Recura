@@ -1,0 +1,14 @@
+{
+  "slug": "medicover",
+  "name": "Medicover",
+  "aliases": ["Medicover Polska", "Medicover Online"],
+  "category": "Health & Fitness",
+  "icon": "medicover.svg",
+  "websiteUrl": "https://www.medicover.pl",
+  "cancelUrl": "https://mol.medicover.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard+ (from)", "price": 130.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Medium+ (from)", "price": 260.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

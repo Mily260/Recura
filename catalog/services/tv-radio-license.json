@@ -1,0 +1,16 @@
+{
+  "slug": "tv-radio-license",
+  "name": "TV and radio license (RTV)",
+  "aliases": ["Abonament RTV", "Opłata RTV", "Poczta Polska RTV"],
+  "category": "Bills & Utilities",
+  "icon": "tv-radio-license.svg",
+  "websiteUrl": "https://rtv.poczta-polska.pl/",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Radio", "price": 10.80, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "TV + radio", "price": 34.50, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Radio (Annual)", "price": 116.70, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "TV + radio (Annual)", "price": 372.60, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

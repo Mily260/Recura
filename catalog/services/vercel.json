@@ -1,0 +1,14 @@
+{
+  "slug": "vercel",
+  "name": "Vercel",
+  "aliases": ["Vercel Pro", "ZEIT"],
+  "category": "Software & Cloud",
+  "icon": "vercel.svg",
+  "websiteUrl": "https://vercel.com",
+  "cancelUrl": "https://vercel.com/dashboard",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Hobby", "price": 0.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro (per seat)", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

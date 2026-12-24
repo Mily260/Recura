@@ -1,0 +1,14 @@
+{
+  "slug": "kindle-unlimited",
+  "name": "Kindle Unlimited",
+  "aliases": ["Kindle+", "Amazon Kindle Unlimited"],
+  "category": "News & Education",
+  "icon": "kindle-unlimited.svg",
+  "websiteUrl": "https://www.amazon.com/kindle-unlimited",
+  "cancelUrl": "https://www.amazon.com/hz/mycd/myx#/home/settings/payment",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Monthly", "price": 11.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "12-Month Prepaid", "price": 143.88, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

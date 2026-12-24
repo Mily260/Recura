@@ -1,0 +1,15 @@
+{
+  "slug": "cursor",
+  "name": "Cursor",
+  "aliases": ["Cursor AI", "Cursor IDE"],
+  "category": "Software & Cloud",
+  "icon": "cursor.svg",
+  "websiteUrl": "https://cursor.com",
+  "cancelUrl": "https://cursor.com/dashboard",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro+", "price": 60.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Ultra", "price": 200.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

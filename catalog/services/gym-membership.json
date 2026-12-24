@@ -1,0 +1,13 @@
+{
+  "slug": "gym-membership",
+  "name": "Gym membership",
+  "aliases": ["Siłownia", "Karnet", "Karnet na siłownię"],
+  "category": "Bills & Utilities",
+  "icon": "gym-membership.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

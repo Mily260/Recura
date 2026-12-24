@@ -1,0 +1,14 @@
+{
+  "slug": "domain-name",
+  "name": "Domain name",
+  "aliases": ["Domain", "Domena"],
+  "category": "Software & Cloud",
+  "icon": "domain-name.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Annual .pl domain", "price": 221.39, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Annual .com domain", "price": 221.39, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

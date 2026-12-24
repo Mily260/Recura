@@ -1,0 +1,13 @@
+{
+  "slug": "wolt-plus",
+  "name": "Wolt+",
+  "aliases": ["Wolt Plus", "Wolt"],
+  "category": "Shopping & Food",
+  "icon": "wolt-plus.svg",
+  "websiteUrl": "https://wolt.com/pl/wolt-plus",
+  "cancelUrl": "https://wolt.com/pl/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Monthly", "price": 12.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

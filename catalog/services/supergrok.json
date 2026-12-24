@@ -1,0 +1,14 @@
+{
+  "slug": "supergrok",
+  "name": "SuperGrok (Grok)",
+  "aliases": ["SuperGrok", "Grok", "xAI"],
+  "category": "Software & Cloud",
+  "icon": "supergrok.svg",
+  "websiteUrl": "https://grok.com",
+  "cancelUrl": "https://grok.com",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "SuperGrok Monthly", "price": 30.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "SuperGrok Annual", "price": 300.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "youtube-music",
+  "name": "YouTube Music",
+  "aliases": ["YT Music", "YouTube Music Premium"],
+  "category": "Streaming",
+  "icon": "youtube-music.svg",
+  "websiteUrl": "https://music.youtube.com/music_premium",
+  "cancelUrl": "https://www.youtube.com/paid_memberships",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Individual", "price": 23.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Student", "price": 12.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family", "price": 37.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

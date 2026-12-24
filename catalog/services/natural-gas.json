@@ -1,0 +1,13 @@
+{
+  "slug": "natural-gas",
+  "name": "Natural gas",
+  "aliases": ["Gaz", "Gaz ziemny", "Rachunek za gaz"],
+  "category": "Bills & Utilities",
+  "icon": "natural-gas.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "github-pro",
+  "name": "GitHub Pro",
+  "aliases": ["GitHub", "GitHub Personal Pro"],
+  "category": "Software & Cloud",
+  "icon": "github-pro.svg",
+  "websiteUrl": "https://github.com/pricing",
+  "cancelUrl": "https://github.com/settings/billing",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro Monthly", "price": 4.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 48.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

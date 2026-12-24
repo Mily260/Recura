@@ -1,0 +1,16 @@
+{
+  "slug": "ea-play",
+  "name": "EA Play",
+  "aliases": ["EA Access", "EA Play Pro", "Electronic Arts"],
+  "category": "Gaming",
+  "icon": "ea-play.svg",
+  "websiteUrl": "https://www.ea.com/ea-play",
+  "cancelUrl": "https://myaccount.ea.com/cp-ui/paymentandshipping/index",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard Monthly", "price": 24.90, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard Annual", "price": 179.90, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Pro Monthly", "price": 85.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 559.90, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

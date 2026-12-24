@@ -1,0 +1,15 @@
+{
+  "slug": "tidal",
+  "name": "Tidal",
+  "aliases": ["TIDAL", "Tidal HiFi"],
+  "category": "Streaming",
+  "icon": "tidal.svg",
+  "websiteUrl": "https://tidal.com",
+  "cancelUrl": "https://account.tidal.com/subscription",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Individual", "price": 26.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Student", "price": 14.49, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family", "price": 45.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

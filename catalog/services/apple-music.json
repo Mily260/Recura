@@ -1,0 +1,15 @@
+{
+  "slug": "apple-music",
+  "name": "Apple Music",
+  "aliases": ["Apple Music PL"],
+  "category": "Streaming",
+  "icon": "apple-music.svg",
+  "websiteUrl": "https://www.apple.com/pl/apple-music/",
+  "cancelUrl": "https://support.apple.com/HT202039",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Individual", "price": 26.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Student", "price": 14.49, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family", "price": 45.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "midjourney",
+  "name": "Midjourney",
+  "aliases": ["Midjourney AI", "MJ"],
+  "category": "Software & Cloud",
+  "icon": "midjourney.svg",
+  "websiteUrl": "https://www.midjourney.com",
+  "cancelUrl": "https://www.midjourney.com/account",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Basic Monthly", "price": 10.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard Monthly", "price": 30.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard Annual", "price": 288.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Pro Monthly", "price": 60.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Mega Monthly", "price": 120.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

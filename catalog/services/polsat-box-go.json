@@ -1,0 +1,16 @@
+{
+  "slug": "polsat-box-go",
+  "name": "Polsat Box Go",
+  "aliases": ["Polsat Box", "Ipla"],
+  "category": "Streaming",
+  "icon": "polsat-box-go.svg",
+  "websiteUrl": "https://polsatboxgo.pl",
+  "cancelUrl": "https://polsatboxgo.pl/moje-dostepy",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Start", "price": 60.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Polsat Lovers", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium", "price": 35.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Sport", "price": 55.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

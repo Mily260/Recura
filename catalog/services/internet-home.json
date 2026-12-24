@@ -1,0 +1,13 @@
+{
+  "slug": "internet-home",
+  "name": "Home internet",
+  "aliases": ["Internet", "Światłowód", "Internet domowy"],
+  "category": "Bills & Utilities",
+  "icon": "internet-home.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

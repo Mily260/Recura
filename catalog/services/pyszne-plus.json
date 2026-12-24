@@ -1,0 +1,13 @@
+{
+  "slug": "pyszne-plus",
+  "name": "Pyszne.pl Plus",
+  "aliases": ["Pyszne.pl+", "Pyszne+", "Pyszne"],
+  "category": "Shopping & Food",
+  "icon": "pyszne-plus.svg",
+  "websiteUrl": "https://www.pyszne.pl",
+  "cancelUrl": "https://www.pyszne.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "90 Days (One-Time)", "price": 9.99, "intervalUnit": "Day", "intervalCount": 90 }
+  ]
+}

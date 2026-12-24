@@ -1,0 +1,13 @@
+{
+  "slug": "glovo-prime",
+  "name": "Glovo Prime",
+  "aliases": ["Glovo", "Prime Glovo"],
+  "category": "Shopping & Food",
+  "icon": "glovo-prime.svg",
+  "websiteUrl": "https://glovoapp.com/pl/prime",
+  "cancelUrl": "https://glovoapp.com/pl/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Monthly", "price": 19.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

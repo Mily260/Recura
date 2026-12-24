@@ -1,0 +1,14 @@
+{
+  "slug": "bitwarden",
+  "name": "Bitwarden",
+  "aliases": ["Bitwarden Premium", "Bitwarden Families"],
+  "category": "Software & Cloud",
+  "icon": "bitwarden.svg",
+  "websiteUrl": "https://bitwarden.com",
+  "cancelUrl": "https://vault.bitwarden.com/",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Premium Annual", "price": 19.80, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Families Annual", "price": 47.88, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

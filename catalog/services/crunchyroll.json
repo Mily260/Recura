@@ -1,0 +1,16 @@
+{
+  "slug": "crunchyroll",
+  "name": "Crunchyroll",
+  "aliases": ["Crunchyroll Premium"],
+  "category": "Streaming",
+  "icon": "crunchyroll.svg",
+  "websiteUrl": "https://www.crunchyroll.com",
+  "cancelUrl": "https://www.crunchyroll.com/account/membership",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Fan", "price": 24.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Fan Annual", "price": 204.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Mega Fan", "price": 29.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Mega Fan Annual", "price": 250.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

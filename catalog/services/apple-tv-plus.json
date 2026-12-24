@@ -1,0 +1,15 @@
+{
+  "slug": "apple-tv-plus",
+  "name": "Apple TV+",
+  "aliases": ["Apple TV", "Apple TV Plus"],
+  "category": "Streaming",
+  "icon": "apple-tv-plus.svg",
+  "websiteUrl": "https://www.apple.com/pl/apple-tv-plus/",
+  "cancelUrl": "https://support.apple.com/HT202039",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Monthly", "price": 34.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Apple One Individual", "price": 42.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Apple One Family", "price": 59.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

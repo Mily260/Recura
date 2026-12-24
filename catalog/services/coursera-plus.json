@@ -1,0 +1,14 @@
+{
+  "slug": "coursera-plus",
+  "name": "Coursera Plus",
+  "aliases": ["Coursera"],
+  "category": "News & Education",
+  "icon": "coursera-plus.svg",
+  "websiteUrl": "https://www.coursera.org/courseraplus",
+  "cancelUrl": "https://www.coursera.org/my-purchases",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Monthly", "price": 59.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Annual", "price": 399.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

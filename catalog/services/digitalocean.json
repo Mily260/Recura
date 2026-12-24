@@ -1,0 +1,17 @@
+{
+  "slug": "digitalocean",
+  "name": "DigitalOcean",
+  "aliases": ["DO", "DigitalOcean Droplet"],
+  "category": "Software & Cloud",
+  "icon": "digitalocean.svg",
+  "websiteUrl": "https://www.digitalocean.com",
+  "cancelUrl": "https://cloud.digitalocean.com/",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Basic 512 MiB", "price": 4.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Basic 1 GiB", "price": 6.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Basic 2 GiB", "price": 12.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Basic 4 GiB", "price": 24.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Basic 8 GiB", "price": 48.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

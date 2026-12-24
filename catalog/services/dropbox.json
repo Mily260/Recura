@@ -1,0 +1,16 @@
+{
+  "slug": "dropbox",
+  "name": "Dropbox",
+  "aliases": ["Dropbox Plus", "Dropbox Cloud"],
+  "category": "Software & Cloud",
+  "icon": "dropbox.svg",
+  "websiteUrl": "https://www.dropbox.com",
+  "cancelUrl": "https://www.dropbox.com/account",
+  "defaultCurrency": "EUR",
+  "plans": [
+    { "name": "Plus Monthly", "price": 11.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Plus Annual", "price": 119.88, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Monthly", "price": 19.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Essentials Monthly", "price": 19.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

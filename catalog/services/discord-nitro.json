@@ -1,0 +1,16 @@
+{
+  "slug": "discord-nitro",
+  "name": "Discord Nitro",
+  "aliases": ["Nitro", "Discord Nitro Basic"],
+  "category": "Gaming",
+  "icon": "discord-nitro.svg",
+  "websiteUrl": "https://discord.com/nitro",
+  "cancelUrl": "https://discord.com/channels/@me",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Nitro Basic Monthly", "price": 13.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Nitro Basic Annual", "price": 139.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Nitro Monthly", "price": 47.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Nitro Annual", "price": 479.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

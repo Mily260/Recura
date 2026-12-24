@@ -1,0 +1,16 @@
+{
+  "slug": "deezer",
+  "name": "Deezer",
+  "aliases": ["Deezer Premium", "Deezer HiFi"],
+  "category": "Streaming",
+  "icon": "deezer.svg",
+  "websiteUrl": "https://www.deezer.com/pl/",
+  "cancelUrl": "https://www.deezer.com/account/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Premium", "price": 23.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 214.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Student", "price": 11.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Family", "price": 39.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

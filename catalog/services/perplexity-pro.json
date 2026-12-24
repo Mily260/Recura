@@ -1,0 +1,16 @@
+{
+  "slug": "perplexity-pro",
+  "name": "Perplexity Pro",
+  "aliases": ["Perplexity", "Perplexity AI", "Perplexity Max"],
+  "category": "Software & Cloud",
+  "icon": "perplexity-pro.svg",
+  "websiteUrl": "https://www.perplexity.ai",
+  "cancelUrl": "https://www.perplexity.ai/settings",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Pro Monthly", "price": 20.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Pro Annual", "price": 200.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Max Monthly", "price": 200.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Max Annual", "price": 2000.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

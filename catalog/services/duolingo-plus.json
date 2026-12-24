@@ -1,0 +1,15 @@
+{
+  "slug": "duolingo-plus",
+  "name": "Duolingo Super",
+  "aliases": ["Duolingo Plus", "Super Duolingo", "Duolingo"],
+  "category": "News & Education",
+  "icon": "duolingo-plus.svg",
+  "websiteUrl": "https://www.duolingo.com",
+  "cancelUrl": "https://www.duolingo.com/settings/super",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Super Monthly", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Super Annual", "price": 299.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Super Family Annual", "price": 529.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

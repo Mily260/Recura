@@ -1,0 +1,15 @@
+{
+  "slug": "canal-plus-online",
+  "name": "Canal+ Online",
+  "aliases": ["CANAL+ online", "Canal Plus Online", "CANAL+"],
+  "category": "Streaming",
+  "icon": "canal-plus-online.svg",
+  "websiteUrl": "https://pl.canalplus.com",
+  "cancelUrl": "https://pl.canalplus.com",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Entry+ (TV)", "price": 19.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "CANAL+ Seriale i Filmy", "price": 29.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "CANAL+ Ultra", "price": 79.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

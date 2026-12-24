@@ -1,0 +1,17 @@
+{
+  "slug": "skyshowtime",
+  "name": "SkyShowtime",
+  "aliases": ["Sky Showtime", "SkyShowtime PL"],
+  "category": "Streaming",
+  "icon": "skyshowtime.svg",
+  "websiteUrl": "https://www.skyshowtime.com/pl",
+  "cancelUrl": "https://www.skyshowtime.com/pl/account",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Standard with Ads", "price": 24.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard", "price": 34.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Standard Annual", "price": 279.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Premium", "price": 49.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 398.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

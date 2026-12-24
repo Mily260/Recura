@@ -1,0 +1,15 @@
+{
+  "slug": "calm",
+  "name": "Calm",
+  "aliases": ["Calm Premium", "Calm App"],
+  "category": "Health & Fitness",
+  "icon": "calm.svg",
+  "websiteUrl": "https://www.calm.com",
+  "cancelUrl": "https://www.calm.com/profile",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Monthly", "price": 16.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Annual", "price": 79.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Family Annual", "price": 119.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "luxmed",
+  "name": "LuxMed",
+  "aliases": ["LUX MED", "Grupa LUX MED"],
+  "category": "Health & Fitness",
+  "icon": "luxmed.svg",
+  "websiteUrl": "https://www.luxmed.pl",
+  "cancelUrl": "https://portalpacjenta.luxmed.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Bazowy (from)", "price": 99.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Podstawowy (from)", "price": 149.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

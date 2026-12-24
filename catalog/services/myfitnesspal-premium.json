@@ -1,0 +1,16 @@
+{
+  "slug": "myfitnesspal-premium",
+  "name": "MyFitnessPal Premium",
+  "aliases": ["MyFitnessPal", "MFP", "MyFitnessPal Premium+"],
+  "category": "Health & Fitness",
+  "icon": "myfitnesspal-premium.svg",
+  "websiteUrl": "https://www.myfitnesspal.com",
+  "cancelUrl": "https://www.myfitnesspal.com/account/settings",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Premium Monthly", "price": 19.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium Annual", "price": 79.99, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Premium+ Monthly", "price": 24.99, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Premium+ Annual", "price": 99.99, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

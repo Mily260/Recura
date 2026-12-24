@@ -1,0 +1,16 @@
+{
+  "slug": "geforce-now",
+  "name": "GeForce NOW",
+  "aliases": ["NVIDIA GeForce NOW", "GFN"],
+  "category": "Gaming",
+  "icon": "geforce-now.svg",
+  "websiteUrl": "https://www.nvidia.com/pl-pl/geforce-now/",
+  "cancelUrl": "https://www.nvidia.com/en-us/account/gfn/",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Performance Monthly", "price": 54.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Performance 6 Months", "price": 269.00, "intervalUnit": "Month", "intervalCount": 6 },
+    { "name": "Ultimate Monthly", "price": 109.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Ultimate 6 Months", "price": 539.00, "intervalUnit": "Month", "intervalCount": 6 }
+  ]
+}

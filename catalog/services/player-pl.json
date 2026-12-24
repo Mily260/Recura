@@ -1,0 +1,17 @@
+{
+  "slug": "player-pl",
+  "name": "Player (Player.pl)",
+  "aliases": ["Player", "Player.pl", "TVN Player"],
+  "category": "Streaming",
+  "icon": "player-pl.svg",
+  "websiteUrl": "https://player.pl",
+  "cancelUrl": "https://player.pl/moje-zakupy",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "With Ads", "price": 15.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "With Ads Annual", "price": 135.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Ad-Free", "price": 25.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Ad-Free Annual", "price": 225.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Ad-Free + TV Channels", "price": 45.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

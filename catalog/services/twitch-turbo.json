@@ -1,0 +1,13 @@
+{
+  "slug": "twitch-turbo",
+  "name": "Twitch Turbo",
+  "aliases": ["Twitch"],
+  "category": "Streaming",
+  "icon": "twitch-turbo.svg",
+  "websiteUrl": "https://www.twitch.tv/turbo",
+  "cancelUrl": "https://www.twitch.tv/subscriptions",
+  "defaultCurrency": "EUR",
+  "plans": [
+    { "name": "Monthly", "price": 11.99, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

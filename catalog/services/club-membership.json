@@ -1,0 +1,13 @@
+{
+  "slug": "club-membership",
+  "name": "Club or association fee",
+  "aliases": ["Składka klubowa", "Członkostwo", "Składka członkowska"],
+  "category": "Bills & Utilities",
+  "icon": "club-membership.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

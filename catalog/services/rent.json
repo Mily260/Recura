@@ -1,0 +1,13 @@
+{
+  "slug": "rent",
+  "name": "Rent",
+  "aliases": ["Czynsz", "Najem", "Czynsz administracyjny"],
+  "category": "Bills & Utilities",
+  "icon": "rent.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

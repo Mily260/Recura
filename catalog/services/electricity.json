@@ -1,0 +1,13 @@
+{
+  "slug": "electricity",
+  "name": "Electricity",
+  "aliases": ["Prąd", "Energia elektryczna", "Rachunek za prąd"],
+  "category": "Bills & Utilities",
+  "icon": "electricity.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

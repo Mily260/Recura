@@ -1,0 +1,13 @@
+{
+  "slug": "mobile-plan",
+  "name": "Mobile phone plan",
+  "aliases": ["Telefon", "Abonament komórkowy", "Abonament telefoniczny"],
+  "category": "Bills & Utilities",
+  "icon": "mobile-plan.svg",
+  "websiteUrl": "",
+  "cancelUrl": "",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Custom amount", "price": 0, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}

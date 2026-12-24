@@ -1,0 +1,16 @@
+{
+  "slug": "medium",
+  "name": "Medium",
+  "aliases": ["Medium Membership", "Friend of Medium"],
+  "category": "News & Education",
+  "icon": "medium.svg",
+  "websiteUrl": "https://medium.com",
+  "cancelUrl": "https://medium.com/me/membership/cancel",
+  "defaultCurrency": "USD",
+  "plans": [
+    { "name": "Member Monthly", "price": 5.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Member Annual", "price": 50.00, "intervalUnit": "Year", "intervalCount": 1 },
+    { "name": "Friend of Medium Monthly", "price": 15.00, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Friend of Medium Annual", "price": 150.00, "intervalUnit": "Year", "intervalCount": 1 }
+  ]
+}

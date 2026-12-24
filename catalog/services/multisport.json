@@ -1,0 +1,16 @@
+{
+  "slug": "multisport",
+  "name": "Multisport",
+  "aliases": ["MultiSport", "Benefit Systems", "Karta MultiSport"],
+  "category": "Health & Fitness",
+  "icon": "multisport.svg",
+  "websiteUrl": "https://www.kartamultisport.pl",
+  "cancelUrl": "https://www.emultisport.pl",
+  "defaultCurrency": "PLN",
+  "plans": [
+    { "name": "Light", "price": 108.49, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Classic", "price": 185.80, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Plus", "price": 206.58, "intervalUnit": "Month", "intervalCount": 1 },
+    { "name": "Student", "price": 136.00, "intervalUnit": "Month", "intervalCount": 1 }
+  ]
+}
