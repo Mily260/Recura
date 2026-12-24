@@ -37,13 +37,15 @@
     "addQuickAria": "Dodaj subskrypcję",
     "privacyHide": "Ukryj kwoty",
     "privacyShow": "Pokaż kwoty",
-    "opensInNewTab": "(otwiera się w nowej karcie)"
+    "opensInNewTab": "(otwiera się w nowej karcie)",
+    "calendar": "Kalendarz"
   },
   "titles": {
     "overview": "Podsumowanie · Recura",
     "subscriptions": "Subskrypcje · Recura",
     "settings": "Ustawienia · Recura",
-    "auth": "Logowanie · Recura"
+    "auth": "Logowanie · Recura",
+    "calendar": "Kalendarz · Recura"
   },
   "privacy": {
     "hiddenValue": "Kwota ukryta",
@@ -521,6 +523,41 @@
       "subscriptions": "Subskrypcje",
       "paymentRecords": "Rekordy płatności",
       "skippedCount": "pominięto: {{count}}"
+    }
+  },
+  "calendar": {
+    "title": "Kalendarz",
+    "subtitle": "Obciążenia według dni i prognoza wydatków na 12 miesięcy.",
+    "prevMonth": "Poprzedni miesiąc",
+    "nextMonth": "Następny miesiąc",
+    "today": "Dziś",
+    "loadError": "Nie udało się wczytać danych kalendarza.",
+    "emptyDay": "Brak obciążeń w tym dniu.",
+    "chargesCount_one": "{{count}} obciążenie",
+    "chargesCount_few": "{{count}} obciążenia",
+    "chargesCount_many": "{{count}} obciążeń",
+    "chargesCount_other": "{{count}} obciążenia",
+    "kind": {
+      "Paid": "Zapłacone",
+      "Upcoming": "Nadchodzące",
+      "TrialEnd": "Koniec okresu próbnego, pierwsze obciążenie"
+    },
+    "forecast": {
+      "title": "Prognoza wydatków",
+      "subtitle": "Przewidywane obciążenia w miesiącach, w {{currency}}, na podstawie aktywnych subskrypcji i okresów próbnych.",
+      "missingRates": "Brak kursu dla {{currencies}}; te obciążenia nie są uwzględnione."
+    },
+    "feed": {
+      "title": "Kanał kalendarza (iCal)",
+      "subtitle": "Zasubskrybuj nadchodzące obciążenia w Kalendarzu Google, Apple lub dowolnej aplikacji iCal. Każdy, kto ma link, zobaczy Twoje obciążenia.",
+      "enable": "Utwórz link do kanału",
+      "rotate": "Utwórz nowy link",
+      "disable": "Wyłącz kanał",
+      "urlLabel": "Adres kanału",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano",
+      "shownOnce": "Ten link jest pokazywany tylko raz. Utworzenie nowego unieważnia poprzedni.",
+      "error": "Nie udało się zmienić kanału kalendarza."
     }
   }
 }

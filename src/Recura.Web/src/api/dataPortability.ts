@@ -49,6 +49,7 @@ export function useImportDataMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.categories });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.paymentMethods });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 }

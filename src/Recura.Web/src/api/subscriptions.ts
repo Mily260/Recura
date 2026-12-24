@@ -73,6 +73,7 @@ export function useCreateSubscriptionMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 }
@@ -89,6 +90,7 @@ export function useUpdateSubscriptionMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 }
@@ -104,6 +106,7 @@ export function useDeleteSubscriptionMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 }

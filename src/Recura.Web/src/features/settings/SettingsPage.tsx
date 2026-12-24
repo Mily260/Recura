@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import { ProfileSettings } from '../auth/ProfileSettings';
+import { ManageCalendarFeed } from './ManageCalendarFeed';
 import { ManageDataPortability } from './ManageDataPortability';
 import { ManageNotifications } from './ManageNotifications';
 import { ManageTaxonomies } from './ManageTaxonomies';
@@ -131,7 +132,10 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-labelledby="settings-tab-data"
             hidden={activeTab !== 'data'}
           >
-            <ManageDataPortability />
+            <div className="space-y-12">
+              <ManageDataPortability />
+              <ManageCalendarFeed />
+            </div>
           </div>
         </div>
       </div>

@@ -13,6 +13,8 @@ public sealed class User
     public string Timezone { get; set; } = "UTC";
     public string Locale { get; set; } = "en";
     public TimeOnly NotifyTimeLocal { get; set; } = new(9, 0);
+    // SHA-256 hash of the secret iCal feed token; the raw token is shown to the user only once.
+    public string? CalendarFeedTokenHash { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
     public ICollection<RefreshToken> RefreshTokens { get; } = [];

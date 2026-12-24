@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   Download,
   Eye,
   EyeOff,
@@ -25,6 +26,7 @@ import { useCategoriesQuery, usePaymentMethodsQuery } from './api/subscriptions'
 import { clearTokens, getTokens, subscribeTokens } from './api/tokenStorage';
 import { RecuraLogo } from './components/RecuraLogo';
 import { AuthScreen } from './features/auth/AuthScreen';
+import { CalendarPage } from './features/calendar/CalendarPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
@@ -40,11 +42,12 @@ const LANGUAGES = [
   { code: 'pl', label: 'PL' },
 ] as const;
 
-type AppView = 'overview' | 'subscriptions' | 'settings';
+type AppView = 'overview' | 'subscriptions' | 'calendar' | 'settings';
 
 const VIEW_PATHS: Record<AppView, string> = {
   overview: '/',
   subscriptions: '/subscriptions',
+  calendar: '/calendar',
   settings: '/settings',
 };
 
@@ -52,6 +55,9 @@ function parseViewFromPath(pathname: string): AppView {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (normalized === '/subscriptions') {
     return 'subscriptions';
+  }
+  if (normalized === '/calendar') {
+    return 'calendar';
   }
   if (normalized === '/settings') {
     return 'settings';
@@ -61,11 +67,12 @@ function parseViewFromPath(pathname: string): AppView {
 
 const NAV_ITEMS: ReadonlyArray<{
   id: AppView;
-  labelKey: 'nav.overview' | 'nav.subscriptions' | 'nav.settings';
+  labelKey: 'nav.overview' | 'nav.subscriptions' | 'nav.calendar' | 'nav.settings';
   icon: typeof LayoutGrid;
 }> = [
   { id: 'overview', labelKey: 'nav.overview', icon: LayoutGrid },
   { id: 'subscriptions', labelKey: 'nav.subscriptions', icon: Repeat },
+  { id: 'calendar', labelKey: 'nav.calendar', icon: CalendarDays },
   { id: 'settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
 ];
 
@@ -248,6 +255,8 @@ function AuthenticatedShell({
         onAddSubscription={() => openAddModal('catalog')}
         onEditSubscription={openEditModal}
       />
+    ) : activeView === 'calendar' ? (
+      <CalendarPage user={user} privacyMode={privacyMode} />
     ) : (
       <SettingsPage user={user} />
     );
@@ -581,7 +590,7 @@ function AuthenticatedShell({
         aria-label={t('nav.mobileLabel')}
         className="safe-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ui-border)] bg-[var(--ui-surface)]"
       >
-        <div className="grid grid-cols-4 items-stretch">
+        <div className="grid grid-cols-5 items-stretch">
           {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
             const isActive = activeView === id;
             const label = t(labelKey);
@@ -695,7 +704,9 @@ export function App() {
         ? 'titles.overview'
         : activeView === 'subscriptions'
           ? 'titles.subscriptions'
-          : 'titles.settings';
+          : activeView === 'calendar'
+            ? 'titles.calendar'
+            : 'titles.settings';
 
   useEffect(() => {
     document.title = t(titleKey);

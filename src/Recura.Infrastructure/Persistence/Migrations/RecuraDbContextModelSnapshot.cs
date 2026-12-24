@@ -520,6 +520,11 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("PLN")
                         .HasColumnName("base_currency");
 
+                    b.Property<string>("CalendarFeedTokenHash")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("calendar_feed_token_hash");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -562,6 +567,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CalendarFeedTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_calendar_feed_token_hash");
 
                     b.HasIndex("Email")
                         .IsUnique()

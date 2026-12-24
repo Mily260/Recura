@@ -37,13 +37,15 @@
     "addQuickAria": "Add subscription",
     "privacyHide": "Hide amounts",
     "privacyShow": "Show amounts",
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewTab": "(opens in a new tab)",
+    "calendar": "Calendar"
   },
   "titles": {
     "overview": "Overview · Recura",
     "subscriptions": "Subscriptions · Recura",
     "settings": "Settings · Recura",
-    "auth": "Sign in · Recura"
+    "auth": "Sign in · Recura",
+    "calendar": "Calendar · Recura"
   },
   "privacy": {
     "hiddenValue": "Amount hidden",
@@ -493,6 +495,39 @@
       "subscriptions": "Subscriptions",
       "paymentRecords": "Payment records",
       "skippedCount": "{{count}} skipped"
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Charges by day and a 12-month spending forecast.",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "loadError": "Could not load calendar data.",
+    "emptyDay": "No charges on this day.",
+    "chargesCount_one": "{{count}} charge",
+    "chargesCount_other": "{{count}} charges",
+    "kind": {
+      "Paid": "Paid",
+      "Upcoming": "Upcoming",
+      "TrialEnd": "Trial ends, first charge"
+    },
+    "forecast": {
+      "title": "Spending forecast",
+      "subtitle": "Projected charges per month in {{currency}}, based on active subscriptions and trials.",
+      "missingRates": "No exchange rate for {{currencies}}; those charges are not included."
+    },
+    "feed": {
+      "title": "Calendar feed (iCal)",
+      "subtitle": "Subscribe to upcoming charges in Google Calendar, Apple Calendar or any iCal app. Anyone with the link can see your charges.",
+      "enable": "Create feed link",
+      "rotate": "Create new link",
+      "disable": "Disable feed",
+      "urlLabel": "Feed URL",
+      "copy": "Copy",
+      "copied": "Copied",
+      "shownOnce": "This link is shown only once. Creating a new link invalidates the old one.",
+      "error": "Could not update the calendar feed."
     }
   }
 }

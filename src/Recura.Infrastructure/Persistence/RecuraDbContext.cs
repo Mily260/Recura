@@ -72,6 +72,14 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasDefaultValue(new TimeOnly(9, 0))
                 .IsRequired();
 
+            entity.Property(u => u.CalendarFeedTokenHash)
+                .HasColumnName("calendar_feed_token_hash")
+                .HasMaxLength(255);
+
+            entity.HasIndex(u => u.CalendarFeedTokenHash)
+                .IsUnique()
+                .HasDatabaseName("ix_users_calendar_feed_token_hash");
+
             entity.Property(u => u.CreatedAt)
                 .HasColumnName("created_at")
                 .HasColumnType("timestamp with time zone")
