@@ -13,6 +13,8 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+    public DbSet<OidcProvider> OidcProviders => Set<OidcProvider>();
+    public DbSet<UserExternalLogin> UserExternalLogins => Set<UserExternalLogin>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -45,7 +47,11 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
 
             entity.Property(u => u.PasswordHash)
                 .HasColumnName("password_hash")
-                .HasColumnType("text")
+                .HasColumnType("text");
+
+            entity.Property(u => u.IsAdmin)
+                .HasColumnName("is_admin")
+                .HasDefaultValue(false)
                 .IsRequired();
 
             entity.Property(u => u.BaseCurrency)
@@ -178,6 +184,46 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
             entity.HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OidcProvider>(entity =>
+        {
+            entity.ToTable("oidc_providers");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(p => p.Slug).HasColumnName("slug").HasMaxLength(64).IsRequired();
+            entity.HasIndex(p => p.Slug).IsUnique().HasDatabaseName("ix_oidc_providers_slug");
+            entity.Property(p => p.DisplayName).HasColumnName("display_name").HasMaxLength(100).IsRequired();
+            entity.Property(p => p.Issuer).HasColumnName("issuer").HasMaxLength(500).IsRequired();
+            entity.Property(p => p.ClientId).HasColumnName("client_id").HasMaxLength(255).IsRequired();
+            entity.Property(p => p.ClientSecretEncrypted).HasColumnName("client_secret_encrypted").HasColumnType("text");
+            entity.Property(p => p.Scopes).HasColumnName("scopes").HasMaxLength(255).HasDefaultValue("openid profile email").IsRequired();
+            entity.Property(p => p.IsEnabled).HasColumnName("is_enabled").HasDefaultValue(true).IsRequired();
+            entity.Property(p => p.AutoRegister).HasColumnName("auto_register").HasDefaultValue(true).IsRequired();
+            entity.Property(p => p.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").IsRequired();
+            entity.Property(p => p.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone").IsRequired();
+        });
+
+        modelBuilder.Entity<UserExternalLogin>(entity =>
+        {
+            entity.ToTable("user_external_logins");
+            entity.HasKey(l => l.Id);
+            entity.Property(l => l.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(l => l.UserId).HasColumnName("user_id").IsRequired();
+            entity.HasIndex(l => l.UserId).HasDatabaseName("ix_user_external_logins_user_id");
+            entity.Property(l => l.ProviderId).HasColumnName("provider_id").IsRequired();
+            entity.Property(l => l.Subject).HasColumnName("subject").HasMaxLength(255).IsRequired();
+            entity.HasIndex(l => new { l.ProviderId, l.Subject }).IsUnique().HasDatabaseName("ix_user_external_logins_provider_subject");
+            entity.Property(l => l.Email).HasColumnName("email").HasMaxLength(255);
+            entity.Property(l => l.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").IsRequired();
+            entity.HasOne(l => l.User)
+                .WithMany()
+                .HasForeignKey(l => l.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(l => l.Provider)
+                .WithMany()
+                .HasForeignKey(l => l.ProviderId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

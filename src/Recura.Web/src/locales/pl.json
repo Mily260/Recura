@@ -107,6 +107,16 @@
       "submitting": "Zapisywanie…",
       "done": "Hasło zmienione. Możesz się zalogować.",
       "invalid": "Link jest nieprawidłowy, wygasł lub został już użyty. Poproś o nowy."
+    },
+    "oidcDivider": "Lub zaloguj się przez SSO",
+    "oidcSignInWith": "Zaloguj przez {{provider}}",
+    "oidcErrors": {
+      "denied": "Logowanie zostało anulowane u dostawcy tożsamości.",
+      "invalid_state": "Sesja logowania wygasła. Spróbuj ponownie.",
+      "email_unverified": "Konto z tym adresem e-mail już istnieje, ale dostawca SSO nie potwierdził weryfikacji adresu.",
+      "registration_disabled": "Automatyczne zakładanie kont jest wyłączone dla tego dostawcy SSO.",
+      "email_missing": "Dostawca tożsamości nie zwrócił adresu e-mail.",
+      "generic": "Nie udało się dokończyć logowania SSO. Spróbuj ponownie."
     }
   },
   "profile": {
@@ -491,7 +501,8 @@
       "profile": "Profil",
       "notifications": "Powiadomienia",
       "taxonomies": "Kategorie i płatności",
-      "data": "Dane i kopie"
+      "data": "Dane i kopie",
+      "sso": "SSO / OIDC"
     }
   },
   "dataPortability": {
@@ -631,5 +642,29 @@
       "days365": "1 rok",
       "never": "Bezterminowy"
     }
+  },
+  "oidcAdmin": {
+    "title": "Dostawcy OIDC / SSO",
+    "subtitle": "Konfiguruj zewnętrznych dostawców OpenID Connect (Authentik, Authelia, Pocket ID). Sekrety klientów są szyfrowane w bazie.",
+    "displayNameLabel": "Nazwa wyświetlana",
+    "slugLabel": "Slug",
+    "issuerLabel": "URL wystawcy (Issuer)",
+    "clientIdLabel": "Client ID",
+    "clientSecretLabel": "Client secret",
+    "clientSecretOptional": "Opcjonalny dla klientów publicznych PKCE",
+    "clientSecretKeepPlaceholder": "Pozostaw puste, aby zachować obecny sekret",
+    "scopesLabel": "Zakresy (scopes)",
+    "callbackHint": "Adres przekierowania (Callback URI)",
+    "enabledLabel": "Widoczny na ekranie logowania",
+    "autoRegisterLabel": "Automatycznie zakładaj konta nowym użytkownikom",
+    "addButton": "Dodaj dostawcę",
+    "updateButton": "Zapisz zmiany",
+    "cancelEdit": "Anuluj",
+    "copyCallback": "Kopiuj callback",
+    "copiedCallback": "Skopiowano",
+    "empty": "Brak skonfigurowanych dostawców OIDC.",
+    "deleteAria": "Usuń {{name}}",
+    "confirmDeleteAria": "Potwierdź usunięcie {{name}}",
+    "saveError": "Nie udało się zapisać dostawcy OIDC. Sprawdź URL wystawcy, slug oraz zakresy."
   }
 }

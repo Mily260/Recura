@@ -61,6 +61,23 @@ builder.Services.AddOptions<JwtOptions>()
     .Validate(o => o.AccessTokenLifetimeMinutes > 0 && o.RefreshTokenLifetimeDays > 0, "JWT token lifetimes must be positive.")
     .ValidateOnStart();
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddSingleton<Recura.Infrastructure.Auth.ISecretProtector>(sp =>
+{
+    IConfiguration cfg = sp.GetRequiredService<IConfiguration>();
+    string masterSecret = cfg["ENCRYPTION_KEY"] is { Length: > 0 } encKey
+        ? encKey
+        : sp.GetRequiredService<IOptions<JwtOptions>>().Value.Secret;
+    return new Recura.Infrastructure.Auth.AesGcmSecretProtector(masterSecret);
+});
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient(OidcFlowService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+});
+builder.Services.AddScoped<OidcFlowService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -236,6 +253,17 @@ builder.Services.AddAuthorizationBuilder()
             !string.Equals(
                 context.User.FindFirst(ApiTokenAuthenticationHandler.AuthMethodClaim)?.Value,
                 ApiTokenAuthenticationHandler.PatAuthMethod,
+                StringComparison.Ordinal)))
+    .AddPolicy("AdminOnly", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context =>
+            !string.Equals(
+                context.User.FindFirst(ApiTokenAuthenticationHandler.AuthMethodClaim)?.Value,
+                ApiTokenAuthenticationHandler.PatAuthMethod,
+                StringComparison.Ordinal) &&
+            string.Equals(
+                context.User.FindFirst("is_admin")?.Value,
+                "true",
                 StringComparison.Ordinal)));
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -304,6 +332,8 @@ apiV1.MapGet("/health", () =>
 apiV1.MapAuthEndpoints();
 apiV1.MapPasswordResetEndpoints();
 apiV1.MapApiTokenEndpoints();
+apiV1.MapOidcAuthEndpoints();
+apiV1.MapAdminOidcEndpoints();
 apiV1.MapCategoryEndpoints();
 apiV1.MapPaymentMethodEndpoints();
 apiV1.MapSubscriptionEndpoints();

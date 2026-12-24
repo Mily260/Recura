@@ -1,8 +1,9 @@
 import { Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthConfigQuery, useLoginMutation, useRegisterMutation } from '../../api/auth';
 import { ApiError } from '../../api/client';
+import { useOidcExchangeMutation, usePublicOidcProvidersQuery } from '../../api/oidc';
 import { RecuraLogo } from '../../components/RecuraLogo';
 import { useTheme, type ThemePreference } from '../../hooks/useTheme';
 import { formatMoney } from '../../utils/formatMoney';
@@ -29,6 +30,8 @@ export function AuthScreen() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
   const configQuery = useAuthConfigQuery();
+  const oidcProvidersQuery = usePublicOidcProvidersQuery();
+  const oidcExchangeMutation = useOidcExchangeMutation();
   const loginMutation = useLoginMutation();
   const registerMutation = useRegisterMutation();
 
@@ -36,11 +39,36 @@ export function AuthScreen() {
   const isConfigError = configQuery.isError;
   const allowRegistration = configQuery.data?.allowRegistration ?? false;
   const passwordResetEnabled = configQuery.data?.passwordResetEnabled ?? false;
+  const oidcProviders = oidcProvidersQuery.data ?? [];
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [oidcError, setOidcError] = useState<string | null>(() => {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    return new URLSearchParams(window.location.search).get('oidc_error');
+  });
+  const oidcExchangedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || oidcExchangedRef.current) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('oidc_code');
+    if (code) {
+      oidcExchangedRef.current = true;
+      window.history.replaceState(null, '', window.location.pathname);
+      oidcExchangeMutation.mutate(code, {
+        onError: () => setOidcError('exchange_failed'),
+      });
+    } else if (params.has('oidc_error')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [oidcExchangeMutation]);
   const [resetToken] = useState(() =>
     typeof window === 'undefined'
       ? null
@@ -420,9 +448,17 @@ export function AuthScreen() {
                     </p>
                   ) : null}
 
+                  {oidcError ? (
+                    <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
+                      {t(`auth.oidcErrors.${oidcError}`, {
+                        defaultValue: t('auth.oidcErrors.generic'),
+                      })}
+                    </p>
+                  ) : null}
+
                   <button
                     type="submit"
-                    disabled={activeMutation.isPending}
+                    disabled={activeMutation.isPending || oidcExchangeMutation.isPending}
                     className="ui-btn-primary mt-2 w-full py-2.5"
                   >
                     {effectiveMode === 'login'
@@ -434,6 +470,25 @@ export function AuthScreen() {
                         : t('auth.registerSubmit')}
                   </button>
                 </form>
+
+                {oidcProviders.length > 0 ? (
+                  <div className="mt-6 space-y-3 border-t border-[var(--ui-border)] pt-5">
+                    <p className="text-center text-xs text-[var(--ui-text-muted)]">
+                      {t('auth.oidcDivider')}
+                    </p>
+                    <div className="space-y-2">
+                      {oidcProviders.map((provider) => (
+                        <a
+                          key={provider.id}
+                          href={`/api/v1/auth/oidc/${provider.slug}/login`}
+                          className="ui-btn-secondary flex w-full items-center justify-center py-2.5 text-sm"
+                        >
+                          {t('auth.oidcSignInWith', { provider: provider.displayName })}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </>
           )}

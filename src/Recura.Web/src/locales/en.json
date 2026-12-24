@@ -107,6 +107,16 @@
       "submitting": "Saving…",
       "done": "Password changed. You can now sign in.",
       "invalid": "This reset link is invalid, expired or already used. Request a new one."
+    },
+    "oidcDivider": "Or continue with SSO",
+    "oidcSignInWith": "Sign in with {{provider}}",
+    "oidcErrors": {
+      "denied": "Sign-in was cancelled by the identity provider.",
+      "invalid_state": "Sign-in session expired. Please try again.",
+      "email_unverified": "An account with this email already exists, but the identity provider has not verified your email.",
+      "registration_disabled": "Automatic account creation is disabled for this SSO provider.",
+      "email_missing": "The identity provider did not return an email address.",
+      "generic": "Single sign-on could not be completed. Please try again."
     }
   },
   "profile": {
@@ -463,7 +473,8 @@
       "profile": "Profile",
       "notifications": "Notifications",
       "taxonomies": "Categories & payments",
-      "data": "Data & backups"
+      "data": "Data & backups",
+      "sso": "SSO / OIDC"
     }
   },
   "dataPortability": {
@@ -597,5 +608,29 @@
       "days365": "1 year",
       "never": "Never expires"
     }
+  },
+  "oidcAdmin": {
+    "title": "OIDC / SSO providers",
+    "subtitle": "Configure external OpenID Connect providers (Authentik, Authelia, Pocket ID). Client secrets are encrypted at rest.",
+    "displayNameLabel": "Display name",
+    "slugLabel": "Slug",
+    "issuerLabel": "Issuer URL",
+    "clientIdLabel": "Client ID",
+    "clientSecretLabel": "Client secret",
+    "clientSecretOptional": "Optional for PKCE public clients",
+    "clientSecretKeepPlaceholder": "Leave blank to keep existing secret",
+    "scopesLabel": "Scopes",
+    "callbackHint": "Redirect / Callback URI",
+    "enabledLabel": "Enabled on sign-in screen",
+    "autoRegisterLabel": "Auto-create accounts for new users",
+    "addButton": "Add provider",
+    "updateButton": "Save changes",
+    "cancelEdit": "Cancel",
+    "copyCallback": "Copy callback",
+    "copiedCallback": "Copied",
+    "empty": "No OIDC providers configured yet.",
+    "deleteAria": "Delete {{name}}",
+    "confirmDeleteAria": "Confirm deleting {{name}}",
+    "saveError": "Could not save OIDC provider. Check the issuer URL, slug, and scopes."
   }
 }

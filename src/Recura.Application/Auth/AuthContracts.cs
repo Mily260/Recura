@@ -28,7 +28,8 @@ public sealed record UserProfileResponse(
     string Locale,
     TimeOnly NotifyTimeLocal,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool IsAdmin = false);
 
 public sealed record AuthResponse(
     string AccessToken,

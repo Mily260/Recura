@@ -8,7 +8,8 @@ public sealed class User
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public string Email { get; set; } = string.Empty;
-    public string PasswordHash { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }
+    public bool IsAdmin { get; set; }
     public string BaseCurrency { get; set; } = "PLN";
     public string Timezone { get; set; } = "UTC";
     public string Locale { get; set; } = "en";
