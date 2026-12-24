@@ -75,7 +75,9 @@ public sealed class DataPortabilityService(
                     userToday),
                 s.TrialEndDate,
                 s.NotifyDaysBefore,
-                s.CancelUrl))
+                s.CancelUrl,
+                s.PromoAmount,
+                s.PromoEndsOn))
             .ToList();
 
         List<ExportPaymentRecord> paymentRecords = activeSubscriptionIds.Count == 0
@@ -383,6 +385,8 @@ public sealed class DataPortabilityService(
                 Icon = NormalizeOptional(incomingSub.Icon),
                 Status = incomingSub.Status,
                 Amount = decimal.Round(incomingSub.Amount, 2, MidpointRounding.AwayFromZero),
+                PromoAmount = incomingSub.PromoAmount is decimal promo ? decimal.Round(promo, 2, MidpointRounding.AwayFromZero) : null,
+                PromoEndsOn = incomingSub.PromoEndsOn,
                 Currency = incomingSub.Currency.Trim().ToUpperInvariant(),
                 IntervalUnit = incomingSub.IntervalUnit,
                 IntervalCount = incomingSub.IntervalCount,

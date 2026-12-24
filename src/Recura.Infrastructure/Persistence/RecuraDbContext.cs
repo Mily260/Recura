@@ -312,6 +312,14 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnType("numeric(12,2)")
                 .IsRequired();
 
+            entity.Property(s => s.PromoAmount)
+                .HasColumnName("promo_amount")
+                .HasColumnType("numeric(12,2)");
+
+            entity.Property(s => s.PromoEndsOn)
+                .HasColumnName("promo_ends_on")
+                .HasColumnType("date");
+
             entity.Property(s => s.Currency)
                 .HasColumnName("currency")
                 .HasColumnType("char(3)")

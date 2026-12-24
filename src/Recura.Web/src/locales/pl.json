@@ -283,7 +283,8 @@
         "paymentMethod": "Metoda płatności",
         "amount": "Kwota",
         "actions": "Akcje"
-      }
+      },
+      "promoUntil": "Promocja do {{date}}"
     }
   },
   "subscriptionModal": {
@@ -343,13 +344,18 @@
       "cancelUrl": "Link do anulowania",
       "cancelUrlPlaceholder": "https://example.com/account/cancel",
       "notes": "Notatki",
-      "notesPlaceholder": "Opcjonalne szczegóły planu lub przypomnienia"
+      "notesPlaceholder": "Opcjonalne szczegóły planu lub przypomnienia",
+      "promoAmount": "Cena promocyjna (opcjonalnie)",
+      "promoAmountPlaceholder": "np. 9.99",
+      "promoEndsOn": "Koniec promocji"
     },
     "validation": {
       "nameRequired": "Podaj nazwę usługi.",
       "trialEndRequired": "Wybierz datę zakończenia okresu próbnego.",
       "invalidAmount": "Podaj kwotę większą od 0.",
-      "invalidUrl": "Link do anulowania musi zaczynać się od http:// lub https://."
+      "invalidUrl": "Link do anulowania musi zaczynać się od http:// lub https://.",
+      "promoPairRequired": "Podaj jednocześnie cenę promocyjną i datę jej zakończenia.",
+      "invalidPromoAmount": "Cena promocyjna musi być większa lub równa 0."
     },
     "saveCreate": "Zapisz subskrypcję",
     "saveUpdate": "Zaktualizuj subskrypcję",

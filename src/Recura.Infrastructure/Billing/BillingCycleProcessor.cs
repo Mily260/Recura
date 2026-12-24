@@ -116,13 +116,14 @@ public sealed partial class BillingCycleProcessor(
                         continue;
                     }
 
-                    decimal amountBase = CurrencyConverter.Convert(sub.Amount, rate.Value);
+                    decimal effectiveAmount = sub.GetEffectiveAmount(billingDate);
+                    decimal amountBase = CurrencyConverter.Convert(effectiveAmount, rate.Value);
                     dbContext.PaymentRecords.Add(new PaymentRecord
                     {
                         SubscriptionId = sub.Id,
                         UserId = sub.UserId,
                         BillingDate = billingDate,
-                        AmountOriginal = sub.Amount,
+                        AmountOriginal = effectiveAmount,
                         CurrencyOriginal = fromCurrency,
                         ExchangeRateUsed = rate.Value,
                         AmountBase = amountBase,

@@ -93,7 +93,8 @@ public static class DashboardCalculator
                 sub.IntervalCount,
                 asOfDate);
 
-            decimal? amountBase = TryConvertToBase(sub.Amount, currency, normalizedBase, rates, normalizedPivot);
+            decimal currentAmount = sub.GetEffectiveAmount(asOfDate);
+            decimal? amountBase = TryConvertToBase(currentAmount, currency, normalizedBase, rates, normalizedPivot);
 
             if (sub.Status == SubscriptionStatus.Active)
             {
@@ -123,7 +124,12 @@ public static class DashboardCalculator
                         {
                             if (!recordedPayments.Contains((sub.Id, occurrence)))
                             {
-                                currentMonthRemaining += amountBase.Value;
+                                decimal occurrenceAmount = sub.GetEffectiveAmount(occurrence);
+                                decimal? occurrenceBase = TryConvertToBase(occurrenceAmount, currency, normalizedBase, rates, normalizedPivot);
+                                if (occurrenceBase is not null)
+                                {
+                                    currentMonthRemaining += occurrenceBase.Value;
+                                }
                             }
                         }
                     }
@@ -146,7 +152,9 @@ public static class DashboardCalculator
                     }
                 }
 
-                AddUpcomingIfInWindow(sub, nextBillingDate, currency, amountBase, isTrialEnding: false, asOfDate, upcoming7Days, upcoming30Days);
+                decimal upcomingAmount = sub.GetEffectiveAmount(nextBillingDate);
+                decimal? upcomingBase = TryConvertToBase(upcomingAmount, currency, normalizedBase, rates, normalizedPivot);
+                AddUpcomingIfInWindow(sub, nextBillingDate, upcomingAmount, currency, upcomingBase, isTrialEnding: false, asOfDate, upcoming7Days, upcoming30Days);
             }
             else if (sub.Status == SubscriptionStatus.Trial)
             {
@@ -155,12 +163,14 @@ public static class DashboardCalculator
                 int daysUntilDue = trialDueDate.DayNumber - asOfDate.DayNumber;
                 if (daysUntilDue is >= 0 and <= 30)
                 {
-                    if (amountBase is null)
+                    decimal trialAmount = sub.GetEffectiveAmount(trialDueDate);
+                    decimal? trialBase = TryConvertToBase(trialAmount, currency, normalizedBase, rates, normalizedPivot);
+                    if (trialBase is null)
                     {
                         missingCurrencies.Add(currency);
                     }
 
-                    AddUpcomingItem(sub, trialDueDate, daysUntilDue, currency, amountBase, isTrialEnding: true, upcoming7Days, upcoming30Days);
+                    AddUpcomingItem(sub, trialDueDate, daysUntilDue, trialAmount, currency, trialBase, isTrialEnding: true, upcoming7Days, upcoming30Days);
                 }
             }
         }
@@ -230,6 +240,7 @@ public static class DashboardCalculator
     private static void AddUpcomingIfInWindow(
         Subscription sub,
         DateOnly dueDate,
+        decimal amountOriginal,
         string currency,
         decimal? amountBase,
         bool isTrialEnding,
@@ -240,7 +251,7 @@ public static class DashboardCalculator
         int daysUntilDue = dueDate.DayNumber - asOfDate.DayNumber;
         if (daysUntilDue is >= 0 and <= 30)
         {
-            AddUpcomingItem(sub, dueDate, daysUntilDue, currency, amountBase, isTrialEnding, upcoming7Days, upcoming30Days);
+            AddUpcomingItem(sub, dueDate, daysUntilDue, amountOriginal, currency, amountBase, isTrialEnding, upcoming7Days, upcoming30Days);
         }
     }
 
@@ -248,6 +259,7 @@ public static class DashboardCalculator
         Subscription sub,
         DateOnly dueDate,
         int daysUntilDue,
+        decimal amountOriginal,
         string currency,
         decimal? amountBase,
         bool isTrialEnding,
@@ -261,7 +273,7 @@ public static class DashboardCalculator
             sub.Status,
             dueDate,
             daysUntilDue,
-            sub.Amount,
+            amountOriginal,
             currency,
             amountBase,
             isTrialEnding);

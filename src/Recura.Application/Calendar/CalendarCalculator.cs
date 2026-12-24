@@ -65,7 +65,6 @@ public static class CalendarCalculator
             }
 
             string currency = sub.Currency.Trim().ToUpperInvariant();
-            decimal? amountBase = DashboardCalculator.TryConvertToBase(sub.Amount, currency, normalizedBase, rates, normalizedPivot);
 
             if (sub.Status == SubscriptionStatus.Active && projectedFrom <= to)
             {
@@ -74,7 +73,9 @@ public static class CalendarCalculator
                 {
                     if (!recorded.Contains((sub.Id, date)))
                     {
-                        AddItem(items, missing, sub.Id, sub.Name, sub.Icon, date, sub.Amount, currency, amountBase, CalendarItemKind.Upcoming);
+                        decimal effectiveAmount = sub.GetEffectiveAmount(date);
+                        decimal? amountBase = DashboardCalculator.TryConvertToBase(effectiveAmount, currency, normalizedBase, rates, normalizedPivot);
+                        AddItem(items, missing, sub.Id, sub.Name, sub.Icon, date, effectiveAmount, currency, amountBase, CalendarItemKind.Upcoming);
                     }
                 }
             }
@@ -84,7 +85,9 @@ public static class CalendarCalculator
                 DateOnly? trialDue = sub.TrialEndDate;
                 if (trialDue is DateOnly due && due >= projectedFrom && due <= to && !recorded.Contains((sub.Id, due)))
                 {
-                    AddItem(items, missing, sub.Id, sub.Name, sub.Icon, due, sub.Amount, currency, amountBase, CalendarItemKind.TrialEnd);
+                    decimal effectiveAmount = sub.GetEffectiveAmount(due);
+                    decimal? amountBase = DashboardCalculator.TryConvertToBase(effectiveAmount, currency, normalizedBase, rates, normalizedPivot);
+                    AddItem(items, missing, sub.Id, sub.Name, sub.Icon, due, effectiveAmount, currency, amountBase, CalendarItemKind.TrialEnd);
                 }
             }
         }

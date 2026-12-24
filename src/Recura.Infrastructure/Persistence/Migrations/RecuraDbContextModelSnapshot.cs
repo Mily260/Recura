@@ -386,6 +386,14 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
 
+                    b.Property<decimal?>("PromoAmount")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("promo_amount");
+
+                    b.Property<DateOnly?>("PromoEndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("promo_ends_on");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

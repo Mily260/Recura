@@ -257,7 +257,8 @@
         "paymentMethod": "Payment method",
         "amount": "Amount",
         "actions": "Actions"
-      }
+      },
+      "promoUntil": "Promo until {{date}}"
     }
   },
   "subscriptionModal": {
@@ -315,13 +316,18 @@
       "cancelUrl": "Cancellation URL",
       "cancelUrlPlaceholder": "https://example.com/account/cancel",
       "notes": "Notes",
-      "notesPlaceholder": "Optional plan details or reminder notes"
+      "notesPlaceholder": "Optional plan details or reminder notes",
+      "promoAmount": "Promo price (optional)",
+      "promoAmountPlaceholder": "e.g. 9.99",
+      "promoEndsOn": "Promo ends on"
     },
     "validation": {
       "nameRequired": "Enter a service name.",
       "trialEndRequired": "Select a trial end date for trial subscriptions.",
       "invalidAmount": "Enter an amount greater than 0.",
-      "invalidUrl": "Cancellation URL must start with http:// or https://."
+      "invalidUrl": "Cancellation URL must start with http:// or https://.",
+      "promoPairRequired": "Provide both promo price and promo end date.",
+      "invalidPromoAmount": "Promo price must be 0 or greater."
     },
     "saveCreate": "Save subscription",
     "saveUpdate": "Update subscription",

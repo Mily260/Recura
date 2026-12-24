@@ -14,7 +14,12 @@ import { MaskedMoney } from '../../components/MaskedMoney';
 import { PriceChangeBadge } from '../../components/PriceChangeBadge';
 import { ServiceIcon } from '../../components/ServiceIcon';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
-import { formatDateOnly, formatShortDate, getSafeHttpUrl } from '../../utils/formatMoney';
+import {
+  formatDateOnly,
+  formatShortDate,
+  getSafeHttpUrl,
+  getTodayDateInTimeZone,
+} from '../../utils/formatMoney';
 
 const STATUS_FILTERS: Array<SubscriptionStatus | ''> = [
   '',
@@ -70,6 +75,7 @@ export function SubscriptionsPage({
 
   const categories = categoriesQuery.data ?? [];
   const subscriptions = subscriptionsQuery.data ?? [];
+  const todayIso = getTodayDateInTimeZone(user.timezone);
   const totalCount = allSubscriptionsQuery.data?.length ?? subscriptions.length;
   const hiddenLabel = t('privacy.hiddenValue');
   const hasActiveFilters =
@@ -268,6 +274,12 @@ export function SubscriptionsPage({
                 const priceChange = priceChangesBySub.get(sub.id);
                 const isForeignCurrency =
                   sub.currency.toUpperCase() !== user.baseCurrency.toUpperCase();
+                const hasActivePromo =
+                  sub.promoAmount !== null &&
+                  sub.promoAmount !== undefined &&
+                  Boolean(sub.promoEndsOn) &&
+                  todayIso <= (sub.promoEndsOn ?? '');
+                const displayAmount = hasActivePromo ? (sub.promoAmount as number) : sub.amount;
 
                 return (
                   <li
@@ -385,13 +397,30 @@ export function SubscriptionsPage({
                         <div className="text-left lg:text-right">
                           <p className="text-sm font-medium text-[var(--ui-text)]">
                             <MaskedMoney
-                              amount={sub.amount}
+                              amount={displayAmount}
                               currency={sub.currency}
                               locale={i18n.language}
                               privacyMode={privacyMode}
                               hiddenLabel={hiddenLabel}
                             />
                           </p>
+                          {hasActivePromo && sub.promoEndsOn ? (
+                            <p className="text-[11px] text-[var(--ui-accent-soft-text)]">
+                              <span className="line-through opacity-70">
+                                <MaskedMoney
+                                  amount={sub.amount}
+                                  currency={sub.currency}
+                                  locale={i18n.language}
+                                  privacyMode={privacyMode}
+                                  hiddenLabel={hiddenLabel}
+                                />
+                              </span>
+                              {' · '}
+                              {t('dashboard.subscriptions.promoUntil', {
+                                date: formatShortDate(sub.promoEndsOn, i18n.language),
+                              })}
+                            </p>
+                          ) : null}
                           {isForeignCurrency ? (
                             <p className="text-[11px] text-[var(--ui-text-muted)]">
                               {sub.currency.toUpperCase()}

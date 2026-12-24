@@ -41,6 +41,8 @@ export interface SubscriptionRequest {
   paymentMethodId?: string | null;
   status: SubscriptionStatus;
   amount: number;
+  promoAmount?: number | null;
+  promoEndsOn?: string | null;
   currency: string;
   intervalUnit: BillingIntervalUnit;
   intervalCount: number;
@@ -63,6 +65,8 @@ export interface Subscription {
   paymentMethodName: string | null;
   status: SubscriptionStatus;
   amount: number;
+  promoAmount?: number | null;
+  promoEndsOn?: string | null;
   currency: string;
   intervalUnit: BillingIntervalUnit;
   intervalCount: number;

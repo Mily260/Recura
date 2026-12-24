@@ -180,6 +180,25 @@ public sealed class ExportSubscriptionValidator : AbstractValidator<ExportSubscr
             .GreaterThanOrEqualTo(0m)
             .PrecisionScale(12, 2, ignoreTrailingZeros: true);
 
+        RuleFor(x => x.PromoAmount)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.PromoAmount.HasValue);
+
+        RuleFor(x => x.PromoEndsOn)
+            .NotNull()
+            .When(x => x.PromoAmount.HasValue)
+            .WithMessage("PromoEndsOn is required when PromoAmount is set.");
+
+        RuleFor(x => x.PromoAmount)
+            .NotNull()
+            .When(x => x.PromoEndsOn.HasValue)
+            .WithMessage("PromoAmount is required when PromoEndsOn is set.");
+
+        RuleFor(x => x.PromoEndsOn)
+            .Must(d => !d.HasValue || SubscriptionRequestValidator.IsAllowedDate(d.Value))
+            .WithMessage($"PromoEndsOn must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
+
         RuleFor(x => x.Currency)
             .NotEmpty()
             .Must(UserTimeHelper.IsValidCurrencyCode)
