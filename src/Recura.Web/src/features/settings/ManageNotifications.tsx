@@ -567,14 +567,18 @@ export function ManageNotifications() {
                         className={`inline-flex items-center gap-1.5 font-medium ${
                           log.status === 'Sent'
                             ? 'text-[var(--ui-accent)]'
-                            : 'text-[var(--ui-danger)]'
+                            : log.status === 'Pending'
+                              ? 'text-[var(--ui-text-muted)]'
+                              : 'text-[var(--ui-danger)]'
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
                             log.status === 'Sent'
                               ? 'bg-[var(--ui-accent)]'
-                              : 'bg-[var(--ui-danger)]'
+                              : log.status === 'Pending'
+                                ? 'bg-[var(--ui-text-muted)]'
+                                : 'bg-[var(--ui-danger)]'
                           }`}
                           aria-hidden="true"
                         />

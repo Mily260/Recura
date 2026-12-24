@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Lib.Net.Http.WebPush;
 using Lib.Net.Http.WebPush.Authentication;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
@@ -8,10 +9,14 @@ using Recura.Domain.Users;
 
 namespace Recura.Infrastructure.Notifications;
 
-public sealed class WebPushNotificationProvider(
+public sealed partial class WebPushNotificationProvider(
     HttpClient httpClient,
-    IOptions<WebPushOptions> optionsAccessor) : INotificationProvider
+    WebhookUrlValidator urlValidator,
+    IOptions<WebPushOptions> optionsAccessor,
+    ILogger<WebPushNotificationProvider> logger) : INotificationProvider
 {
+    private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(15);
+
     public NotificationChannelType ChannelType => NotificationChannelType.WebPush;
 
     public async Task<NotificationDeliveryResult> SendAsync(
@@ -39,6 +44,21 @@ public sealed class WebPushNotificationProvider(
             return NotificationDeliveryResult.Failed("Web Push subscription config is incomplete.");
         }
 
+        WebhookUrlValidationResult urlValidation = await urlValidator.ValidateAsync(
+            config.Endpoint,
+            allowLanHttp: false,
+            cancellationToken,
+            requireDnsResolution: true,
+            allowPrivateHttps: false);
+
+        if (!urlValidation.IsValid)
+        {
+            return NotificationDeliveryResult.Failed(urlValidation.ErrorMessage ?? "Web Push endpoint is not allowed.");
+        }
+
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(DeliveryTimeout);
+
         try
         {
             PushSubscription subscription = new()
@@ -58,6 +78,7 @@ public sealed class WebPushNotificationProvider(
 
             PushServiceClient pushClient = new(httpClient)
             {
+                AutoRetryAfter = false,
                 DefaultAuthentication = new VapidAuthentication(options.PublicKey.Trim(), options.PrivateKey.Trim())
                 {
                     Subject = options.Subject.Trim(),
@@ -67,15 +88,27 @@ public sealed class WebPushNotificationProvider(
             await pushClient.RequestPushMessageDeliveryAsync(
                 subscription,
                 new PushMessage(content),
-                cancellationToken);
+                timeoutCts.Token);
 
             return NotificationDeliveryResult.Succeeded;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogDeliveryTimeout(logger, channel.Id);
+            return NotificationDeliveryResult.Failed("Web Push delivery timed out.");
         }
 #pragma warning disable CA1031 // Provider captures delivery failures into notification_logs.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return NotificationDeliveryResult.Failed($"Web Push delivery failed: {ex.Message}");
+            LogDeliveryFailed(logger, channel.Id, ex);
+            return NotificationDeliveryResult.Failed("Web Push delivery failed.");
         }
 #pragma warning restore CA1031
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Web Push delivery timed out for channel {ChannelId}.")]
+    private static partial void LogDeliveryTimeout(ILogger logger, Guid channelId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Web Push delivery failed for channel {ChannelId}.")]
+    private static partial void LogDeliveryFailed(ILogger logger, Guid channelId, Exception exception);
 }

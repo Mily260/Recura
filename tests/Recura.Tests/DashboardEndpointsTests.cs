@@ -176,6 +176,64 @@ public sealed class DashboardEndpointsTests
         Assert.Equal(new DateOnly(2026, 12, 16), dashboard.AsOfDate);
     }
 
+    [Fact]
+    public async Task DashboardConvertsHistoricalPaymentWhenBaseCurrencyChangedMidMonth()
+    {
+        DateTimeOffset nowUtc = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create(new FixedTimeProvider(nowUtc));
+        using HttpClient anonClient = factory.CreateClient();
+
+        AuthResponse auth = await TestAppFactory.RegisterUserAsync(anonClient, "switch-fx@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+
+        await client.PutAsJsonAsync(
+            "/api/v1/auth/me",
+            new UpdateProfileRequest("PLN", "UTC", "en", new TimeOnly(9, 0)),
+            TestAppFactory.JsonOptions);
+
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            db.ExchangeRates.Add(new ExchangeRate
+            {
+                BaseCurrency = "EUR",
+                TargetCurrency = "PLN",
+                RateDate = new DateOnly(2026, 12, 15),
+                Rate = 4.00m,
+                FetchedAt = nowUtc,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        SubscriptionResponse sub = await CreateSubAsync(
+            client,
+            new SubscriptionRequest("Euro Cloud", null, null, null, null, null, SubscriptionStatus.Active, 10m, "EUR", BillingIntervalUnit.Month, 1, new DateOnly(2026, 11, 5), null, 3, null));
+
+        // Payment was originally recorded when user's base currency was EUR (amountBase = 10 EUR).
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            db.PaymentRecords.Add(new PaymentRecord
+            {
+                SubscriptionId = sub.Id,
+                UserId = auth.User.Id,
+                BillingDate = new DateOnly(2026, 12, 5),
+                AmountOriginal = 10.00m,
+                CurrencyOriginal = "EUR",
+                ExchangeRateUsed = 1.00m,
+                AmountBase = 10.00m,
+                CurrencyBase = "EUR",
+                CreatedAt = nowUtc,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        DashboardResponse? dashboard = await client.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard", TestAppFactory.JsonOptions);
+        Assert.NotNull(dashboard);
+        // Must convert 10 EUR -> 40 PLN instead of adding 10 EUR directly into PLN total.
+        Assert.Equal(40.00m, dashboard.CurrentMonthSpent);
+    }
+
     private static async Task<SubscriptionResponse> CreateSubAsync(HttpClient client, SubscriptionRequest request)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/subscriptions", request, TestAppFactory.JsonOptions);

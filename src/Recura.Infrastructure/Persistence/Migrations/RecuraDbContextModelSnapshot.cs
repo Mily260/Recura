@@ -148,12 +148,12 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.HasIndex("PaymentMethodId", "TargetDate", "NotificationKind", "ChannelType")
                         .IsUnique()
                         .HasDatabaseName("ix_notification_logs_card_idempotency")
-                        .HasFilter("status = 'Sent' AND payment_method_id IS NOT NULL");
+                        .HasFilter("status IN ('Pending', 'Sent') AND payment_method_id IS NOT NULL");
 
                     b.HasIndex("SubscriptionId", "TargetDate", "NotificationKind", "ChannelType")
                         .IsUnique()
                         .HasDatabaseName("ix_notification_logs_sub_idempotency")
-                        .HasFilter("status = 'Sent' AND subscription_id IS NOT NULL");
+                        .HasFilter("status IN ('Pending', 'Sent') AND subscription_id IS NOT NULL");
 
                     b.ToTable("notification_logs", (string)null);
                 });

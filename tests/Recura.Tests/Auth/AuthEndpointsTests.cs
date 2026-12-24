@@ -18,7 +18,9 @@ public sealed class AuthEndpointsTests
 {
     private const string TestJwtSecret = "recura-integration-test-signing-key-at-least-32-bytes!";
 
-    private static WebApplicationFactory<Program> CreateFactory(bool allowRegistration = true)
+    private static WebApplicationFactory<Program> CreateFactory(
+        bool allowRegistration = true,
+        Dictionary<string, string?>? extraConfig = null)
     {
         string databaseName = $"recura-auth-tests-{Guid.NewGuid():N}";
 
@@ -27,7 +29,7 @@ public sealed class AuthEndpointsTests
             builder.UseEnvironment("Development");
             builder.ConfigureAppConfiguration((_, configBuilder) =>
             {
-                configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
+                Dictionary<string, string?> config = new()
                 {
                     ["ALLOW_REGISTRATION"] = allowRegistration ? "true" : "false",
                     ["AUTO_MIGRATE"] = "false",
@@ -37,7 +39,17 @@ public sealed class AuthEndpointsTests
                     ["Jwt:Secret"] = TestJwtSecret,
                     ["Jwt:Issuer"] = "recura-test",
                     ["Jwt:Audience"] = "recura-test",
-                });
+                };
+
+                if (extraConfig is not null)
+                {
+                    foreach (KeyValuePair<string, string?> entry in extraConfig)
+                    {
+                        config[entry.Key] = entry.Value;
+                    }
+                }
+
+                configBuilder.AddInMemoryCollection(config);
             });
 
             builder.ConfigureServices(services =>
@@ -249,5 +261,46 @@ public sealed class AuthEndpointsTests
         Assert.True(paths.TryGetProperty("/api/v1/auth/refresh", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/logout", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/me", out _));
+    }
+
+    [Theory]
+    [InlineData("", false, false)]
+    [InlineData("too-short-secret", false, false)]
+    [InlineData(Recura.Api.Auth.JwtOptions.PlaceholderSecret, false, false)]
+    [InlineData(Recura.Api.Auth.JwtOptions.PlaceholderSecret, true, false)]
+    [InlineData(Recura.Api.Auth.JwtOptions.DevelopmentSecret, false, false)]
+    [InlineData(Recura.Api.Auth.JwtOptions.DevelopmentSecret, true, true)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef", false, true)]
+    public void JwtSecretValidationRejectsWeakAndPlaceholderValues(string secret, bool allowDev, bool expected)
+    {
+        Assert.Equal(expected, Recura.Api.Auth.JwtOptions.IsValidSecret(secret, allowDev));
+    }
+
+    [Fact]
+    public async Task AuthEndpointsEnforceRateLimitingAndFieldLengthLimits()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory(extraConfig: new()
+        {
+            ["RateLimiting:Enabled"] = "true",
+            ["RateLimiting:AuthPermitLimit"] = "2",
+            ["RateLimiting:WindowSeconds"] = "60",
+        });
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage oversizedLogin = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest("a@example.com", new string('x', 129)));
+        Assert.Equal(HttpStatusCode.BadRequest, oversizedLogin.StatusCode);
+
+        HttpResponseMessage oversizedRefresh = await client.PostAsJsonAsync(
+            "/api/v1/auth/refresh",
+            new RefreshRequest(new string('r', 257)));
+        Assert.Equal(HttpStatusCode.BadRequest, oversizedRefresh.StatusCode);
+
+        HttpResponseMessage thirdRequest = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest("a@example.com", "WrongPass123!"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, thirdRequest.StatusCode);
+        Assert.True(thirdRequest.Headers.Contains("Retry-After"));
     }
 }

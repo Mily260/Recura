@@ -3,7 +3,7 @@ import { apiRequest } from './client';
 
 export type NotificationChannelType = 'Email' | 'WebPush' | 'Webhook';
 export type NotificationKind = 'Renewal' | 'TrialEnding' | 'CardExpiring';
-export type NotificationDeliveryStatus = 'Sent' | 'Failed';
+export type NotificationDeliveryStatus = 'Pending' | 'Sent' | 'Failed';
 
 export interface NotificationConfigResponse {
   smtpConfigured: boolean;

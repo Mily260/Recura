@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using System.Text.Json;
 using FluentValidation;
 using Recura.Domain.Notifications;
@@ -88,10 +89,16 @@ public static class NotificationChannelConfigParser
                 return "Email channel config must be a valid JSON object.";
             }
 
-            if (!string.IsNullOrWhiteSpace(config.Email) &&
-                (!config.Email.Contains('@', StringComparison.Ordinal) || config.Email.Trim().Length > 255))
+            if (!string.IsNullOrWhiteSpace(config.Email))
             {
-                return "Email override must be a valid email address.";
+                string trimmedEmail = config.Email.Trim();
+                if (trimmedEmail.Length > 255 ||
+                    trimmedEmail.IndexOfAny(['\r', '\n']) >= 0 ||
+                    !MailAddress.TryCreate(trimmedEmail, out MailAddress? parsed) ||
+                    !string.Equals(parsed.Address, trimmedEmail, StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Email override must be a valid single email address.";
+                }
             }
 
             return null;

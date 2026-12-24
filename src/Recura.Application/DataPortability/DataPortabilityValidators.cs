@@ -1,5 +1,6 @@
 using FluentValidation;
 using Recura.Application.Common;
+using Recura.Application.Subscriptions;
 using Recura.Domain.Subscriptions;
 
 namespace Recura.Application.DataPortability;
@@ -188,12 +189,22 @@ public sealed class ExportSubscriptionValidator : AbstractValidator<ExportSubscr
             .IsInEnum();
 
         RuleFor(x => x.IntervalCount)
-            .GreaterThan(0);
+            .GreaterThan(0)
+            .Must((sub, count) => SubscriptionRequestValidator.IsAllowedIntervalCount(sub.IntervalUnit, count))
+            .WithMessage("IntervalCount exceeds the allowed maximum for the selected billing unit.");
+
+        RuleFor(x => x.BillingAnchorDate)
+            .Must(SubscriptionRequestValidator.IsAllowedDate)
+            .WithMessage($"BillingAnchorDate must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.TrialEndDate)
             .NotNull()
             .When(x => x.Status == SubscriptionStatus.Trial)
             .WithMessage("TrialEndDate is required when Status is Trial.");
+
+        RuleFor(x => x.TrialEndDate)
+            .Must(d => !d.HasValue || SubscriptionRequestValidator.IsAllowedDate(d.Value))
+            .WithMessage($"TrialEndDate must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.NotifyDaysBefore)
             .InclusiveBetween(0, 365);

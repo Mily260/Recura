@@ -9,7 +9,7 @@ public static class CsvExportFormatter
     private const string NewLine = "\r\n";
 
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
-    private static readonly char[] FormulaTriggerChars = ['=', '+', '-', '@', '\t', '\r'];
+    private static readonly char[] FormulaTriggerChars = ['=', '+', '-', '@', '\t', '\r', '\n'];
     private static readonly char[] QuotingChars = ['"', ',', '\r', '\n'];
 
     public static string FormatSubscriptions(IEnumerable<SubscriptionCsvRow> rows)

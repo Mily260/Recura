@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false,
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'theme-init.js'],
       workbox: {
         importScripts: ['/sw-push.js'],
         navigateFallbackDenylist: [/^\/api/, /^\/openapi/, /^\/catalog/],
@@ -23,7 +23,7 @@ export default defineConfig({
             options: {
               cacheName: 'recura-catalog-icons',
               expiration: {
-                maxEntries: 64,
+                maxEntries: 128,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
             },

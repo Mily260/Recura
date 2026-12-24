@@ -58,11 +58,13 @@ public static class NotificationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/channels/{id:guid}/test", TestChannelAsync)
+            .RequireRateLimiting("notification-test")
             .WithName("TestNotificationChannel")
             .WithSummary("Sends a test notification through the specified channel.")
             .Produces<NotificationTestResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapGet("/logs", ListLogsAsync)
             .WithName("GetNotificationLogs")
@@ -96,21 +98,14 @@ public static class NotificationEndpoints
             return Results.Unauthorized();
         }
 
-        List<NotificationChannelResponse> channels = await dbContext.NotificationChannels
+        List<NotificationChannel> channels = await dbContext.NotificationChannels
             .AsNoTracking()
             .Where(c => c.UserId == userId)
             .OrderBy(c => c.Type)
             .ThenBy(c => c.CreatedAt)
-            .Select(c => new NotificationChannelResponse(
-                c.Id,
-                c.Type,
-                c.IsEnabled,
-                c.ConfigJson,
-                c.CreatedAt,
-                c.UpdatedAt))
             .ToListAsync(cancellationToken);
 
-        return TypedResults.Ok(channels);
+        return TypedResults.Ok(channels.Select(ToResponse).ToList());
     }
 
     private static async Task<IResult> UpsertChannelAsync(
@@ -149,6 +144,23 @@ public static class NotificationEndpoints
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["configJson"] = [urlResult.ErrorMessage ?? "Invalid webhook URL."],
+                });
+            }
+        }
+        else if (request.Type == NotificationChannelType.WebPush)
+        {
+            WebPushChannelConfig? webPushConfig = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(normalizedJson);
+            WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
+                webPushConfig?.Endpoint,
+                allowLanHttp: false,
+                cancellationToken,
+                allowPrivateHttps: false);
+
+            if (!urlResult.IsValid)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["configJson"] = [urlResult.ErrorMessage ?? "Invalid Web Push endpoint URL."],
                 });
             }
         }
@@ -239,6 +251,23 @@ public static class NotificationEndpoints
                     return Results.ValidationProblem(new Dictionary<string, string[]>
                     {
                         ["configJson"] = [urlResult.ErrorMessage ?? "Invalid webhook URL."],
+                    });
+                }
+            }
+            else if (channel.Type == NotificationChannelType.WebPush)
+            {
+                WebPushChannelConfig? webPushConfig = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(normalizedJson);
+                WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
+                    webPushConfig?.Endpoint,
+                    allowLanHttp: false,
+                    cancellationToken,
+                    allowPrivateHttps: false);
+
+                if (!urlResult.IsValid)
+                {
+                    return Results.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["configJson"] = [urlResult.ErrorMessage ?? "Invalid Web Push endpoint URL."],
                     });
                 }
             }
@@ -387,5 +416,18 @@ public static class NotificationEndpoints
     }
 
     private static NotificationChannelResponse ToResponse(NotificationChannel c) =>
-        new(c.Id, c.Type, c.IsEnabled, c.ConfigJson, c.CreatedAt, c.UpdatedAt);
+        new(c.Id, c.Type, c.IsEnabled, RedactConfigJson(c.Type, c.ConfigJson), c.CreatedAt, c.UpdatedAt);
+
+    private static string RedactConfigJson(NotificationChannelType type, string configJson)
+    {
+        if (type != NotificationChannelType.WebPush)
+        {
+            return configJson;
+        }
+
+        WebPushChannelConfig? config = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(configJson);
+        return config is null
+            ? "{}"
+            : System.Text.Json.JsonSerializer.Serialize(new { endpoint = config.Endpoint });
+    }
 }

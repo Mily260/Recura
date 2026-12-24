@@ -51,6 +51,7 @@ export function useLoginMutation() {
         skipAuthRefresh: true,
       }),
     onSuccess: (data) => {
+      queryClient.clear();
       setTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, data.user);
     },
@@ -69,6 +70,7 @@ export function useRegisterMutation() {
         skipAuthRefresh: true,
       }),
     onSuccess: (data) => {
+      queryClient.clear();
       setTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, data.user);
     },
@@ -114,11 +116,7 @@ export function useLogoutMutation() {
     },
     onSettled: () => {
       clearTokens();
-      queryClient.removeQueries({ queryKey: AUTH_QUERY_KEYS.me });
-      queryClient.removeQueries({ queryKey: ['dashboard'] });
-      queryClient.removeQueries({ queryKey: ['subscriptions'] });
-      queryClient.removeQueries({ queryKey: ['categories'] });
-      queryClient.removeQueries({ queryKey: ['payment-methods'] });
+      queryClient.clear();
     },
   });
 }

@@ -432,6 +432,7 @@
       "WebPush": "Web Push"
     },
     "status": {
+      "Pending": "W trakcie",
       "Sent": "Wysłane",
       "Failed": "Błąd"
     },
@@ -478,6 +479,7 @@
     "fileReady": "Gotowy do importu: {{name}}",
     "fileSummary": "Znaleziono: kategorie ({{categories}}), metody płatności ({{methods}}), subskrypcje ({{subscriptions}}), płatności ({{payments}}).",
     "fileRequiredError": "Najpierw wybierz plik kopii zapasowej JSON.",
+    "fileTooLargeError": "Plik kopii zapasowej przekracza limit 5 MB.",
     "invalidJsonError": "Wybrany plik nie zawiera poprawnych danych JSON.",
     "invalidStructureError": "Ten plik nie wygląda jak kopia zapasowa Recura w wersji 1.",
     "modeLegend": "Tryb importu",

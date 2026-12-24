@@ -14,6 +14,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLogoutMutation, useMeQuery, useUpdateProfileMutation } from './api/auth';
@@ -629,8 +630,17 @@ function AuthenticatedShell({
 
 export function App() {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const tokens = useSyncExternalStore(subscribeTokens, getTokens);
   const meQuery = useMeQuery(tokens !== null);
+
+  useEffect(() => {
+    if (tokens === null) {
+      queryClient.removeQueries({
+        predicate: (query) => !(query.queryKey[0] === 'auth' && query.queryKey[1] === 'config'),
+      });
+    }
+  }, [tokens, queryClient]);
 
   const [activeView, setActiveView] = useState<AppView>(() =>
     typeof window !== 'undefined' ? parseViewFromPath(window.location.pathname) : 'overview',

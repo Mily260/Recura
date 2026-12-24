@@ -63,16 +63,20 @@ public static class DependencyInjection
             {
                 client.Timeout = TimeSpan.FromSeconds(10);
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-            });
+            .ConfigurePrimaryHttpMessageHandler(sp => OutboundHttpHandlerFactory.Create(
+                sp.GetRequiredService<WebhookUrlValidator>(),
+                () => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<NotificationOptions>>().Value.AllowLanHttpWebhooks,
+                allowPrivateHttps: true));
         services.AddScoped<INotificationProvider>(sp => sp.GetRequiredService<WebhookNotificationProvider>());
 
         services.AddHttpClient<WebPushNotificationProvider>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(15);
-        });
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+            })
+            .ConfigurePrimaryHttpMessageHandler(sp => OutboundHttpHandlerFactory.Create(
+                sp.GetRequiredService<WebhookUrlValidator>(),
+                () => false,
+                allowPrivateHttps: false));
         services.AddScoped<INotificationProvider>(sp => sp.GetRequiredService<WebPushNotificationProvider>());
 
         services.AddScoped<NotificationProcessor>();

@@ -1,6 +1,10 @@
+using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
@@ -47,8 +51,113 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+bool isDevelopment = builder.Environment.IsDevelopment();
+builder.Services.AddOptions<JwtOptions>()
+    .BindConfiguration(JwtOptions.SectionName)
+    .Validate(o => JwtOptions.IsValidSecret(o.Secret, isDevelopment), "Jwt:Secret must be at least 32 bytes and not a known placeholder.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Issuer) && !string.IsNullOrWhiteSpace(o.Audience), "Jwt:Issuer and Jwt:Audience are required.")
+    .Validate(o => o.AccessTokenLifetimeMinutes > 0 && o.RefreshTokenLifetimeDays > 0, "JWT token lifetimes must be positive.")
+    .ValidateOnStart();
 builder.Services.AddSingleton<JwtTokenService>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+
+    string[] configuredProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+    foreach (string proxy in configuredProxies)
+    {
+        if (IPAddress.TryParse(proxy.Trim(), out IPAddress? proxyIp))
+        {
+            options.KnownProxies.Add(proxyIp);
+        }
+    }
+});
+
+// shortcut: in-memory rate limiter is per-instance, switch to a distributed store if scaling horizontally.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter =
+                Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        }
+
+        await Results.Problem(
+            title: "Too many requests",
+            detail: "Rate limit exceeded. Please try again later.",
+            statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(context.HttpContext);
+    };
+
+    options.AddPolicy("auth", httpContext =>
+    {
+        IConfiguration cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+        if (!cfg.GetValue("RateLimiting:Enabled", true))
+        {
+            return RateLimitPartition.GetNoLimiter("disabled");
+        }
+
+        int permitLimit = Math.Max(1, cfg.GetValue("RateLimiting:AuthPermitLimit", 20));
+        TimeSpan window = TimeSpan.FromSeconds(Math.Max(1, cfg.GetValue("RateLimiting:WindowSeconds", 60)));
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+            });
+    });
+
+    options.AddPolicy("notification-test", httpContext =>
+    {
+        IConfiguration cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+        if (!cfg.GetValue("RateLimiting:Enabled", true))
+        {
+            return RateLimitPartition.GetNoLimiter("disabled");
+        }
+
+        int permitLimit = Math.Max(1, cfg.GetValue("RateLimiting:NotificationTestPermitLimit", 10));
+        TimeSpan window = TimeSpan.FromSeconds(Math.Max(1, cfg.GetValue("RateLimiting:WindowSeconds", 60)));
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.TryGetUserId(out Guid userId)
+                ? $"user:{userId:N}"
+                : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+            });
+    });
+
+    options.AddPolicy("data-import", httpContext =>
+    {
+        IConfiguration cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+        if (!cfg.GetValue("RateLimiting:Enabled", true))
+        {
+            return RateLimitPartition.GetNoLimiter("disabled");
+        }
+
+        int permitLimit = Math.Max(1, cfg.GetValue("RateLimiting:DataImportPermitLimit", 5));
+        TimeSpan window = TimeSpan.FromSeconds(Math.Max(1, cfg.GetValue("RateLimiting:WindowSeconds", 60)));
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.TryGetUserId(out Guid userId)
+                ? $"user:{userId:N}"
+                : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+            });
+    });
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
@@ -80,7 +189,35 @@ builder.Services.AddOpenApi("v1");
 
 WebApplication app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+const string ContentSecurityPolicy =
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+app.Use(async (context, next) =>
+{
+    IHeaderDictionary headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers.XFrameOptions = "DENY";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+    bool isDevDocs = app.Environment.IsDevelopment() &&
+                     (context.Request.Path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase) ||
+                      context.Request.Path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase));
+    if (!isDevDocs)
+    {
+        headers.ContentSecurityPolicy = ContentSecurityPolicy;
+    }
+
+    await next(context);
+});
 
 if (app.Configuration.GetValue<bool>("AUTO_MIGRATE"))
 {
@@ -100,6 +237,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 RouteGroupBuilder apiV1 = app.MapGroup("/api/v1");
 

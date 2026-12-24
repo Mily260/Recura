@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using Recura.Application.Auth;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
@@ -12,6 +15,10 @@ namespace Recura.Api.Auth;
 
 public static class AuthEndpoints
 {
+    private const long MaxAuthBodyBytes = 64 * 1024;
+    private const string DummyPasswordHash =
+        "$argon2id$v=19$m=19456,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
     public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder apiV1)
     {
         ArgumentNullException.ThrowIfNull(apiV1);
@@ -25,32 +32,44 @@ public static class AuthEndpoints
             .Produces<AuthConfigResponse>();
 
         group.MapPost("/register", RegisterAsync)
+            .RequireRateLimiting("auth")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxAuthBodyBytes))
             .WithName("Register")
             .WithSummary("Creates a new user account and issues JWT and refresh tokens.")
             .Produces<AuthResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/login", LoginAsync)
+            .RequireRateLimiting("auth")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxAuthBodyBytes))
             .WithName("Login")
             .WithSummary("Authenticates a user and issues JWT and refresh tokens.")
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/refresh", RefreshAsync)
+            .RequireRateLimiting("auth")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxAuthBodyBytes))
             .WithName("RefreshToken")
             .WithSummary("Rotates a refresh token and issues a new token pair.")
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/logout", LogoutAsync)
+            .RequireRateLimiting("auth")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxAuthBodyBytes))
             .WithName("Logout")
             .WithSummary("Revokes the supplied refresh token.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapGet("/me", GetMeAsync)
             .RequireAuthorization()
@@ -124,7 +143,17 @@ public static class AuthEndpoints
         AuthResponse response = IssueTokens(user, request.DeviceName, dbContext, tokenService, utcNow);
         dbContext.Users.Add(user);
         dbContext.Categories.AddRange(DefaultCategories.CreateForUser(user.Id, utcNow));
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Results.Problem(
+                title: "Email already registered",
+                detail: "An account with this email address already exists.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
 
         return TypedResults.Created("/api/v1/auth/me", response);
     }
@@ -148,7 +177,17 @@ public static class AuthEndpoints
         User? user = await dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (user is null || !passwordHasher.Verify(request.Password, user.PasswordHash))
+        if (user is null)
+        {
+            // Equalize Argon2id work to prevent account-existence timing side channel.
+            _ = passwordHasher.Verify(request.Password, DummyPasswordHash);
+            return Results.Problem(
+                title: "Invalid credentials",
+                detail: "Email or password is incorrect.",
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             return Results.Problem(
                 title: "Invalid credentials",
@@ -178,11 +217,56 @@ public static class AuthEndpoints
         }
 
         string tokenHash = JwtTokenService.HashRefreshToken(request.RefreshToken);
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+
+        if (dbContext.Database.IsRelational())
+        {
+            await using IDbContextTransaction transaction =
+                await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+            RefreshToken? existingRel = await dbContext.RefreshTokens
+                .Include(rt => rt.User)
+                .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, cancellationToken);
+
+            if (existingRel is null || existingRel.ExpiresAt <= utcNow)
+            {
+                return InvalidRefreshToken();
+            }
+
+            if (existingRel.RevokedAt is not null)
+            {
+                await RevokeAllActiveTokensAsync(dbContext, existingRel.UserId, utcNow, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InvalidRefreshToken();
+            }
+
+            int updated = await dbContext.RefreshTokens
+                .Where(rt => rt.Id == existingRel.Id && rt.RevokedAt == null && rt.ExpiresAt > utcNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, utcNow), cancellationToken);
+
+            if (updated != 1)
+            {
+                await RevokeAllActiveTokensAsync(dbContext, existingRel.UserId, utcNow, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InvalidRefreshToken();
+            }
+
+            AuthResponse relResponse = IssueTokens(
+                existingRel.User,
+                request.DeviceName ?? existingRel.DeviceName,
+                dbContext,
+                tokenService,
+                utcNow);
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return TypedResults.Ok(relResponse);
+        }
+
         RefreshToken? existing = await dbContext.RefreshTokens
             .Include(rt => rt.User)
             .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, cancellationToken);
 
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
         if (existing is null)
         {
             return InvalidRefreshToken();
@@ -342,6 +426,15 @@ public static class AuthEndpoints
             user.UpdatedAt);
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    private static Task<int> RevokeAllActiveTokensAsync(
+        RecuraDbContext dbContext,
+        Guid userId,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken) =>
+        dbContext.RefreshTokens
+            .Where(rt => rt.UserId == userId && rt.RevokedAt == null && rt.ExpiresAt > utcNow)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, utcNow), cancellationToken);
 
     private static IResult InvalidRefreshToken() =>
         Results.Problem(

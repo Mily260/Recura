@@ -254,4 +254,32 @@ public sealed class CoreCrudEndpointsTests
         Assert.True(paths.TryGetProperty("/api/v1/catalog", out _));
         Assert.True(paths.TryGetProperty("/api/v1/dashboard", out _));
     }
+
+    [Fact]
+    public async Task SubscriptionRejectsExtremeIntervalCountAndOutOfRangeDates()
+    {
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create();
+        using HttpClient anonClient = factory.CreateClient();
+
+        AuthResponse auth = await TestAppFactory.RegisterUserAsync(anonClient, "bounds@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+
+        HttpResponseMessage overflowInterval = await client.PostAsJsonAsync(
+            "/api/v1/subscriptions",
+            new SubscriptionRequest("Bad Interval", null, null, null, null, null, SubscriptionStatus.Trial, 10m, "PLN", BillingIntervalUnit.Week, int.MaxValue, new DateOnly(2026, 12, 20), new DateOnly(2026, 12, 19), 1, null),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, overflowInterval.StatusCode);
+
+        HttpResponseMessage tooOldAnchor = await client.PostAsJsonAsync(
+            "/api/v1/subscriptions",
+            new SubscriptionRequest("Too Old", null, null, null, null, null, SubscriptionStatus.Active, 10m, "PLN", BillingIntervalUnit.Month, 1, new DateOnly(1900, 1, 1), null, 1, null),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, tooOldAnchor.StatusCode);
+
+        HttpResponseMessage tooFarTrial = await client.PostAsJsonAsync(
+            "/api/v1/subscriptions",
+            new SubscriptionRequest("Too Far", null, null, null, null, null, SubscriptionStatus.Trial, 10m, "PLN", BillingIntervalUnit.Month, 1, new DateOnly(2026, 12, 1), new DateOnly(2200, 1, 1), 1, null),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, tooFarTrial.StatusCode);
+    }
 }
