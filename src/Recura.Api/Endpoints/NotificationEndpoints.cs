@@ -420,6 +420,20 @@ public static class NotificationEndpoints
 
     private static string RedactConfigJson(NotificationChannelType type, string configJson)
     {
+        if (type == NotificationChannelType.Webhook)
+        {
+            WebhookChannelConfig? webhook = NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(configJson);
+            return webhook is null
+                ? "{}"
+                : System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    url = webhook.Url,
+                    preset = webhook.Preset.ToString(),
+                    chatId = webhook.ChatId,
+                    hasToken = !string.IsNullOrWhiteSpace(webhook.Token),
+                });
+        }
+
         if (type != NotificationChannelType.WebPush)
         {
             return configJson;

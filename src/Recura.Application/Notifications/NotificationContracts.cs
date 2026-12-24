@@ -51,8 +51,22 @@ public sealed record NotificationPayload(
     string? PaymentMethodName = null,
     string? IdempotencyKey = null);
 
+public enum WebhookPreset
+{
+    Generic = 0,
+    Discord = 1,
+    Ntfy = 2,
+    Gotify = 3,
+    Telegram = 4,
+    HomeAssistant = 5,
+}
+
 public sealed record EmailChannelConfig(string? Email);
 
-public sealed record WebhookChannelConfig(string Url);
+public sealed record WebhookChannelConfig(
+    string Url,
+    WebhookPreset Preset = WebhookPreset.Generic,
+    string? ChatId = null,
+    string? Token = null);
 
 public sealed record WebPushChannelConfig(string Endpoint, string P256dh, string Auth);

@@ -18,8 +18,31 @@ interface ParsedEmailConfig {
   email?: string | null;
 }
 
+type WebhookPreset = 'Generic' | 'Discord' | 'Ntfy' | 'Gotify' | 'Telegram' | 'HomeAssistant';
+
+const WEBHOOK_PRESETS: readonly WebhookPreset[] = [
+  'Generic',
+  'Discord',
+  'Ntfy',
+  'Gotify',
+  'Telegram',
+  'HomeAssistant',
+];
+
+const WEBHOOK_PLACEHOLDERS: Record<WebhookPreset, string> = {
+  Generic: 'https://hooks.example.com/recura',
+  Discord: 'https://discord.com/api/webhooks/123456/token',
+  Ntfy: 'https://ntfy.sh/my-recura-topic',
+  Gotify: 'https://gotify.example.com/message',
+  Telegram: 'https://api.telegram.org/bot<TOKEN>/sendMessage',
+  HomeAssistant: 'https://homeassistant.local:8123/api/webhook/recura',
+};
+
 interface ParsedWebhookConfig {
   url?: string;
+  preset?: WebhookPreset;
+  chatId?: string | null;
+  hasToken?: boolean;
 }
 
 function parseJsonObject<T>(raw: string): T | null {
@@ -63,7 +86,10 @@ export function ManageNotifications() {
   const deleteMutation = useDeleteNotificationChannelMutation();
   const testMutation = useTestNotificationChannelMutation();
 
+  const [webhookPreset, setWebhookPreset] = useState<WebhookPreset>('Generic');
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [webhookChatId, setWebhookChatId] = useState('');
+  const [webhookToken, setWebhookToken] = useState('');
   // null = untouched (display saved override); '' = explicitly cleared by user.
   const [emailOverrideDraft, setEmailOverrideDraft] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
@@ -119,11 +145,23 @@ export function ManageNotifications() {
       {
         type: 'Webhook',
         isEnabled: true,
-        configJson: JSON.stringify({ url: webhookUrl.trim() }),
+        configJson: JSON.stringify({
+          url: webhookUrl.trim(),
+          preset: webhookPreset,
+          chatId: webhookPreset === 'Telegram' ? webhookChatId.trim() || null : null,
+          token:
+            webhookPreset === 'Ntfy' ||
+            webhookPreset === 'Gotify' ||
+            webhookPreset === 'HomeAssistant'
+              ? webhookToken.trim() || null
+              : null,
+        }),
       },
       {
         onSuccess: () => {
           setWebhookUrl('');
+          setWebhookChatId('');
+          setWebhookToken('');
           setFeedback({ kind: 'ok', message: t('notifications.saved') });
         },
         onError: (err) => showError(err, 'notifications.webhookError'),
@@ -372,23 +410,90 @@ export function ManageNotifications() {
             </p>
           </div>
 
-          <form onSubmit={handleAddWebhook} className="space-y-1.5">
-            <label
-              htmlFor="notification-webhook-url"
-              className="block text-sm font-medium text-[var(--ui-text-secondary)]"
-            >
-              {t('notifications.webhookUrlLabel')}
-            </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <input
-                id="notification-webhook-url"
-                type="url"
-                required
-                value={webhookUrl}
-                onChange={(event) => setWebhookUrl(event.target.value)}
-                placeholder={t('notifications.webhookUrlPlaceholder')}
-                className="ui-input mono-code min-w-0"
-              />
+          <form onSubmit={handleAddWebhook} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+              <div>
+                <label
+                  htmlFor="notification-webhook-preset"
+                  className="mb-1 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('notifications.webhookPresetLabel')}
+                </label>
+                <select
+                  id="notification-webhook-preset"
+                  value={webhookPreset}
+                  onChange={(event) => setWebhookPreset(event.target.value as WebhookPreset)}
+                  className="ui-input"
+                >
+                  {WEBHOOK_PRESETS.map((preset) => (
+                    <option key={preset} value={preset}>
+                      {t(`notifications.presets.${preset}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor="notification-webhook-url"
+                  className="mb-1 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('notifications.webhookUrlLabel')}
+                </label>
+                <input
+                  id="notification-webhook-url"
+                  type="url"
+                  required
+                  value={webhookUrl}
+                  onChange={(event) => setWebhookUrl(event.target.value)}
+                  placeholder={WEBHOOK_PLACEHOLDERS[webhookPreset]}
+                  className="ui-input mono-code min-w-0"
+                />
+              </div>
+            </div>
+
+            {webhookPreset === 'Telegram' ? (
+              <div>
+                <label
+                  htmlFor="notification-webhook-chat-id"
+                  className="mb-1 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('notifications.webhookChatIdLabel')}
+                </label>
+                <input
+                  id="notification-webhook-chat-id"
+                  type="text"
+                  required
+                  value={webhookChatId}
+                  onChange={(event) => setWebhookChatId(event.target.value)}
+                  placeholder="123456789"
+                  className="ui-input mono-code sm:max-w-xs"
+                />
+              </div>
+            ) : null}
+
+            {webhookPreset === 'Ntfy' ||
+            webhookPreset === 'Gotify' ||
+            webhookPreset === 'HomeAssistant' ? (
+              <div>
+                <label
+                  htmlFor="notification-webhook-token"
+                  className="mb-1 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                >
+                  {t('notifications.webhookTokenLabel')}
+                </label>
+                <input
+                  id="notification-webhook-token"
+                  type="password"
+                  autoComplete="off"
+                  value={webhookToken}
+                  onChange={(event) => setWebhookToken(event.target.value)}
+                  placeholder={t('notifications.webhookTokenPlaceholder')}
+                  className="ui-input mono-code sm:max-w-md"
+                />
+              </div>
+            ) : null}
+
+            <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={upsertMutation.isPending || channelsQuery.isError}
@@ -404,14 +509,20 @@ export function ManageNotifications() {
               {webhookChannels.map((channel) => {
                 const parsed = parseJsonObject<ParsedWebhookConfig>(channel.configJson);
                 const label = parsed?.url ?? channel.configJson;
+                const preset: WebhookPreset = parsed?.preset ?? 'Generic';
                 const isBusy = busyChannelId === channel.id;
                 return (
                   <li
                     key={channel.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                   >
-                    <span className="mono-code min-w-0 flex-1 truncate text-[var(--ui-text)]">
-                      {label}
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="shrink-0 rounded bg-[var(--ui-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ui-text-secondary)]">
+                        {t(`notifications.presets.${preset}`)}
+                      </span>
+                      <span className="mono-code min-w-0 truncate text-[var(--ui-text)]">
+                        {label}
+                      </span>
                     </span>
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <button

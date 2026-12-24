@@ -108,6 +108,9 @@ describe('ManageNotifications', () => {
       screen.getByText(/plain HTTP is allowed for private LAN addresses only/i),
     ).toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText('Preset'), {
+      target: { value: 'Ntfy' },
+    });
     fireEvent.change(screen.getByLabelText('Webhook URL'), {
       target: { value: 'https://ntfy.example.com/recura' },
     });

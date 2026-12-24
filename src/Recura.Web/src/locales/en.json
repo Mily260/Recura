@@ -437,6 +437,18 @@
       "Renewal": "Renewal",
       "TrialEnding": "Trial ending",
       "CardExpiring": "Card expiring"
+    },
+    "webhookPresetLabel": "Preset",
+    "webhookChatIdLabel": "Telegram chat ID",
+    "webhookTokenLabel": "Access token (optional)",
+    "webhookTokenPlaceholder": "Bearer / app token",
+    "presets": {
+      "Generic": "Generic JSON",
+      "Discord": "Discord",
+      "Ntfy": "ntfy",
+      "Gotify": "Gotify",
+      "Telegram": "Telegram",
+      "HomeAssistant": "Home Assistant"
     }
   },
   "pwa": {

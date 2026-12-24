@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Recura.Application.Notifications;
@@ -43,31 +42,9 @@ public sealed partial class WebhookNotificationProvider(
             return NotificationDeliveryResult.Failed(validation.ErrorMessage ?? "Webhook URL is not allowed.");
         }
 
-        var body = new
-        {
-            source = "recura",
-            kind = payload.Kind.ToString(),
-            title = payload.Title,
-            message = payload.Message,
-            targetDate = payload.TargetDate,
-            subscriptionName = payload.SubscriptionName,
-            amount = payload.Amount,
-            currency = payload.Currency,
-            paymentMethodName = payload.PaymentMethodName,
-        };
-
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Post, new Uri(config.Url.Trim()))
-            {
-                Content = JsonContent.Create(body),
-            };
-
-            if (!string.IsNullOrWhiteSpace(payload.IdempotencyKey))
-            {
-                request.Headers.TryAddWithoutValidation("Idempotency-Key", payload.IdempotencyKey);
-            }
-
+            using HttpRequestMessage request = WebhookPayloadFormatter.BuildRequest(config, payload);
             using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
 
             return response.IsSuccessStatusCode
