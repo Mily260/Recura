@@ -565,5 +565,37 @@
     "badgeUpHidden": "Price up",
     "badgeDownHidden": "Price down",
     "badgeTooltip": "{{from}} → {{to}} on {{date}}"
+  },
+  "apiTokens": {
+    "title": "API tokens (PAT)",
+    "subtitle": "Personal Access Tokens for scripts, Home Assistant, and dashboards. Send them as Authorization: Bearer rec_…",
+    "nameLabel": "Token name",
+    "namePlaceholder": "e.g. Home Assistant",
+    "scopeLabel": "Scope",
+    "expiryLabel": "Expiration",
+    "createButton": "Create token",
+    "createdLabel": "New API token",
+    "copy": "Copy",
+    "copied": "Copied",
+    "shownOnce": "Copy this token now — it will not be shown again.",
+    "empty": "No active API tokens yet.",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "expiresAt": "Expires {{date}}",
+    "revoke": "Revoke",
+    "revokeAria": "Revoke {{name}}",
+    "confirmRevoke": "Confirm revoke",
+    "confirmRevokeAria": "Confirm revoking {{name}}",
+    "error": "Could not update API tokens. Please try again.",
+    "scopes": {
+      "ReadOnly": "Read-only",
+      "ReadWrite": "Read & write"
+    },
+    "expiryOptions": {
+      "days30": "30 days",
+      "days90": "90 days",
+      "days365": "1 year",
+      "never": "Never expires"
+    }
   }
 }

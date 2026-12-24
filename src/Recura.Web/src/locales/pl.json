@@ -599,5 +599,37 @@
     "badgeUpHidden": "Podwyżka",
     "badgeDownHidden": "Obniżka",
     "badgeTooltip": "{{from}} → {{to}} dnia {{date}}"
+  },
+  "apiTokens": {
+    "title": "Tokeny API (PAT)",
+    "subtitle": "Personal Access Tokens dla skryptów, Home Assistanta i dashboardów. Przekazuj w nagłówku Authorization: Bearer rec_…",
+    "nameLabel": "Nazwa tokena",
+    "namePlaceholder": "np. Home Assistant",
+    "scopeLabel": "Uprawnienia",
+    "expiryLabel": "Ważność",
+    "createButton": "Utwórz token",
+    "createdLabel": "Nowy token API",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "shownOnce": "Skopiuj token teraz — nie zostanie pokazany ponownie.",
+    "empty": "Brak aktywnych tokenów API.",
+    "lastUsed": "Ostatnio użyty {{date}}",
+    "neverUsed": "Nigdy nieużyty",
+    "expiresAt": "Wygasa {{date}}",
+    "revoke": "Unieważnij",
+    "revokeAria": "Unieważnij {{name}}",
+    "confirmRevoke": "Potwierdź",
+    "confirmRevokeAria": "Potwierdź unieważnienie {{name}}",
+    "error": "Nie udało się zaktualizować tokenów API. Spróbuj ponownie.",
+    "scopes": {
+      "ReadOnly": "Tylko odczyt",
+      "ReadWrite": "Odczyt i zapis"
+    },
+    "expiryOptions": {
+      "days30": "30 dni",
+      "days90": "90 dni",
+      "days365": "1 rok",
+      "never": "Bezterminowy"
+    }
   }
 }

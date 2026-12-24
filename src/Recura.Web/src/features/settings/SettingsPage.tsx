@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import { ProfileSettings } from '../auth/ProfileSettings';
+import { ManageApiTokens } from './ManageApiTokens';
 import { ManageCalendarFeed } from './ManageCalendarFeed';
 import { ManageDataPortability } from './ManageDataPortability';
 import { ManageNotifications } from './ManageNotifications';
@@ -108,7 +109,10 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-labelledby="settings-tab-profile"
             hidden={activeTab !== 'profile'}
           >
-            <ProfileSettings key={user.id} user={user} />
+            <div className="space-y-12">
+              <ProfileSettings key={user.id} user={user} />
+              <ManageApiTokens />
+            </div>
           </div>
           <div
             id="settings-panel-notifications"

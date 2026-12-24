@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -160,8 +161,26 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
+builder.Services.AddAuthentication("BearerOrPat")
+    .AddPolicyScheme("BearerOrPat", "JWT Bearer or Personal Access Token", options =>
+    {
+        options.ForwardDefaultSelector = context =>
+        {
+            string? authHeader = context.Request.Headers.Authorization.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(authHeader) &&
+                authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+                authHeader["Bearer ".Length..].TrimStart().StartsWith(ApiTokenAuthenticationHandler.TokenPrefix, StringComparison.Ordinal))
+            {
+                return ApiTokenAuthenticationHandler.SchemeName;
+            }
+
+            return JwtBearerDefaults.AuthenticationScheme;
+        };
+    })
+    .AddJwtBearer()
+    .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(
+        ApiTokenAuthenticationHandler.SchemeName,
+        _ => { });
 
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
     .Configure<IOptions<JwtOptions>>((jwtBearerOptions, jwtOptionsAccessor) =>
@@ -183,7 +202,41 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context =>
+        {
+            if (!string.Equals(
+                    context.User.FindFirst(ApiTokenAuthenticationHandler.AuthMethodClaim)?.Value,
+                    ApiTokenAuthenticationHandler.PatAuthMethod,
+                    StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            string? scope = context.User.FindFirst(ApiTokenAuthenticationHandler.PatScopeClaim)?.Value;
+            if (!string.Equals(scope, nameof(Recura.Domain.Users.ApiTokenScope.ReadOnly), StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (context.Resource is HttpContext httpContext)
+            {
+                string method = httpContext.Request.Method;
+                return HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
+            }
+
+            return false;
+        })
+        .Build())
+    .AddPolicy("JwtOnly", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context =>
+            !string.Equals(
+                context.User.FindFirst(ApiTokenAuthenticationHandler.AuthMethodClaim)?.Value,
+                ApiTokenAuthenticationHandler.PatAuthMethod,
+                StringComparison.Ordinal)));
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi("v1");
@@ -250,6 +303,7 @@ apiV1.MapGet("/health", () =>
 
 apiV1.MapAuthEndpoints();
 apiV1.MapPasswordResetEndpoints();
+apiV1.MapApiTokenEndpoints();
 apiV1.MapCategoryEndpoints();
 apiV1.MapPaymentMethodEndpoints();
 apiV1.MapSubscriptionEndpoints();

@@ -12,6 +12,7 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -151,6 +152,28 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
             entity.HasIndex(t => t.TokenHash).IsUnique().HasDatabaseName("ix_password_reset_tokens_token_hash");
             entity.Property(t => t.ExpiresAt).HasColumnName("expires_at").HasColumnType("timestamp with time zone").IsRequired();
             entity.Property(t => t.UsedAt).HasColumnName("used_at").HasColumnType("timestamp with time zone");
+            entity.Property(t => t.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").IsRequired();
+            entity.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ApiToken>(entity =>
+        {
+            entity.ToTable("api_tokens");
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(t => t.UserId).HasColumnName("user_id").IsRequired();
+            entity.HasIndex(t => t.UserId).HasDatabaseName("ix_api_tokens_user_id");
+            entity.Property(t => t.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+            entity.Property(t => t.TokenPrefix).HasColumnName("token_prefix").HasMaxLength(20).IsRequired();
+            entity.Property(t => t.TokenHash).HasColumnName("token_hash").HasMaxLength(255).IsRequired();
+            entity.HasIndex(t => t.TokenHash).IsUnique().HasDatabaseName("ix_api_tokens_token_hash");
+            entity.Property(t => t.Scope).HasColumnName("scope").HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(t => t.ExpiresAt).HasColumnName("expires_at").HasColumnType("timestamp with time zone");
+            entity.Property(t => t.LastUsedAt).HasColumnName("last_used_at").HasColumnType("timestamp with time zone");
+            entity.Property(t => t.RevokedAt).HasColumnName("revoked_at").HasColumnType("timestamp with time zone");
             entity.Property(t => t.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").IsRequired();
             entity.HasOne(t => t.User)
                 .WithMany()
