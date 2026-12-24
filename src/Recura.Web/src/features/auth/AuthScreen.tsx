@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client';
 import { RecuraLogo } from '../../components/RecuraLogo';
 import { useTheme, type ThemePreference } from '../../hooks/useTheme';
 import { formatMoney } from '../../utils/formatMoney';
+import { PasswordResetPanel } from './PasswordResetPanel';
 
 type AuthMode = 'login' | 'register';
 
@@ -34,11 +35,27 @@ export function AuthScreen() {
   const isConfigLoading = configQuery.isLoading;
   const isConfigError = configQuery.isError;
   const allowRegistration = configQuery.data?.allowRegistration ?? false;
+  const passwordResetEnabled = configQuery.data?.passwordResetEnabled ?? false;
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [resetToken] = useState(() =>
+    typeof window === 'undefined'
+      ? null
+      : new URLSearchParams(window.location.search).get('reset_token'),
+  );
+  const [resetView, setResetView] = useState<'none' | 'forgot' | 'reset'>(
+    resetToken ? 'reset' : 'none',
+  );
+
+  const leaveResetView = () => {
+    if (resetToken) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    setResetView('none');
+  };
 
   const loginTabRef = useRef<HTMLButtonElement>(null);
   const registerTabRef = useRef<HTMLButtonElement>(null);
@@ -218,178 +235,208 @@ export function AuthScreen() {
         <section className="mx-auto mt-10 flex w-full max-w-sm flex-col justify-center lg:my-auto lg:mt-auto">
           <div className="mb-7 space-y-2">
             <h2 className="font-display text-[1.75rem] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--ui-text)] sm:text-[2rem]">
-              {effectiveMode === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')}
+              {resetView === 'forgot'
+                ? t('auth.forgot.title')
+                : resetView === 'reset'
+                  ? t('auth.reset.title')
+                  : effectiveMode === 'login'
+                    ? t('auth.loginTitle')
+                    : t('auth.registerTitle')}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--ui-text-secondary)] lg:hidden">
               {t('app.tagline')}
             </p>
           </div>
 
-          {isConfigLoading ? (
-            <p role="status" className="mb-5 text-xs text-[var(--ui-text-muted)]">
-              {t('auth.loadingConfig')}
-            </p>
-          ) : isConfigError ? (
-            <div
-              role="alert"
-              className="ui-alert-error mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
-            >
-              <span>{t('auth.configError')}</span>
-              <button
-                type="button"
-                onClick={() => void configQuery.refetch()}
-                className="ui-btn-secondary shrink-0 px-2.5 py-1 text-xs"
-              >
-                {t('errors.retry')}
-              </button>
-            </div>
-          ) : allowRegistration ? (
-            <div
-              className="ui-segmented mb-6 grid w-full grid-cols-2"
-              role="tablist"
-              aria-label={t('auth.modeLabel')}
-            >
-              <button
-                ref={loginTabRef}
-                id="auth-tab-login"
-                type="button"
-                role="tab"
-                aria-selected={effectiveMode === 'login'}
-                aria-controls="auth-panel"
-                tabIndex={effectiveMode === 'login' ? 0 : -1}
-                onClick={() => switchMode('login')}
-                onKeyDown={(event) => handleTabKeyDown(event, 'login')}
-                className="ui-segmented-btn py-2 text-sm"
-              >
-                {t('auth.loginTab')}
-              </button>
-              <button
-                ref={registerTabRef}
-                id="auth-tab-register"
-                type="button"
-                role="tab"
-                aria-selected={effectiveMode === 'register'}
-                aria-controls="auth-panel"
-                tabIndex={effectiveMode === 'register' ? 0 : -1}
-                onClick={() => switchMode('register')}
-                onKeyDown={(event) => handleTabKeyDown(event, 'register')}
-                className="ui-segmented-btn py-2 text-sm"
-              >
-                {t('auth.registerTab')}
-              </button>
-            </div>
+          {resetView !== 'none' ? (
+            <PasswordResetPanel
+              token={resetView === 'reset' ? resetToken : null}
+              onBack={leaveResetView}
+            />
           ) : (
-            <p className="ui-inset mb-6 px-3 py-2 text-xs text-[var(--ui-text-secondary)]">
-              {t('auth.registrationDisabled')}
-            </p>
-          )}
-
-          <div
-            id="auth-panel"
-            role={allowRegistration ? 'tabpanel' : undefined}
-            aria-labelledby={
-              allowRegistration
-                ? effectiveMode === 'login'
-                  ? 'auth-tab-login'
-                  : 'auth-tab-register'
-                : undefined
-            }
-          >
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+            <>
+              {isConfigLoading ? (
+                <p role="status" className="mb-5 text-xs text-[var(--ui-text-muted)]">
+                  {t('auth.loadingConfig')}
+                </p>
+              ) : isConfigError ? (
+                <div
+                  role="alert"
+                  className="ui-alert-error mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                 >
-                  {t('auth.emailLabel')}
-                </label>
-                <input
-                  id="auth-email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  spellCheck={false}
-                  enterKeyHint="next"
-                  required
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    resetMutationErrors();
-                  }}
-                  placeholder={t('auth.emailPlaceholder')}
-                  className="ui-input py-2.5"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
-                >
-                  {t('auth.passwordLabel')}
-                </label>
-                {effectiveMode === 'register' ? (
-                  <p id="auth-password-hint" className="mb-1.5 text-xs text-[var(--ui-text-muted)]">
-                    {t('auth.passwordHint')}
-                  </p>
-                ) : null}
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={effectiveMode === 'login' ? 'current-password' : 'new-password'}
-                    minLength={effectiveMode === 'register' ? 8 : undefined}
-                    maxLength={128}
-                    enterKeyHint="done"
-                    required
-                    aria-describedby={
-                      effectiveMode === 'register' ? 'auth-password-hint' : undefined
-                    }
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value);
-                      resetMutationErrors();
-                    }}
-                    className="ui-input py-2.5 pr-12"
-                  />
+                  <span>{t('auth.configError')}</span>
                   <button
                     type="button"
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-1 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+                    onClick={() => void configQuery.refetch()}
+                    className="ui-btn-secondary shrink-0 px-2.5 py-1 text-xs"
                   >
-                    {showPassword ? (
-                      <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
-                    ) : (
-                      <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
-                    )}
+                    {t('errors.retry')}
                   </button>
                 </div>
-              </div>
-
-              {activeMutation.isError ? (
-                <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
-                  {resolveErrorMessage(activeMutation.error)}
+              ) : allowRegistration ? (
+                <div
+                  className="ui-segmented mb-6 grid w-full grid-cols-2"
+                  role="tablist"
+                  aria-label={t('auth.modeLabel')}
+                >
+                  <button
+                    ref={loginTabRef}
+                    id="auth-tab-login"
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMode === 'login'}
+                    aria-controls="auth-panel"
+                    tabIndex={effectiveMode === 'login' ? 0 : -1}
+                    onClick={() => switchMode('login')}
+                    onKeyDown={(event) => handleTabKeyDown(event, 'login')}
+                    className="ui-segmented-btn py-2 text-sm"
+                  >
+                    {t('auth.loginTab')}
+                  </button>
+                  <button
+                    ref={registerTabRef}
+                    id="auth-tab-register"
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMode === 'register'}
+                    aria-controls="auth-panel"
+                    tabIndex={effectiveMode === 'register' ? 0 : -1}
+                    onClick={() => switchMode('register')}
+                    onKeyDown={(event) => handleTabKeyDown(event, 'register')}
+                    className="ui-segmented-btn py-2 text-sm"
+                  >
+                    {t('auth.registerTab')}
+                  </button>
+                </div>
+              ) : (
+                <p className="ui-inset mb-6 px-3 py-2 text-xs text-[var(--ui-text-secondary)]">
+                  {t('auth.registrationDisabled')}
                 </p>
-              ) : null}
+              )}
 
-              <button
-                type="submit"
-                disabled={activeMutation.isPending}
-                className="ui-btn-primary mt-2 w-full py-2.5"
+              <div
+                id="auth-panel"
+                role={allowRegistration ? 'tabpanel' : undefined}
+                aria-labelledby={
+                  allowRegistration
+                    ? effectiveMode === 'login'
+                      ? 'auth-tab-login'
+                      : 'auth-tab-register'
+                    : undefined
+                }
               >
-                {effectiveMode === 'login'
-                  ? activeMutation.isPending
-                    ? t('auth.loginSubmitting')
-                    : t('auth.loginSubmit')
-                  : activeMutation.isPending
-                    ? t('auth.registerSubmitting')
-                    : t('auth.registerSubmit')}
-              </button>
-            </form>
-          </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="auth-email"
+                      className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                    >
+                      {t('auth.emailLabel')}
+                    </label>
+                    <input
+                      id="auth-email"
+                      name="email"
+                      type="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      required
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        resetMutationErrors();
+                      }}
+                      placeholder={t('auth.emailPlaceholder')}
+                      className="ui-input py-2.5"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-password"
+                      className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                    >
+                      {t('auth.passwordLabel')}
+                    </label>
+                    {effectiveMode === 'register' ? (
+                      <p
+                        id="auth-password-hint"
+                        className="mb-1.5 text-xs text-[var(--ui-text-muted)]"
+                      >
+                        {t('auth.passwordHint')}
+                      </p>
+                    ) : null}
+                    <div className="relative">
+                      <input
+                        id="auth-password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={
+                          effectiveMode === 'login' ? 'current-password' : 'new-password'
+                        }
+                        minLength={effectiveMode === 'register' ? 8 : undefined}
+                        maxLength={128}
+                        enterKeyHint="done"
+                        required
+                        aria-describedby={
+                          effectiveMode === 'register' ? 'auth-password-hint' : undefined
+                        }
+                        value={password}
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          resetMutationErrors();
+                        }}
+                        className="ui-input py-2.5 pr-12"
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                        aria-pressed={showPassword}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute top-1/2 right-1 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                        ) : (
+                          <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {effectiveMode === 'login' && passwordResetEnabled ? (
+                    <button
+                      type="button"
+                      onClick={() => setResetView('forgot')}
+                      className="text-xs text-[var(--ui-text-muted)] underline underline-offset-2 hover:text-[var(--ui-text)]"
+                    >
+                      {t('auth.forgotLink')}
+                    </button>
+                  ) : null}
+
+                  {activeMutation.isError ? (
+                    <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
+                      {resolveErrorMessage(activeMutation.error)}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={activeMutation.isPending}
+                    className="ui-btn-primary mt-2 w-full py-2.5"
+                  >
+                    {effectiveMode === 'login'
+                      ? activeMutation.isPending
+                        ? t('auth.loginSubmitting')
+                        : t('auth.loginSubmit')
+                      : activeMutation.isPending
+                        ? t('auth.registerSubmitting')
+                        : t('auth.registerSubmit')}
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
 
           <p className="mt-8 text-xs text-[var(--ui-text-muted)] lg:hidden">
             {t('auth.privacyFootnote')}

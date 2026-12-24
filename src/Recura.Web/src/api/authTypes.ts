@@ -1,5 +1,6 @@
 export interface AuthConfigResponse {
   allowRegistration: boolean;
+  passwordResetEnabled: boolean;
 }
 
 export interface UserProfile {
@@ -45,4 +46,13 @@ export interface ProblemDetailsResponse {
   detail?: string;
   status?: number;
   errors?: Record<string, string[]>;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
 }

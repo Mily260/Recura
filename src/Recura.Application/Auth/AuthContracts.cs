@@ -1,6 +1,10 @@
 namespace Recura.Application.Auth;
 
-public sealed record AuthConfigResponse(bool AllowRegistration);
+public sealed record AuthConfigResponse(bool AllowRegistration, bool PasswordResetEnabled = false);
+
+public sealed record ForgotPasswordRequest(string Email);
+
+public sealed record ResetPasswordRequest(string Token, string NewPassword);
 
 public sealed record RegisterRequest(string Email, string Password, string? DeviceName = null);
 

@@ -9,6 +9,7 @@ using Recura.Application.Auth;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
 using Recura.Infrastructure.Auth;
+using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Api.Auth;
@@ -89,10 +90,14 @@ public static class AuthEndpoints
         return apiV1;
     }
 
-    private static Microsoft.AspNetCore.Http.HttpResults.Ok<AuthConfigResponse> GetConfig(IConfiguration configuration)
+    private static Microsoft.AspNetCore.Http.HttpResults.Ok<AuthConfigResponse> GetConfig(
+        IConfiguration configuration,
+        IEmailSender emailSender)
     {
         bool allowRegistration = configuration.GetValue("ALLOW_REGISTRATION", true);
-        return TypedResults.Ok(new AuthConfigResponse(allowRegistration));
+        return TypedResults.Ok(new AuthConfigResponse(
+            allowRegistration,
+            PasswordResetEndpoints.IsEnabled(configuration, emailSender)));
     }
 
     private static async Task<IResult> RegisterAsync(

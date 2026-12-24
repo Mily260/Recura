@@ -126,6 +126,77 @@ describe('Auth flow', () => {
     expect(passwordInput).toHaveAttribute('autocomplete', 'new-password');
   });
 
+  it('offers password reset only when enabled and submits the forgot form', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/auth/config') {
+        return mockJsonResponse({ allowRegistration: false, passwordResetEnabled: true });
+      }
+      if (url === '/api/v1/auth/forgot-password') {
+        return mockJsonResponse(null, 202);
+      }
+      return mockJsonResponse({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Forgot your password?' }));
+    fireEvent.change(await screen.findByLabelText('Email address'), {
+      target: { value: 'alice@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    expect(await screen.findByText(/reset link is on its way/)).toBeInTheDocument();
+  });
+
+  it('hides the forgot-password link when reset is not configured', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          mockJsonResponse({ allowRegistration: false, passwordResetEnabled: false }),
+        ),
+    );
+
+    renderApp();
+
+    await screen.findByLabelText('Email address');
+    expect(screen.queryByRole('button', { name: 'Forgot your password?' })).not.toBeInTheDocument();
+  });
+
+  it('resets the password from the e-mail link token', async () => {
+    window.history.replaceState(null, '', '/?reset_token=abc123');
+    const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/auth/config') {
+        return mockJsonResponse({ allowRegistration: false, passwordResetEnabled: true });
+      }
+      if (url === '/api/v1/auth/reset-password') {
+        return mockJsonResponse(null, 204);
+      }
+      return mockJsonResponse({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    fireEvent.change(await screen.findByLabelText('New password'), {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+
+    expect(await screen.findByText('Password changed. You can now sign in.')).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(
+      ([url]) => String(url) === '/api/v1/auth/reset-password',
+    );
+    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toEqual({
+      token: 'abc123',
+      newPassword: 'NewPassword123!',
+    });
+  });
+
   it('hides registration tab when registration is disabled', async () => {
     vi.stubGlobal(
       'fetch',

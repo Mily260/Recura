@@ -91,6 +91,7 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 | `SMTP_USERNAME` | *(empty)* | SMTP authentication username. |
 | `SMTP_PASSWORD` | *(empty)* | SMTP authentication password. |
 | `SMTP_FROM` | *(empty)* | Sender e-mail address used for outgoing notifications. |
+| `PUBLIC_BASE_URL` | *(empty)* | Public URL of the instance (e.g. `https://recura.example.com`). Together with SMTP it enables "Forgot password" e-mails and the absolute iCal feed URL. |
 | `SMTP_USE_SSL` | `false` | `true` for implicit TLS (port 465); `false` requires STARTTLS (port 587) with no plaintext fallback. |
 | `WEBPUSH_SUBJECT` | *(empty)* | VAPID subject URI (e.g., `mailto:admin@example.com` in `.env.example`). |
 | `WEBPUSH_PUBLIC_KEY` | *(empty)* | VAPID public key for browser/PWA Web Push notifications. |

@@ -1,10 +1,12 @@
 import { AlertTriangle, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import type { UpcomingPaymentItem } from '../../api/coreTypes';
+import { usePriceChangesQuery } from '../../api/priceHistory';
 import { useDashboardQuery } from '../../api/subscriptions';
 import { MaskedMoney } from '../../components/MaskedMoney';
+import { PriceChangeBadge } from '../../components/PriceChangeBadge';
 import { ServiceIcon } from '../../components/ServiceIcon';
 import { formatDateOnly, formatPercent, formatShortDate } from '../../utils/formatMoney';
 
@@ -56,6 +58,12 @@ export function DashboardPage({
   const { t, i18n } = useTranslation();
   const [upcomingRange, setUpcomingRange] = useState<7 | 30>(7);
   const dashboardQuery = useDashboardQuery();
+  const priceChangesQuery = usePriceChangesQuery();
+
+  const priceChangesBySub = useMemo(
+    () => new Map((priceChangesQuery.data ?? []).map((change) => [change.subscriptionId, change])),
+    [priceChangesQuery.data],
+  );
 
   const dashboard = dashboardQuery.data;
   const baseCurrency = dashboard?.baseCurrency ?? user.baseCurrency;
@@ -375,6 +383,12 @@ export function DashboardPage({
                                         />
                                         {t('dashboard.upcoming.trialEnding')}
                                       </span>
+                                    ) : null}
+                                    {priceChangesBySub.has(item.subscriptionId) ? (
+                                      <PriceChangeBadge
+                                        change={priceChangesBySub.get(item.subscriptionId)!}
+                                        privacyMode={privacyMode}
+                                      />
                                     ) : null}
                                   </div>
                                   <p className="text-xs text-[var(--ui-text-muted)] tabular-nums">

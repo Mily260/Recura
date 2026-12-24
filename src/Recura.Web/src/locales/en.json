@@ -37,13 +37,15 @@
     "addQuickAria": "Add subscription",
     "privacyHide": "Hide amounts",
     "privacyShow": "Show amounts",
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewTab": "(opens in a new tab)",
+    "calendar": "Calendar"
   },
   "titles": {
     "overview": "Overview · Recura",
     "subscriptions": "Subscriptions · Recura",
     "settings": "Settings · Recura",
-    "auth": "Sign in · Recura"
+    "auth": "Sign in · Recura",
+    "calendar": "Calendar · Recura"
   },
   "privacy": {
     "hiddenValue": "Amount hidden",
@@ -88,6 +90,23 @@
       "registrationDisabled": "Registration is disabled on this instance.",
       "validationFailed": "Please check the entered details and try again.",
       "generic": "Could not complete sign-in. Check your connection and try again."
+    },
+    "forgotLink": "Forgot your password?",
+    "backToLogin": "Back to sign in",
+    "forgot": {
+      "title": "Reset your password",
+      "hint": "Enter your account email. If it exists, we will send a one-time link valid for 1 hour.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "sent": "If an account with this address exists, a reset link is on its way."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "passwordLabel": "New password",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "done": "Password changed. You can now sign in.",
+      "invalid": "This reset link is invalid, expired or already used. Request a new one."
     }
   },
   "profile": {
@@ -477,5 +496,56 @@
       "paymentRecords": "Payment records",
       "skippedCount": "{{count}} skipped"
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Charges by day and a 12-month spending forecast.",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "loadError": "Could not load calendar data.",
+    "emptyDay": "No charges on this day.",
+    "chargesCount_one": "{{count}} charge",
+    "chargesCount_other": "{{count}} charges",
+    "kind": {
+      "Paid": "Paid",
+      "Upcoming": "Upcoming",
+      "TrialEnd": "Trial ends, first charge"
+    },
+    "forecast": {
+      "title": "Spending forecast",
+      "subtitle": "Projected charges per month in {{currency}}, based on active subscriptions and trials.",
+      "missingRates": "No exchange rate for {{currencies}}; those charges are not included."
+    },
+    "feed": {
+      "title": "Calendar feed (iCal)",
+      "subtitle": "Subscribe to upcoming charges in Google Calendar, Apple Calendar or any iCal app. Anyone with the link can see your charges.",
+      "enable": "Create feed link",
+      "rotate": "Create new link",
+      "disable": "Disable feed",
+      "urlLabel": "Feed URL",
+      "copy": "Copy",
+      "copied": "Copied",
+      "shownOnce": "This link is shown only once. Creating a new link invalidates the old one.",
+      "error": "Could not update the calendar feed."
+    }
+  },
+  "priceHistory": {
+    "title": "Price history",
+    "lifetimeSpend": "Lifetime spend",
+    "paymentsCount_one": "{{count}} payment",
+    "paymentsCount_other": "{{count}} payments",
+    "skippedOtherBase_one": "{{count}} older payment in another base currency is excluded from lifetime spend.",
+    "skippedOtherBase_other": "{{count}} older payments in another base currency are excluded from lifetime spend.",
+    "empty": "No recorded payments yet. Price history builds automatically after each billing cycle.",
+    "chartHidden": "Price chart hidden while privacy mode is enabled.",
+    "chartAria": "Price history chart across {{count}} payments",
+    "rangeMin": "Low: {{value}}",
+    "rangeMax": "High: {{value}}",
+    "badgeUp": "Up {{percent}}",
+    "badgeDown": "Down {{percent}}",
+    "badgeUpHidden": "Price up",
+    "badgeDownHidden": "Price down",
+    "badgeTooltip": "{{from}} → {{to}} on {{date}}"
   }
 }

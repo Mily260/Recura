@@ -1,8 +1,9 @@
 import { ExternalLink, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import type { Subscription, SubscriptionStatus } from '../../api/coreTypes';
+import { usePriceChangesQuery } from '../../api/priceHistory';
 import {
   useCategoriesQuery,
   useDeleteSubscriptionMutation,
@@ -10,6 +11,7 @@ import {
 } from '../../api/subscriptions';
 import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 import { MaskedMoney } from '../../components/MaskedMoney';
+import { PriceChangeBadge } from '../../components/PriceChangeBadge';
 import { ServiceIcon } from '../../components/ServiceIcon';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatDateOnly, formatShortDate, getSafeHttpUrl } from '../../utils/formatMoney';
@@ -58,7 +60,13 @@ export function SubscriptionsPage({
     q: debouncedSearch,
   });
   const allSubscriptionsQuery = useSubscriptionsQuery({});
+  const priceChangesQuery = usePriceChangesQuery();
   const deleteMutation = useDeleteSubscriptionMutation();
+
+  const priceChangesBySub = useMemo(
+    () => new Map((priceChangesQuery.data ?? []).map((change) => [change.subscriptionId, change])),
+    [priceChangesQuery.data],
+  );
 
   const categories = categoriesQuery.data ?? [];
   const subscriptions = subscriptionsQuery.data ?? [];
@@ -257,6 +265,7 @@ export function SubscriptionsPage({
                 const safeCancelUrl = getSafeHttpUrl(sub.cancelUrl);
                 const showNextDate = sub.status === 'Active' || sub.status === 'Trial';
                 const rowHasDeleteError = deleteErrorId === sub.id;
+                const priceChange = priceChangesBySub.get(sub.id);
                 const isForeignCurrency =
                   sub.currency.toUpperCase() !== user.baseCurrency.toUpperCase();
 
@@ -293,6 +302,9 @@ export function SubscriptionsPage({
                                 />
                                 {sub.categoryName}
                               </span>
+                            ) : null}
+                            {priceChange ? (
+                              <PriceChangeBadge change={priceChange} privacyMode={privacyMode} />
                             ) : null}
                           </div>
 

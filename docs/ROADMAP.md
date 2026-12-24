@@ -33,3 +33,9 @@ Plan jest podzielony na małe, niezależne etapy przystosowane do zlecania agent
 * **Krok 5.1:** Eksport/Import JSON oraz eksport CSV (Backend + Frontend).
 * **Krok 5.2:** Dopracowanie manifestu PWA, ikon, Service Workera i responsywności mobilnej.
 * **Krok 5.3:** Multi-stage `Dockerfile` (jeden obraz łączący API i SPA), dokumentacja `README.md` z instrukcją `docker compose up -d` i publikacja v1.0 na GitHubie.
+
+## Faza 6: Reset hasła, Kalendarz/Prognoza/iCal i Historia cen
+Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE6.md`](./PLAN_PHASE6.md).
+* **Krok 6.1:** Reset hasła przez jednorazowy link e-mail (`POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, token SHA-256 w DB, `PUBLIC_BASE_URL` + SMTP, unieważnienie refresh tokenów, ekrany forgot/reset w UI).
+* **Krok 6.2:** Widok kalendarza (`/calendar`), 12-miesięczna prognoza wydatków (`GET /api/v1/calendar`, `GET /api/v1/forecast`) oraz prywatny subskrybowalny kanał iCal z rotowanym tokenem (`GET/POST/DELETE /api/v1/calendar/feed`, `GET /api/v1/calendar/feed/{token}.ics`).
+* **Krok 6.3:** Historia cen i wykrywanie podwyżek na bazie `payment_records` (`GET /api/v1/subscriptions/{id}/price-history`, `GET /api/v1/price-changes`), wykres cen + *Lifetime Spend* w modalu subskrypcji oraz plakietki zmian cen na liście i Dashboardzie.

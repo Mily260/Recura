@@ -205,7 +205,7 @@ public static class DashboardCalculator
             upcoming30Days);
     }
 
-    private static decimal? TryConvertToBase(
+    internal static decimal? TryConvertToBase(
         decimal amount,
         string fromCurrency,
         string toCurrency,

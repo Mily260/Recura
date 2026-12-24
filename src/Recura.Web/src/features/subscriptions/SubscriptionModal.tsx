@@ -18,6 +18,7 @@ import {
   useUpdateSubscriptionMutation,
 } from '../../api/subscriptions';
 import { ServiceIcon } from '../../components/ServiceIcon';
+import { SubscriptionPriceHistorySection } from './SubscriptionPriceHistorySection';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   formatDateOnly,
@@ -41,6 +42,7 @@ export interface SubscriptionModalProps {
   open: boolean;
   initialTab?: 'catalog' | 'form';
   userTimezone?: string;
+  privacyMode?: boolean;
   onClose: () => void;
   subscription: Subscription | null;
   defaultCurrency: string;
@@ -54,6 +56,7 @@ export function SubscriptionModal({
   open,
   initialTab = 'catalog',
   userTimezone,
+  privacyMode = false,
   onClose,
   subscription,
   defaultCurrency,
@@ -164,6 +167,7 @@ export function SubscriptionModal({
           key={`${subscription?.id ?? 'new'}-${initialTab}`}
           initialTab={subscription ? 'form' : initialTab}
           userTimezone={userTimezone}
+          privacyMode={privacyMode}
           subscription={subscription}
           defaultCurrency={defaultCurrency}
           categories={categories}
@@ -182,6 +186,7 @@ export function SubscriptionModal({
 interface SubscriptionModalBodyProps {
   initialTab: 'catalog' | 'form';
   userTimezone?: string;
+  privacyMode: boolean;
   subscription: Subscription | null;
   defaultCurrency: string;
   categories: Category[];
@@ -201,6 +206,7 @@ function parseAnchorDay(dateIso: string): number | null {
 function SubscriptionModalBody({
   initialTab,
   userTimezone,
+  privacyMode,
   subscription,
   defaultCurrency,
   categories,
@@ -1173,6 +1179,13 @@ function SubscriptionModalBody({
               <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
                 {resolveApiError(activeMutation.error)}
               </p>
+            ) : null}
+
+            {isEditing && subscription ? (
+              <SubscriptionPriceHistorySection
+                subscriptionId={subscription.id}
+                privacyMode={privacyMode}
+              />
             ) : null}
           </form>
         )}

@@ -10,6 +10,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Recura.Api.Auth;
+using Recura.Api.Calendar;
 using Recura.Api.Catalog;
 using Recura.Api.Categories;
 using Recura.Api.Contracts;
@@ -248,11 +249,13 @@ apiV1.MapGet("/health", () =>
     .WithSummary("Returns API liveness and server UTC timestamp.");
 
 apiV1.MapAuthEndpoints();
+apiV1.MapPasswordResetEndpoints();
 apiV1.MapCategoryEndpoints();
 apiV1.MapPaymentMethodEndpoints();
 apiV1.MapSubscriptionEndpoints();
 apiV1.MapCatalogEndpoints();
 apiV1.MapDashboardEndpoints();
+apiV1.MapCalendarEndpoints();
 apiV1.MapPaymentRecordEndpoints();
 apiV1.MapNotificationEndpoints();
 apiV1.MapDataPortabilityEndpoints();
