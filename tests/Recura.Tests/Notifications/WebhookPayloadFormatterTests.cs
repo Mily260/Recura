@@ -34,8 +34,8 @@ public sealed class WebhookPayloadFormatterTests
         using HttpRequestMessage discord = WebhookPayloadFormatter.BuildRequest(
             new WebhookChannelConfig("https://discord.com/api/webhooks/1/abc", WebhookPreset.Discord),
             SamplePayload);
-        JsonElement discordJson = JsonDocument.Parse(await discord.Content!.ReadAsStringAsync()).RootElement;
-        Assert.Contains("**Trial ending soon: Spotify**", discordJson.GetProperty("content").GetString(), StringComparison.Ordinal);
+        using JsonDocument discordDoc = JsonDocument.Parse(await discord.Content!.ReadAsStringAsync());
+        Assert.Contains("**Trial ending soon: Spotify**", discordDoc.RootElement.GetProperty("content").GetString(), StringComparison.Ordinal);
 
         using HttpRequestMessage ntfy = WebhookPayloadFormatter.BuildRequest(
             new WebhookChannelConfig("https://ntfy.sh/recura-alerts", WebhookPreset.Ntfy, Token: "tk_secret"),
@@ -49,16 +49,16 @@ public sealed class WebhookPayloadFormatterTests
         using HttpRequestMessage gotify = WebhookPayloadFormatter.BuildRequest(
             new WebhookChannelConfig("https://gotify.example/message", WebhookPreset.Gotify, Token: "app-token"),
             SamplePayload);
-        JsonElement gotifyJson = JsonDocument.Parse(await gotify.Content!.ReadAsStringAsync()).RootElement;
-        Assert.Equal(8, gotifyJson.GetProperty("priority").GetInt32());
+        using JsonDocument gotifyDoc = JsonDocument.Parse(await gotify.Content!.ReadAsStringAsync());
+        Assert.Equal(8, gotifyDoc.RootElement.GetProperty("priority").GetInt32());
         Assert.Equal("app-token", gotify.Headers.GetValues("X-Gotify-Key").Single());
 
         using HttpRequestMessage telegram = WebhookPayloadFormatter.BuildRequest(
             new WebhookChannelConfig("https://api.telegram.org/bot123/sendMessage", WebhookPreset.Telegram, ChatId: "998877"),
             SamplePayload);
-        JsonElement telegramJson = JsonDocument.Parse(await telegram.Content!.ReadAsStringAsync()).RootElement;
-        Assert.Equal("998877", telegramJson.GetProperty("chat_id").GetString());
-        Assert.Contains("Spotify", telegramJson.GetProperty("text").GetString(), StringComparison.Ordinal);
+        using JsonDocument telegramDoc = JsonDocument.Parse(await telegram.Content!.ReadAsStringAsync());
+        Assert.Equal("998877", telegramDoc.RootElement.GetProperty("chat_id").GetString());
+        Assert.Contains("Spotify", telegramDoc.RootElement.GetProperty("text").GetString(), StringComparison.Ordinal);
 
         using HttpRequestMessage ha = WebhookPayloadFormatter.BuildRequest(
             new WebhookChannelConfig("https://ha.example/api/webhook/recura", WebhookPreset.HomeAssistant, Token: "ha-tok"),
