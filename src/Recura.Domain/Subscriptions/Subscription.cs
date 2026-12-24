@@ -16,6 +16,8 @@ public sealed class Subscription
     public string? Icon { get; set; }
     public SubscriptionStatus Status { get; set; } = SubscriptionStatus.Active;
     public decimal Amount { get; set; }
+    public decimal? PromoAmount { get; set; }
+    public DateOnly? PromoEndsOn { get; set; }
     public string Currency { get; set; } = "PLN";
     public BillingIntervalUnit IntervalUnit { get; set; } = BillingIntervalUnit.Month;
     public int IntervalCount { get; set; } = 1;
@@ -31,4 +33,9 @@ public sealed class Subscription
     public Category? Category { get; set; }
     public PaymentMethod? PaymentMethod { get; set; }
     public ICollection<PaymentRecord> PaymentRecords { get; } = [];
+
+    public decimal GetEffectiveAmount(DateOnly onDate) =>
+        PromoAmount is decimal promo && PromoEndsOn is DateOnly endsOn && onDate <= endsOn
+            ? promo
+            : Amount;
 }

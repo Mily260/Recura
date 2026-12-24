@@ -51,7 +51,9 @@ public sealed record ExportSubscription(
     DateOnly NextBillingDate,
     DateOnly? TrialEndDate,
     int NotifyDaysBefore,
-    string? CancelUrl);
+    string? CancelUrl,
+    decimal? PromoAmount = null,
+    DateOnly? PromoEndsOn = null);
 
 public sealed record ExportPaymentRecord(
     Guid SubscriptionId,

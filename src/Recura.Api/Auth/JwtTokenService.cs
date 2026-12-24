@@ -46,6 +46,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> optionsAccessor)
                 [JwtRegisteredClaimNames.Sub] = user.Id.ToString("D"),
                 [JwtRegisteredClaimNames.Email] = user.Email,
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString("D"),
+                ["is_admin"] = user.IsAdmin ? "true" : "false",
             },
         };
 

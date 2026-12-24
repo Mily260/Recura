@@ -197,6 +197,37 @@ describe('Auth flow', () => {
     });
   });
 
+  it('renders enabled OIDC providers and exchanges callback code', async () => {
+    window.history.replaceState(null, '', '/?oidc_code=cb-code-42');
+    const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/auth/config') {
+        return mockJsonResponse({ allowRegistration: false, passwordResetEnabled: false });
+      }
+      if (url === '/api/v1/auth/oidc/providers') {
+        return mockJsonResponse([{ id: 'p1', slug: 'authentik', displayName: 'Authentik' }]);
+      }
+      if (url === '/api/v1/auth/oidc/exchange') {
+        return mockJsonResponse({
+          accessToken: 'oidc-access',
+          accessTokenExpiresAt: '2026-12-24T23:00:00Z',
+          refreshToken: 'oidc-refresh',
+          refreshTokenExpiresAt: '2027-01-24T23:00:00Z',
+          user: sampleUser,
+        });
+      }
+      if (url === '/api/v1/auth/me') {
+        return mockJsonResponse(sampleUser);
+      }
+      return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    await waitFor(() => expect(getTokens()?.accessToken).toBe('oidc-access'));
+  });
+
   it('hides registration tab when registration is disabled', async () => {
     vi.stubGlobal(
       'fetch',

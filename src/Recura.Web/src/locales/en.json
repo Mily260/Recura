@@ -107,6 +107,16 @@
       "submitting": "Saving…",
       "done": "Password changed. You can now sign in.",
       "invalid": "This reset link is invalid, expired or already used. Request a new one."
+    },
+    "oidcDivider": "Or continue with SSO",
+    "oidcSignInWith": "Sign in with {{provider}}",
+    "oidcErrors": {
+      "denied": "Sign-in was cancelled by the identity provider.",
+      "invalid_state": "Sign-in session expired. Please try again.",
+      "email_unverified": "An account with this email already exists, but the identity provider has not verified your email.",
+      "registration_disabled": "Automatic account creation is disabled for this SSO provider.",
+      "email_missing": "The identity provider did not return an email address.",
+      "generic": "Single sign-on could not be completed. Please try again."
     }
   },
   "profile": {
@@ -257,7 +267,8 @@
         "paymentMethod": "Payment method",
         "amount": "Amount",
         "actions": "Actions"
-      }
+      },
+      "promoUntil": "Promo until {{date}}"
     }
   },
   "subscriptionModal": {
@@ -315,13 +326,18 @@
       "cancelUrl": "Cancellation URL",
       "cancelUrlPlaceholder": "https://example.com/account/cancel",
       "notes": "Notes",
-      "notesPlaceholder": "Optional plan details or reminder notes"
+      "notesPlaceholder": "Optional plan details or reminder notes",
+      "promoAmount": "Promo price (optional)",
+      "promoAmountPlaceholder": "e.g. 9.99",
+      "promoEndsOn": "Promo ends on"
     },
     "validation": {
       "nameRequired": "Enter a service name.",
       "trialEndRequired": "Select a trial end date for trial subscriptions.",
       "invalidAmount": "Enter an amount greater than 0.",
-      "invalidUrl": "Cancellation URL must start with http:// or https://."
+      "invalidUrl": "Cancellation URL must start with http:// or https://.",
+      "promoPairRequired": "Provide both promo price and promo end date.",
+      "invalidPromoAmount": "Promo price must be 0 or greater."
     },
     "saveCreate": "Save subscription",
     "saveUpdate": "Update subscription",
@@ -431,6 +447,18 @@
       "Renewal": "Renewal",
       "TrialEnding": "Trial ending",
       "CardExpiring": "Card expiring"
+    },
+    "webhookPresetLabel": "Preset",
+    "webhookChatIdLabel": "Telegram chat ID",
+    "webhookTokenLabel": "Access token (optional)",
+    "webhookTokenPlaceholder": "Bearer / app token",
+    "presets": {
+      "Generic": "Generic JSON",
+      "Discord": "Discord",
+      "Ntfy": "ntfy",
+      "Gotify": "Gotify",
+      "Telegram": "Telegram",
+      "HomeAssistant": "Home Assistant"
     }
   },
   "pwa": {
@@ -445,7 +473,8 @@
       "profile": "Profile",
       "notifications": "Notifications",
       "taxonomies": "Categories & payments",
-      "data": "Data & backups"
+      "data": "Data & backups",
+      "sso": "SSO / OIDC"
     }
   },
   "dataPortability": {
@@ -547,5 +576,61 @@
     "badgeUpHidden": "Price up",
     "badgeDownHidden": "Price down",
     "badgeTooltip": "{{from}} → {{to}} on {{date}}"
+  },
+  "apiTokens": {
+    "title": "API tokens (PAT)",
+    "subtitle": "Personal Access Tokens for scripts, Home Assistant, and dashboards. Send them as Authorization: Bearer rec_…",
+    "nameLabel": "Token name",
+    "namePlaceholder": "e.g. Home Assistant",
+    "scopeLabel": "Scope",
+    "expiryLabel": "Expiration",
+    "createButton": "Create token",
+    "createdLabel": "New API token",
+    "copy": "Copy",
+    "copied": "Copied",
+    "shownOnce": "Copy this token now — it will not be shown again.",
+    "empty": "No active API tokens yet.",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "expiresAt": "Expires {{date}}",
+    "revoke": "Revoke",
+    "revokeAria": "Revoke {{name}}",
+    "confirmRevoke": "Confirm revoke",
+    "confirmRevokeAria": "Confirm revoking {{name}}",
+    "error": "Could not update API tokens. Please try again.",
+    "scopes": {
+      "ReadOnly": "Read-only",
+      "ReadWrite": "Read & write"
+    },
+    "expiryOptions": {
+      "days30": "30 days",
+      "days90": "90 days",
+      "days365": "1 year",
+      "never": "Never expires"
+    }
+  },
+  "oidcAdmin": {
+    "title": "OIDC / SSO providers",
+    "subtitle": "Configure external OpenID Connect providers (Authentik, Authelia, Pocket ID). Client secrets are encrypted at rest.",
+    "displayNameLabel": "Display name",
+    "slugLabel": "Slug",
+    "issuerLabel": "Issuer URL",
+    "clientIdLabel": "Client ID",
+    "clientSecretLabel": "Client secret",
+    "clientSecretOptional": "Optional for PKCE public clients",
+    "clientSecretKeepPlaceholder": "Leave blank to keep existing secret",
+    "scopesLabel": "Scopes",
+    "callbackHint": "Redirect / Callback URI",
+    "enabledLabel": "Enabled on sign-in screen",
+    "autoRegisterLabel": "Auto-create accounts for new users",
+    "addButton": "Add provider",
+    "updateButton": "Save changes",
+    "cancelEdit": "Cancel",
+    "copyCallback": "Copy callback",
+    "copiedCallback": "Copied",
+    "empty": "No OIDC providers configured yet.",
+    "deleteAria": "Delete {{name}}",
+    "confirmDeleteAria": "Confirm deleting {{name}}",
+    "saveError": "Could not save OIDC provider. Check the issuer URL, slug, and scopes."
   }
 }

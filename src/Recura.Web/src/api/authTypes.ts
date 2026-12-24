@@ -12,6 +12,7 @@ export interface UserProfile {
   notifyTimeLocal: string;
   createdAt: string;
   updatedAt: string;
+  isAdmin?: boolean;
 }
 
 export interface AuthResponse {

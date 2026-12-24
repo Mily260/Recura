@@ -20,7 +20,9 @@ public sealed record SubscriptionRequest(
     DateOnly BillingAnchorDate,
     DateOnly? TrialEndDate,
     int NotifyDaysBefore,
-    string? CancelUrl);
+    string? CancelUrl,
+    decimal? PromoAmount = null,
+    DateOnly? PromoEndsOn = null);
 
 public sealed record SubscriptionResponse(
     Guid Id,
@@ -44,7 +46,9 @@ public sealed record SubscriptionResponse(
     int NotifyDaysBefore,
     string? CancelUrl,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    decimal? PromoAmount = null,
+    DateOnly? PromoEndsOn = null);
 
 public sealed class SubscriptionRequestValidator : AbstractValidator<SubscriptionRequest>
 {
@@ -75,6 +79,25 @@ public sealed class SubscriptionRequestValidator : AbstractValidator<Subscriptio
         RuleFor(x => x.Amount)
             .GreaterThanOrEqualTo(0m)
             .PrecisionScale(12, 2, ignoreTrailingZeros: true);
+
+        RuleFor(x => x.PromoAmount)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.PromoAmount.HasValue);
+
+        RuleFor(x => x.PromoEndsOn)
+            .NotNull()
+            .When(x => x.PromoAmount.HasValue)
+            .WithMessage("PromoEndsOn is required when PromoAmount is set.");
+
+        RuleFor(x => x.PromoAmount)
+            .NotNull()
+            .When(x => x.PromoEndsOn.HasValue)
+            .WithMessage("PromoAmount is required when PromoEndsOn is set.");
+
+        RuleFor(x => x.PromoEndsOn)
+            .Must(d => !d.HasValue || IsAllowedDate(d.Value))
+            .WithMessage($"PromoEndsOn must be between {MinAllowedDate:yyyy-MM-dd} and {MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.Currency)
             .NotEmpty()

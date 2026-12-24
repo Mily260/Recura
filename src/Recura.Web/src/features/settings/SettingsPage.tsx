@@ -1,19 +1,22 @@
-import { Bell, Database, Tags, User, type LucideIcon } from 'lucide-react';
+import { Bell, Database, KeyRound, Tags, User, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import { ProfileSettings } from '../auth/ProfileSettings';
+import { ManageApiTokens } from './ManageApiTokens';
 import { ManageCalendarFeed } from './ManageCalendarFeed';
 import { ManageDataPortability } from './ManageDataPortability';
 import { ManageNotifications } from './ManageNotifications';
+import { ManageOidcProviders } from './ManageOidcProviders';
 import { ManageTaxonomies } from './ManageTaxonomies';
 
-type SettingsTabId = 'profile' | 'notifications' | 'taxonomies' | 'data';
+type SettingsTabId = 'profile' | 'notifications' | 'taxonomies' | 'data' | 'sso';
 
 interface SettingsTab {
   id: SettingsTabId;
   labelKey: string;
   Icon: LucideIcon;
+  adminOnly?: boolean;
 }
 
 const SETTINGS_TABS: readonly SettingsTab[] = [
@@ -21,6 +24,7 @@ const SETTINGS_TABS: readonly SettingsTab[] = [
   { id: 'notifications', labelKey: 'settings.tabs.notifications', Icon: Bell },
   { id: 'taxonomies', labelKey: 'settings.tabs.taxonomies', Icon: Tags },
   { id: 'data', labelKey: 'settings.tabs.data', Icon: Database },
+  { id: 'sso', labelKey: 'settings.tabs.sso', Icon: KeyRound, adminOnly: true },
 ];
 
 export interface SettingsPageProps {
@@ -31,18 +35,19 @@ export function SettingsPage({ user }: SettingsPageProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>('profile');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const visibleTabs = SETTINGS_TABS.filter((tab) => !tab.adminOnly || Boolean(user.isAdmin));
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
 
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % SETTINGS_TABS.length;
+      nextIndex = (index + 1) % visibleTabs.length;
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+      nextIndex = (index - 1 + visibleTabs.length) % visibleTabs.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
     } else if (event.key === 'End') {
-      nextIndex = SETTINGS_TABS.length - 1;
+      nextIndex = visibleTabs.length - 1;
     }
 
     if (nextIndex === null) {
@@ -50,7 +55,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
     }
 
     event.preventDefault();
-    setActiveTab(SETTINGS_TABS[nextIndex].id);
+    setActiveTab(visibleTabs[nextIndex].id);
     tabRefs.current[nextIndex]?.focus();
   };
 
@@ -70,7 +75,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-label={t('settings.tabsLabel')}
             className="ui-segmented min-w-max lg:flex lg:min-w-0 lg:flex-col lg:items-stretch lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0"
           >
-            {SETTINGS_TABS.map(({ id, labelKey, Icon }, index) => {
+            {visibleTabs.map(({ id, labelKey, Icon }, index) => {
               const isActive = activeTab === id;
               return (
                 <button
@@ -108,7 +113,10 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-labelledby="settings-tab-profile"
             hidden={activeTab !== 'profile'}
           >
-            <ProfileSettings key={user.id} user={user} />
+            <div className="space-y-12">
+              <ProfileSettings key={user.id} user={user} />
+              <ManageApiTokens />
+            </div>
           </div>
           <div
             id="settings-panel-notifications"
@@ -137,6 +145,16 @@ export function SettingsPage({ user }: SettingsPageProps) {
               <ManageCalendarFeed />
             </div>
           </div>
+          {user.isAdmin ? (
+            <div
+              id="settings-panel-sso"
+              role="tabpanel"
+              aria-labelledby="settings-tab-sso"
+              hidden={activeTab !== 'sso'}
+            >
+              <ManageOidcProviders />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

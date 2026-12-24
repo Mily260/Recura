@@ -280,7 +280,8 @@ public sealed partial class NotificationProcessor(
                 int daysUntil = sub.NextBillingDate.DayNumber - localToday.DayNumber;
                 if (daysUntil >= 0 && daysUntil <= sub.NotifyDaysBefore)
                 {
-                    string amountFormatted = sub.Amount.ToString("0.00", CultureInfo.InvariantCulture);
+                    decimal effectiveAmount = sub.GetEffectiveAmount(sub.NextBillingDate);
+                    string amountFormatted = effectiveAmount.ToString("0.00", CultureInfo.InvariantCulture);
                     alerts.Add(new PendingAlert(
                         sub.Id,
                         null,
@@ -290,7 +291,7 @@ public sealed partial class NotificationProcessor(
                             $"{sub.Name} ({amountFormatted} {sub.Currency}) renews on {sub.NextBillingDate:yyyy-MM-dd}.",
                             sub.NextBillingDate,
                             SubscriptionName: sub.Name,
-                            Amount: sub.Amount,
+                            Amount: effectiveAmount,
                             Currency: sub.Currency)));
                 }
             }
@@ -299,6 +300,7 @@ public sealed partial class NotificationProcessor(
                 int daysUntil = trialEnd.DayNumber - localToday.DayNumber;
                 if (daysUntil >= 0 && daysUntil <= sub.NotifyDaysBefore)
                 {
+                    decimal effectiveAmount = sub.GetEffectiveAmount(trialEnd);
                     alerts.Add(new PendingAlert(
                         sub.Id,
                         null,
@@ -308,7 +310,7 @@ public sealed partial class NotificationProcessor(
                             $"Free trial for {sub.Name} ends on {trialEnd:yyyy-MM-dd}.",
                             trialEnd,
                             SubscriptionName: sub.Name,
-                            Amount: sub.Amount,
+                            Amount: effectiveAmount,
                             Currency: sub.Currency)));
                 }
             }

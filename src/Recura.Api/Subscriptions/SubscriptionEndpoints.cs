@@ -202,6 +202,8 @@ public static class SubscriptionEndpoints
             Icon = NormalizeOptional(request.Icon),
             Status = request.Status,
             Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
+            PromoAmount = request.PromoAmount is decimal promo ? decimal.Round(promo, 2, MidpointRounding.AwayFromZero) : null,
+            PromoEndsOn = request.PromoEndsOn,
             Currency = request.Currency.Trim().ToUpperInvariant(),
             IntervalUnit = request.IntervalUnit,
             IntervalCount = request.IntervalCount,
@@ -278,6 +280,8 @@ public static class SubscriptionEndpoints
         subscription.Icon = NormalizeOptional(request.Icon);
         subscription.Status = request.Status;
         subscription.Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+        subscription.PromoAmount = request.PromoAmount is decimal promo ? decimal.Round(promo, 2, MidpointRounding.AwayFromZero) : null;
+        subscription.PromoEndsOn = request.PromoEndsOn;
         subscription.Currency = request.Currency.Trim().ToUpperInvariant();
         subscription.IntervalUnit = request.IntervalUnit;
         subscription.IntervalCount = request.IntervalCount;
@@ -409,7 +413,9 @@ public static class SubscriptionEndpoints
             subscription.NotifyDaysBefore,
             subscription.CancelUrl,
             subscription.CreatedAt,
-            subscription.UpdatedAt);
+            subscription.UpdatedAt,
+            subscription.PromoAmount,
+            subscription.PromoEndsOn);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -1,0 +1,283 @@
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Recura.Application.Auth;
+using Recura.Domain.Subscriptions;
+using Recura.Domain.Users;
+using Recura.Infrastructure.Persistence;
+
+namespace Recura.Api.Auth;
+
+public static partial class OidcAuthEndpoints
+{
+    private const long MaxBodyBytes = 64 * 1024;
+
+    public static RouteGroupBuilder MapOidcAuthEndpoints(this RouteGroupBuilder apiV1)
+    {
+        ArgumentNullException.ThrowIfNull(apiV1);
+
+        RouteGroupBuilder group = apiV1.MapGroup("/auth/oidc").WithTags("Auth");
+
+        group.MapGet("/providers", ListPublicProvidersAsync)
+            .AllowAnonymous()
+            .WithName("ListPublicOidcProviders")
+            .WithSummary("Lists enabled OIDC providers available on the sign-in screen.")
+            .Produces<PublicOidcProviderResponse[]>();
+
+        group.MapGet("/{slug}/login", StartLoginAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("auth")
+            .WithName("StartOidcLogin")
+            .WithSummary("Starts an OIDC Authorization Code + PKCE sign-in flow.")
+            .Produces(StatusCodes.Status302Found)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{slug}/callback", CallbackAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("auth")
+            .WithName("OidcCallback")
+            .WithSummary("Handles the OIDC provider callback and redirects to the SPA with a short-lived exchange code.")
+            .Produces(StatusCodes.Status302Found);
+
+        group.MapPost("/exchange", ExchangeAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("auth")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
+            .WithName("ExchangeOidcCode")
+            .WithSummary("Exchanges a one-time OIDC callback code for JWT and refresh tokens.")
+            .Produces<AuthResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        return apiV1;
+    }
+
+    private static async Task<IResult> ListPublicProvidersAsync(
+        RecuraDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        List<PublicOidcProviderResponse> providers = await dbContext.OidcProviders
+            .AsNoTracking()
+            .Where(p => p.IsEnabled)
+            .OrderBy(p => p.DisplayName)
+            .Select(p => new PublicOidcProviderResponse(p.Id, p.Slug, p.DisplayName))
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(providers);
+    }
+
+    private static async Task<IResult> StartLoginAsync(
+        string slug,
+        HttpContext httpContext,
+        RecuraDbContext dbContext,
+        OidcFlowService oidcFlow,
+        IConfiguration configuration,
+        ILogger<OidcFlowService> logger,
+        CancellationToken cancellationToken)
+    {
+        string normalizedSlug = slug.Trim().ToLowerInvariant();
+        OidcProvider? provider = await dbContext.OidcProviders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Slug == normalizedSlug && p.IsEnabled, cancellationToken);
+
+        if (provider is null)
+        {
+            return Results.NotFound();
+        }
+
+        string callbackUrl = BuildCallbackUrl(configuration, httpContext.Request, provider.Slug);
+        try
+        {
+            string authorizeUrl = await oidcFlow.BuildAuthorizeUrlAsync(provider, callbackUrl, cancellationToken);
+            return Results.Redirect(authorizeUrl);
+        }
+#pragma warning disable CA1031 // Provider discovery failure redirects back cleanly to the SPA.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogOidcStartFailed(logger, provider.Slug, ex);
+            return Results.Redirect("/?oidc_error=provider_error");
+        }
+#pragma warning restore CA1031
+    }
+
+    private static async Task<IResult> CallbackAsync(
+        string slug,
+        string? code,
+        string? state,
+        string? error,
+        RecuraDbContext dbContext,
+        OidcFlowService oidcFlow,
+        IConfiguration configuration,
+        TimeProvider timeProvider,
+        ILogger<OidcFlowService> logger,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(error))
+        {
+            return Results.Redirect("/?oidc_error=denied");
+        }
+
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state) ||
+            !oidcFlow.TryConsumeState(state, out OidcPendingState? pending) || pending is null)
+        {
+            return Results.Redirect("/?oidc_error=invalid_state");
+        }
+
+        string normalizedSlug = slug.Trim().ToLowerInvariant();
+        OidcProvider? provider = await dbContext.OidcProviders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == pending.ProviderId && p.Slug == normalizedSlug && p.IsEnabled, cancellationToken);
+
+        if (provider is null)
+        {
+            return Results.Redirect("/?oidc_error=provider_unavailable");
+        }
+
+        OidcValidatedIdentity identity;
+        try
+        {
+            identity = await oidcFlow.ExchangeCodeAndValidateIdTokenAsync(provider, pending, code, cancellationToken);
+        }
+#pragma warning disable CA1031 // Invalid/failed token exchange returns a generic SPA error code.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogOidcCallbackFailed(logger, provider.Slug, ex);
+            return Results.Redirect("/?oidc_error=token_exchange_failed");
+        }
+#pragma warning restore CA1031
+
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        UserExternalLogin? existingLink = await dbContext.UserExternalLogins
+            .Include(l => l.User)
+            .FirstOrDefaultAsync(l => l.ProviderId == provider.Id && l.Subject == identity.Subject, cancellationToken);
+
+        User user;
+        if (existingLink is not null)
+        {
+            user = existingLink.User;
+            if (!user.IsAdmin && AuthEndpoints.IsConfiguredAdminEmail(configuration, user.Email))
+            {
+                user.IsAdmin = true;
+                user.UpdatedAt = utcNow;
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(identity.Email))
+            {
+                return Results.Redirect("/?oidc_error=email_missing");
+            }
+
+            User? byEmail = await dbContext.Users
+                .FirstOrDefaultAsync(u => u.Email == identity.Email, cancellationToken);
+
+            if (byEmail is not null)
+            {
+                if (!identity.EmailVerified)
+                {
+                    return Results.Redirect("/?oidc_error=email_unverified");
+                }
+
+                user = byEmail;
+                if (!user.IsAdmin && AuthEndpoints.IsConfiguredAdminEmail(configuration, user.Email))
+                {
+                    user.IsAdmin = true;
+                    user.UpdatedAt = utcNow;
+                }
+
+                dbContext.UserExternalLogins.Add(new UserExternalLogin
+                {
+                    UserId = user.Id,
+                    ProviderId = provider.Id,
+                    Subject = identity.Subject,
+                    Email = identity.Email,
+                    CreatedAt = utcNow,
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            else
+            {
+                if (!provider.AutoRegister)
+                {
+                    return Results.Redirect("/?oidc_error=registration_disabled");
+                }
+
+                bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
+                user = new User
+                {
+                    Email = identity.Email,
+                    PasswordHash = null,
+                    IsAdmin = isFirstUser || AuthEndpoints.IsConfiguredAdminEmail(configuration, identity.Email),
+                    CreatedAt = utcNow,
+                    UpdatedAt = utcNow,
+                };
+                dbContext.Users.Add(user);
+                dbContext.Categories.AddRange(DefaultCategories.CreateForUser(user.Id, utcNow));
+                dbContext.UserExternalLogins.Add(new UserExternalLogin
+                {
+                    UserId = user.Id,
+                    ProviderId = provider.Id,
+                    Subject = identity.Subject,
+                    Email = identity.Email,
+                    CreatedAt = utcNow,
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        string exchangeCode = oidcFlow.IssueExchangeCode(user.Id);
+        return Results.Redirect($"/?oidc_code={Uri.EscapeDataString(exchangeCode)}");
+    }
+
+    private static async Task<IResult> ExchangeAsync(
+        OidcExchangeRequest request,
+        IValidator<OidcExchangeRequest> validator,
+        RecuraDbContext dbContext,
+        OidcFlowService oidcFlow,
+        JwtTokenService tokenService,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        ValidationResult validation = await validator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return Results.ValidationProblem(validation.ToDictionary());
+        }
+
+        if (!oidcFlow.TryConsumeExchangeCode(request.Code, out Guid userId))
+        {
+            return Results.Problem(
+                title: "Invalid OIDC exchange code",
+                detail: "The sign-in code is invalid or has expired.",
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        User? user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        AuthResponse response = AuthEndpoints.IssueTokens(
+            user, request.DeviceName, dbContext, tokenService, timeProvider.GetUtcNow());
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return TypedResults.Ok(response);
+    }
+
+    private static string BuildCallbackUrl(IConfiguration configuration, HttpRequest request, string slug)
+    {
+        string? publicBase = configuration["PUBLIC_BASE_URL"]?.TrimEnd('/');
+        string origin = !string.IsNullOrWhiteSpace(publicBase)
+            ? publicBase
+            : $"{request.Scheme}://{request.Host}";
+        return $"{origin}/api/v1/auth/oidc/{slug}/callback";
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC sign-in start failed for provider {Slug}.")]
+    private static partial void LogOidcStartFailed(ILogger logger, string slug, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC callback failed for provider {Slug}.")]
+    private static partial void LogOidcCallbackFailed(ILogger logger, string slug, Exception exception);
+}

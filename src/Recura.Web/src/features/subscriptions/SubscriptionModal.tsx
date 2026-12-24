@@ -34,6 +34,8 @@ const STATUSES: SubscriptionStatus[] = ['Active', 'Trial', 'Paused', 'Cancelled'
 interface FieldErrors {
   name?: string;
   amount?: string;
+  promoAmount?: string;
+  promoEndsOn?: string;
   trialEndDate?: string;
   cancelUrl?: string;
 }
@@ -230,6 +232,12 @@ function SubscriptionModalBody({
   const initialAnchorDate = subscription?.billingAnchorDate ?? getTodayDateInTimeZone(userTimezone);
   const [name, setName] = useState(subscription?.name ?? '');
   const [amount, setAmount] = useState(subscription ? String(subscription.amount) : '');
+  const [promoAmount, setPromoAmount] = useState(
+    subscription?.promoAmount !== null && subscription?.promoAmount !== undefined
+      ? String(subscription.promoAmount)
+      : '',
+  );
+  const [promoEndsOn, setPromoEndsOn] = useState(subscription?.promoEndsOn ?? '');
   const [currency, setCurrency] = useState(subscription?.currency ?? defaultCurrency);
   const [intervalUnit, setIntervalUnit] = useState<BillingIntervalUnit>(
     subscription?.intervalUnit ?? 'Month',
@@ -264,6 +272,11 @@ function SubscriptionModalBody({
       return (
         name !== subscription.name ||
         amount !== String(subscription.amount) ||
+        promoAmount !==
+          (subscription.promoAmount !== null && subscription.promoAmount !== undefined
+            ? String(subscription.promoAmount)
+            : '') ||
+        promoEndsOn !== (subscription.promoEndsOn ?? '') ||
         currency !== subscription.currency ||
         intervalUnit !== subscription.intervalUnit ||
         intervalCount !== String(subscription.intervalCount) ||
@@ -280,6 +293,8 @@ function SubscriptionModalBody({
     return (
       name.trim() !== '' ||
       amount.trim() !== '' ||
+      promoAmount.trim() !== '' ||
+      promoEndsOn.trim() !== '' ||
       notes.trim() !== '' ||
       cancelUrl.trim() !== '' ||
       templateLabel !== null
@@ -289,6 +304,8 @@ function SubscriptionModalBody({
     subscription,
     name,
     amount,
+    promoAmount,
+    promoEndsOn,
     currency,
     intervalUnit,
     intervalCount,
@@ -412,6 +429,25 @@ function SubscriptionModalBody({
       nextErrors.amount = t('subscriptionModal.validation.invalidAmount');
     }
 
+    const hasPromoAmount = promoAmount.trim() !== '';
+    const hasPromoEndsOn = promoEndsOn.trim() !== '';
+    let parsedPromoAmount: number | null = null;
+    if (hasPromoAmount || hasPromoEndsOn) {
+      if (!hasPromoAmount) {
+        nextErrors.promoAmount = t('subscriptionModal.validation.promoPairRequired');
+      } else {
+        const parsed = Number.parseFloat(promoAmount);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          nextErrors.promoAmount = t('subscriptionModal.validation.invalidPromoAmount');
+        } else {
+          parsedPromoAmount = parsed;
+        }
+      }
+      if (!hasPromoEndsOn) {
+        nextErrors.promoEndsOn = t('subscriptionModal.validation.promoPairRequired');
+      }
+    }
+
     if (status === 'Trial' && !trialEndDate) {
       nextErrors.trialEndDate = t('subscriptionModal.validation.trialEndRequired');
     }
@@ -452,6 +488,8 @@ function SubscriptionModalBody({
       trialEndDate: status === 'Trial' ? trialEndDate : null,
       notifyDaysBefore: Math.max(0, Math.min(90, Number.parseInt(notifyDaysBefore, 10) || 0)),
       cancelUrl: trimmedCancelUrl || null,
+      promoAmount: parsedPromoAmount,
+      promoEndsOn: hasPromoEndsOn ? promoEndsOn : null,
     };
 
     const handleMutationError = (error: unknown) => {
@@ -935,6 +973,70 @@ function SubscriptionModalBody({
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-promo-amount"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('subscriptionModal.fields.promoAmount')}
+                  </label>
+                  <input
+                    id="sub-promo-amount"
+                    name="promoAmount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    placeholder={t('subscriptionModal.fields.promoAmountPlaceholder')}
+                    aria-invalid={fieldErrors.promoAmount ? 'true' : undefined}
+                    aria-describedby={
+                      fieldErrors.promoAmount ? 'sub-promo-amount-error' : undefined
+                    }
+                    value={promoAmount}
+                    onChange={(event) => {
+                      setPromoAmount(event.target.value);
+                      if (fieldErrors.promoAmount) {
+                        setFieldErrors((prev) => ({ ...prev, promoAmount: undefined }));
+                      }
+                    }}
+                    className="ui-input tabular-nums"
+                  />
+                  {fieldErrors.promoAmount ? (
+                    <p id="sub-promo-amount-error" className="mt-1 text-xs text-[var(--ui-danger)]">
+                      {fieldErrors.promoAmount}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-promo-ends-on"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('subscriptionModal.fields.promoEndsOn')}
+                  </label>
+                  <input
+                    id="sub-promo-ends-on"
+                    name="promoEndsOn"
+                    type="date"
+                    aria-invalid={fieldErrors.promoEndsOn ? 'true' : undefined}
+                    aria-describedby={fieldErrors.promoEndsOn ? 'sub-promo-ends-error' : undefined}
+                    value={promoEndsOn}
+                    onChange={(event) => {
+                      setPromoEndsOn(event.target.value);
+                      if (fieldErrors.promoEndsOn) {
+                        setFieldErrors((prev) => ({ ...prev, promoEndsOn: undefined }));
+                      }
+                    }}
+                    className="ui-input tabular-nums"
+                  />
+                  {fieldErrors.promoEndsOn ? (
+                    <p id="sub-promo-ends-error" className="mt-1 text-xs text-[var(--ui-danger)]">
+                      {fieldErrors.promoEndsOn}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="min-w-0">

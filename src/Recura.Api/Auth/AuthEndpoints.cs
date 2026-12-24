@@ -137,10 +137,13 @@ public static class AuthEndpoints
         }
 
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
+        bool matchesAdminEmail = IsConfiguredAdminEmail(configuration, email);
         User user = new()
         {
             Email = email,
             PasswordHash = passwordHasher.Hash(request.Password),
+            IsAdmin = isFirstUser || matchesAdminEmail,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
         };
@@ -170,6 +173,7 @@ public static class AuthEndpoints
         IPasswordHasher passwordHasher,
         JwtTokenService tokenService,
         TimeProvider timeProvider,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         ValidationResult validation = await validator.ValidateAsync(request, cancellationToken);
@@ -182,7 +186,7 @@ public static class AuthEndpoints
         User? user = await dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (user is null)
+        if (user is null || string.IsNullOrEmpty(user.PasswordHash))
         {
             // Equalize Argon2id work to prevent account-existence timing side channel.
             _ = passwordHasher.Verify(request.Password, DummyPasswordHash);
@@ -201,6 +205,12 @@ public static class AuthEndpoints
         }
 
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        if (!user.IsAdmin && IsConfiguredAdminEmail(configuration, user.Email))
+        {
+            user.IsAdmin = true;
+            user.UpdatedAt = utcNow;
+        }
+
         AuthResponse response = IssueTokens(user, request.DeviceName, dbContext, tokenService, utcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -392,7 +402,7 @@ public static class AuthEndpoints
         return TypedResults.Ok(ToProfileResponse(user));
     }
 
-    private static AuthResponse IssueTokens(
+    internal static AuthResponse IssueTokens(
         User user,
         string? deviceName,
         RecuraDbContext dbContext,
@@ -419,7 +429,7 @@ public static class AuthEndpoints
             ToProfileResponse(user));
     }
 
-    private static UserProfileResponse ToProfileResponse(User user) =>
+    internal static UserProfileResponse ToProfileResponse(User user) =>
         new(
             user.Id,
             user.Email,
@@ -428,7 +438,15 @@ public static class AuthEndpoints
             user.Locale,
             user.NotifyTimeLocal,
             user.CreatedAt,
-            user.UpdatedAt);
+            user.UpdatedAt,
+            user.IsAdmin);
+
+    internal static bool IsConfiguredAdminEmail(IConfiguration configuration, string normalizedEmail)
+    {
+        string? configured = configuration["ADMIN_EMAIL"];
+        return !string.IsNullOrWhiteSpace(configured) &&
+               string.Equals(configured.Trim(), normalizedEmail, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
