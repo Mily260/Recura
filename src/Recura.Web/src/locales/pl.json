@@ -88,6 +88,23 @@
       "registrationDisabled": "Rejestracja jest wyłączona na tej instancji.",
       "validationFailed": "Sprawdź wprowadzone dane i spróbuj ponownie.",
       "generic": "Nie udało się zalogować. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "forgotLink": "Nie pamiętasz hasła?",
+    "backToLogin": "Wróć do logowania",
+    "forgot": {
+      "title": "Zresetuj hasło",
+      "hint": "Podaj e-mail konta. Jeśli istnieje, wyślemy jednorazowy link ważny 1 godzinę.",
+      "submit": "Wyślij link",
+      "submitting": "Wysyłanie…",
+      "sent": "Jeśli konto z tym adresem istnieje, link do resetu jest w drodze."
+    },
+    "reset": {
+      "title": "Ustaw nowe hasło",
+      "passwordLabel": "Nowe hasło",
+      "submit": "Zapisz nowe hasło",
+      "submitting": "Zapisywanie…",
+      "done": "Hasło zmienione. Możesz się zalogować.",
+      "invalid": "Link jest nieprawidłowy, wygasł lub został już użyty. Poproś o nowy."
     }
   },
   "profile": {

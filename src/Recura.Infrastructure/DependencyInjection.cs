@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddSingleton<IDnsResolver, SystemDnsResolver>();
         services.AddSingleton<WebhookUrlValidator>();
 
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddScoped<INotificationProvider, SmtpNotificationProvider>();
         services.AddHttpClient<WebhookNotificationProvider>(client =>
             {

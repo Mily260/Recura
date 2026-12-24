@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AuthConfigResponse,
   AuthResponse,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   UpdateProfileRequest,
   UserProfile,
 } from './authTypes';
@@ -118,5 +120,29 @@ export function useLogoutMutation() {
       clearTokens();
       queryClient.clear();
     },
+  });
+}
+
+export function useForgotPasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: ForgotPasswordRequest) =>
+      apiRequest<void>('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        body: payload,
+        skipAuth: true,
+        skipAuthRefresh: true,
+      }),
+  });
+}
+
+export function useResetPasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: ResetPasswordRequest) =>
+      apiRequest<void>('/api/v1/auth/reset-password', {
+        method: 'POST',
+        body: payload,
+        skipAuth: true,
+        skipAuthRefresh: true,
+      }),
   });
 }

@@ -88,6 +88,23 @@
       "registrationDisabled": "Registration is disabled on this instance.",
       "validationFailed": "Please check the entered details and try again.",
       "generic": "Could not complete sign-in. Check your connection and try again."
+    },
+    "forgotLink": "Forgot your password?",
+    "backToLogin": "Back to sign in",
+    "forgot": {
+      "title": "Reset your password",
+      "hint": "Enter your account email. If it exists, we will send a one-time link valid for 1 hour.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "sent": "If an account with this address exists, a reset link is on its way."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "passwordLabel": "New password",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "done": "Password changed. You can now sign in.",
+      "invalid": "This reset link is invalid, expired or already used. Request a new one."
     }
   },
   "profile": {

@@ -1,8 +1,4 @@
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using MimeKit;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
 using Recura.Domain.Users;
@@ -10,7 +6,7 @@ using Recura.Domain.Users;
 namespace Recura.Infrastructure.Notifications;
 
 public sealed partial class SmtpNotificationProvider(
-    IOptions<SmtpOptions> optionsAccessor,
+    IEmailSender emailSender,
     ILogger<SmtpNotificationProvider> logger) : INotificationProvider
 {
     public NotificationChannelType ChannelType => NotificationChannelType.Email;
@@ -25,8 +21,7 @@ public sealed partial class SmtpNotificationProvider(
         ArgumentNullException.ThrowIfNull(channel);
         ArgumentNullException.ThrowIfNull(payload);
 
-        SmtpOptions options = optionsAccessor.Value;
-        if (!options.IsConfigured)
+        if (!emailSender.IsConfigured)
         {
             return NotificationDeliveryResult.Failed("SMTP is not configured on this server.");
         }
@@ -36,31 +31,7 @@ public sealed partial class SmtpNotificationProvider(
 
         try
         {
-            using MimeMessage message = new();
-            message.From.Add(MailboxAddress.Parse(options.From.Trim()));
-            message.To.Add(MailboxAddress.Parse(recipient));
-            message.Subject = payload.Title;
-            message.Body = new TextPart("plain") { Text = payload.Message };
-
-            using SmtpClient client = new();
-            // Require TLS/STARTTLS unconditionally so credentials and messages never fall back to plaintext.
-            SecureSocketOptions socketOptions = options.UseSsl
-                ? SecureSocketOptions.SslOnConnect
-                : SecureSocketOptions.StartTls;
-
-            await client.ConnectAsync(options.Host.Trim(), options.Port, socketOptions, cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(options.Username))
-            {
-                await client.AuthenticateAsync(options.Username, options.Password, cancellationToken);
-            }
-
-            await client.SendAsync(
-                FormatOptions.Default,
-                new SmtpSendRequest(message),
-                cancellationToken);
-            await client.DisconnectAsync(true, cancellationToken);
-
+            await emailSender.SendAsync(recipient, payload.Title, payload.Message, cancellationToken);
             return NotificationDeliveryResult.Succeeded;
         }
 #pragma warning disable CA1031 // Provider captures delivery failures into notification_logs.

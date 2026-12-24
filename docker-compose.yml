@@ -41,6 +41,7 @@ services:
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
       Smtp__UseSsl: ${SMTP_USE_SSL:-false}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       WebPush__Subject: ${WEBPUSH_SUBJECT:-}
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}

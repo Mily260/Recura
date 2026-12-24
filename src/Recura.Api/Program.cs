@@ -248,6 +248,7 @@ apiV1.MapGet("/health", () =>
     .WithSummary("Returns API liveness and server UTC timestamp.");
 
 apiV1.MapAuthEndpoints();
+apiV1.MapPasswordResetEndpoints();
 apiV1.MapCategoryEndpoints();
 apiV1.MapPaymentMethodEndpoints();
 apiV1.MapSubscriptionEndpoints();
