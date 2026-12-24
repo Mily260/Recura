@@ -404,6 +404,7 @@
       "WebPush": "Web Push"
     },
     "status": {
+      "Pending": "In progress",
       "Sent": "Sent",
       "Failed": "Failed"
     },
@@ -450,6 +451,7 @@
     "fileReady": "Ready to import: {{name}}",
     "fileSummary": "Found {{categories}} categories, {{methods}} payment methods, {{subscriptions}} subscriptions and {{payments}} payment records.",
     "fileRequiredError": "Select a Recura JSON backup file first.",
+    "fileTooLargeError": "Backup file exceeds the 5 MB limit.",
     "invalidJsonError": "The selected file is not valid Recura JSON backup data.",
     "invalidStructureError": "The file does not look like a Recura version 1 backup.",
     "modeLegend": "Import mode",

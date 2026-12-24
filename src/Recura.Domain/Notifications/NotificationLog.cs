@@ -12,6 +12,7 @@ public enum NotificationKind
 
 public enum NotificationDeliveryStatus
 {
+    Pending,
     Sent,
     Failed,
 }
@@ -25,9 +26,9 @@ public sealed class NotificationLog
     public NotificationChannelType ChannelType { get; init; }
     public DateOnly TargetDate { get; init; }
     public NotificationKind NotificationKind { get; init; }
-    public DateTimeOffset SentAt { get; init; }
-    public NotificationDeliveryStatus Status { get; init; }
-    public string? ErrorMessage { get; init; }
+    public DateTimeOffset SentAt { get; set; }
+    public NotificationDeliveryStatus Status { get; set; }
+    public string? ErrorMessage { get; set; }
     public User User { get; init; } = null!;
     public Subscription? Subscription { get; init; }
     public PaymentMethod? PaymentMethod { get; init; }

@@ -57,79 +57,89 @@ public sealed partial class BillingCycleProcessor(
 
         foreach (Subscription sub in subscriptions)
         {
-            DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, sub.User.Timezone);
-
-            if (sub.Status == SubscriptionStatus.Trial)
+            try
             {
-                if (sub.TrialEndDate is DateOnly trialEnd && trialEnd < userToday)
+                DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, sub.User.Timezone);
+
+                if (sub.Status == SubscriptionStatus.Trial)
                 {
-                    sub.Status = SubscriptionStatus.Active;
-                    sub.BillingAnchorDate = trialEnd;
-                    sub.NextBillingDate = BillingDateCalculator.GetNextBillingDate(
-                        trialEnd,
-                        sub.IntervalUnit,
-                        sub.IntervalCount,
-                        userToday);
-                    sub.UpdatedAt = utcNow;
-                    trialsConverted++;
+                    if (sub.TrialEndDate is DateOnly trialEnd && trialEnd < userToday)
+                    {
+                        sub.NextBillingDate = BillingDateCalculator.GetNextBillingDate(
+                            trialEnd,
+                            sub.IntervalUnit,
+                            sub.IntervalCount,
+                            userToday);
+                        sub.Status = SubscriptionStatus.Active;
+                        sub.BillingAnchorDate = trialEnd;
+                        sub.UpdatedAt = utcNow;
+                        trialsConverted++;
+                    }
+
+                    continue;
                 }
 
-                continue;
-            }
-
-            if (sub.NextBillingDate >= userToday)
-            {
-                continue;
-            }
-
-            string fromCurrency = sub.Currency.Trim().ToUpperInvariant();
-            string toCurrency = sub.User.BaseCurrency.Trim().ToUpperInvariant();
-            decimal? rate = TryResolveRate(fromCurrency, toCurrency, latestRates.Rates, pivotCurrency);
-
-            if (rate is null)
-            {
-                skippedMissingRate++;
-                LogMissingRate(logger, sub.Id, fromCurrency, toCurrency);
-                continue;
-            }
-
-            DateOnly yesterday = userToday.AddDays(-1);
-            IReadOnlyList<DateOnly> dueDates = BillingDateCalculator.GetOccurrencesInRange(
-                sub.BillingAnchorDate,
-                sub.IntervalUnit,
-                sub.IntervalCount,
-                sub.NextBillingDate,
-                yesterday);
-
-            foreach (DateOnly billingDate in dueDates)
-            {
-                if (!existingKeys.Add((sub.Id, billingDate)))
+                if (sub.NextBillingDate >= userToday)
                 {
                     continue;
                 }
 
-                decimal amountBase = CurrencyConverter.Convert(sub.Amount, rate.Value);
-                dbContext.PaymentRecords.Add(new PaymentRecord
-                {
-                    SubscriptionId = sub.Id,
-                    UserId = sub.UserId,
-                    BillingDate = billingDate,
-                    AmountOriginal = sub.Amount,
-                    CurrencyOriginal = fromCurrency,
-                    ExchangeRateUsed = rate.Value,
-                    AmountBase = amountBase,
-                    CurrencyBase = toCurrency,
-                    CreatedAt = utcNow,
-                });
-                paymentsRecorded++;
-            }
+                string fromCurrency = sub.Currency.Trim().ToUpperInvariant();
+                string toCurrency = sub.User.BaseCurrency.Trim().ToUpperInvariant();
+                decimal? rate = TryResolveRate(fromCurrency, toCurrency, latestRates.Rates, pivotCurrency);
 
-            sub.NextBillingDate = BillingDateCalculator.GetNextBillingDate(
-                sub.BillingAnchorDate,
-                sub.IntervalUnit,
-                sub.IntervalCount,
-                userToday);
-            sub.UpdatedAt = utcNow;
+                if (rate is null)
+                {
+                    skippedMissingRate++;
+                    LogMissingRate(logger, sub.Id, fromCurrency, toCurrency);
+                    continue;
+                }
+
+                DateOnly yesterday = userToday.AddDays(-1);
+                IReadOnlyList<DateOnly> dueDates = BillingDateCalculator.GetOccurrencesInRange(
+                    sub.BillingAnchorDate,
+                    sub.IntervalUnit,
+                    sub.IntervalCount,
+                    sub.NextBillingDate,
+                    yesterday);
+
+                DateOnly nextBillingDate = BillingDateCalculator.GetNextBillingDate(
+                    sub.BillingAnchorDate,
+                    sub.IntervalUnit,
+                    sub.IntervalCount,
+                    userToday);
+
+                foreach (DateOnly billingDate in dueDates)
+                {
+                    if (!existingKeys.Add((sub.Id, billingDate)))
+                    {
+                        continue;
+                    }
+
+                    decimal amountBase = CurrencyConverter.Convert(sub.Amount, rate.Value);
+                    dbContext.PaymentRecords.Add(new PaymentRecord
+                    {
+                        SubscriptionId = sub.Id,
+                        UserId = sub.UserId,
+                        BillingDate = billingDate,
+                        AmountOriginal = sub.Amount,
+                        CurrencyOriginal = fromCurrency,
+                        ExchangeRateUsed = rate.Value,
+                        AmountBase = amountBase,
+                        CurrencyBase = toCurrency,
+                        CreatedAt = utcNow,
+                    });
+                    paymentsRecorded++;
+                }
+
+                sub.NextBillingDate = nextBillingDate;
+                sub.UpdatedAt = utcNow;
+            }
+            catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException)
+            {
+                // Isolate malformed/overflowing records so remaining subscriptions continue processing.
+                LogSubscriptionProcessingError(logger, sub.Id, ex);
+            }
         }
 
         if (paymentsRecorded > 0 || trialsConverted > 0)
@@ -167,6 +177,9 @@ public sealed partial class BillingCycleProcessor(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipping billing cycle for subscription {SubscriptionId}: missing exchange rate {FromCurrency}->{ToCurrency}.")]
     private static partial void LogMissingRate(ILogger logger, Guid subscriptionId, string fromCurrency, string toCurrency);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Skipping subscription {SubscriptionId} due to invalid billing interval or date range.")]
+    private static partial void LogSubscriptionProcessingError(ILogger logger, Guid subscriptionId, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Billing cycle processed: {PaymentsRecorded} payments recorded, {TrialsConverted} trials converted, {Skipped} skipped for missing rate.")]
     private static partial void LogCycleSummary(ILogger logger, int paymentsRecorded, int trialsConverted, int skipped);

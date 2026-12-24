@@ -32,7 +32,8 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
             .MaximumLength(255);
 
         RuleFor(x => x.Password)
-            .NotEmpty();
+            .NotEmpty()
+            .MaximumLength(128);
     }
 }
 
@@ -41,7 +42,8 @@ public sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
     public RefreshRequestValidator()
     {
         RuleFor(x => x.RefreshToken)
-            .NotEmpty();
+            .NotEmpty()
+            .MaximumLength(256);
 
         RuleFor(x => x.DeviceName)
             .MaximumLength(100)
@@ -54,7 +56,8 @@ public sealed class LogoutRequestValidator : AbstractValidator<LogoutRequest>
     public LogoutRequestValidator()
     {
         RuleFor(x => x.RefreshToken)
-            .NotEmpty();
+            .NotEmpty()
+            .MaximumLength(256);
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
@@ -6,10 +7,11 @@ using Recura.Domain.Users;
 
 namespace Recura.Infrastructure.Notifications;
 
-public sealed class WebhookNotificationProvider(
+public sealed partial class WebhookNotificationProvider(
     HttpClient httpClient,
     WebhookUrlValidator urlValidator,
-    IOptions<NotificationOptions> optionsAccessor) : INotificationProvider
+    IOptions<NotificationOptions> optionsAccessor,
+    ILogger<WebhookNotificationProvider> logger) : INotificationProvider
 {
     public NotificationChannelType ChannelType => NotificationChannelType.Webhook;
 
@@ -29,7 +31,7 @@ public sealed class WebhookNotificationProvider(
             return NotificationDeliveryResult.Failed("Webhook URL is missing.");
         }
 
-        // Re-validate right before sending to protect against DNS rebinding and config changes.
+        // Re-validate right before sending (and ConnectCallback re-validates + pins IP at connect time).
         WebhookUrlValidationResult validation = await urlValidator.ValidateAsync(
             config.Url,
             optionsAccessor.Value.AllowLanHttpWebhooks,
@@ -56,10 +58,17 @@ public sealed class WebhookNotificationProvider(
 
         try
         {
-            using HttpResponseMessage response = await httpClient.PostAsJsonAsync(
-                new Uri(config.Url.Trim()),
-                body,
-                cancellationToken);
+            using HttpRequestMessage request = new(HttpMethod.Post, new Uri(config.Url.Trim()))
+            {
+                Content = JsonContent.Create(body),
+            };
+
+            if (!string.IsNullOrWhiteSpace(payload.IdempotencyKey))
+            {
+                request.Headers.TryAddWithoutValidation("Idempotency-Key", payload.IdempotencyKey);
+            }
+
+            using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
 
             return response.IsSuccessStatusCode
                 ? NotificationDeliveryResult.Succeeded
@@ -68,8 +77,12 @@ public sealed class WebhookNotificationProvider(
 #pragma warning disable CA1031 // Provider captures delivery failures into notification_logs.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return NotificationDeliveryResult.Failed($"Webhook delivery failed: {ex.Message}");
+            LogDeliveryFailed(logger, channel.Id, ex);
+            return NotificationDeliveryResult.Failed("Webhook delivery failed.");
         }
 #pragma warning restore CA1031
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Webhook delivery failed for channel {ChannelId}.")]
+    private static partial void LogDeliveryFailed(ILogger logger, Guid channelId, Exception exception);
 }

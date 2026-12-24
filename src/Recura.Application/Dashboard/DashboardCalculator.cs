@@ -36,6 +36,7 @@ public static class DashboardCalculator
         DateOnly firstOfMonth = new(asOfDate.Year, asOfDate.Month, 1);
         DateOnly lastOfMonth = new(asOfDate.Year, asOfDate.Month, DateTime.DaysInMonth(asOfDate.Year, asOfDate.Month));
 
+        SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
         HashSet<(Guid SubscriptionId, DateOnly BillingDate)> recordedPayments = [];
         decimal currentMonthSpent = 0m;
         if (currentMonthPayments is not null)
@@ -44,13 +45,28 @@ public static class DashboardCalculator
             {
                 if (payment.BillingDate >= firstOfMonth && payment.BillingDate <= lastOfMonth)
                 {
-                    currentMonthSpent += payment.AmountBase;
                     recordedPayments.Add((payment.SubscriptionId, payment.BillingDate));
+                    if (string.Equals(payment.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase))
+                    {
+                        currentMonthSpent += payment.AmountBase;
+                    }
+                    else
+                    {
+                        string originalCurrency = payment.CurrencyOriginal.Trim().ToUpperInvariant();
+                        decimal? converted = TryConvertToBase(payment.AmountOriginal, originalCurrency, normalizedBase, rates, normalizedPivot);
+                        if (converted is not null)
+                        {
+                            currentMonthSpent += converted.Value;
+                        }
+                        else
+                        {
+                            missingCurrencies.Add(originalCurrency);
+                        }
+                    }
                 }
             }
         }
 
-        SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
         Dictionary<Guid, CategoryAccumulator> categoryBuckets = [];
         CategoryAccumulator? uncategorizedBucket = null;
         List<UpcomingPaymentItem> upcoming7Days = [];

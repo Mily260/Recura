@@ -13,6 +13,8 @@ import {
 
 type ExportKind = 'json' | 'subscriptionsCsv' | 'paymentsCsv';
 
+const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+
 interface ParsedBackupSummary {
   categories: number;
   methods: number;
@@ -132,6 +134,13 @@ export function ManageDataPortability() {
     setSelectedFileName(file.name);
     setParsedData(null);
     setImportFileError(null);
+
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setIsReadingFile(false);
+      setImportFileError(t('dataPortability.fileTooLargeError'));
+      return;
+    }
+
     setIsReadingFile(true);
 
     try {

@@ -175,4 +175,70 @@ public sealed class NotificationEndpointsTests
         Assert.NotNull(bobAll);
         Assert.Empty(bobAll);
     }
+
+    [Fact]
+    public async Task WebPushValidatesEndpointRedactsSecretsAndRateLimitsTests()
+    {
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create(
+            extraConfig: new()
+            {
+                ["RateLimiting:Enabled"] = "true",
+                ["RateLimiting:NotificationTestPermitLimit"] = "1",
+                ["RateLimiting:WindowSeconds"] = "60",
+            });
+        using HttpClient anon = factory.CreateClient();
+
+        AuthResponse auth = await TestAppFactory.RegisterUserAsync(anon, "webpush-sec@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+
+        // Private and plain HTTP Web Push endpoints must be rejected.
+        HttpResponseMessage badLocal = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.WebPush,
+                true,
+                "{\"endpoint\":\"https://127.0.0.1/push\",\"p256dh\":\"secret-p256\",\"auth\":\"secret-auth\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, badLocal.StatusCode);
+
+        HttpResponseMessage badHttp = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.WebPush,
+                true,
+                "{\"endpoint\":\"http://fcm.googleapis.com/fcm/send/abc\",\"p256dh\":\"secret-p256\",\"auth\":\"secret-auth\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, badHttp.StatusCode);
+
+        // Valid public HTTPS Web Push channel is accepted, but p256dh/auth must be redacted in responses.
+        HttpResponseMessage createdResp = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.WebPush,
+                true,
+                "{\"endpoint\":\"https://fcm.googleapis.com/fcm/send/abc\",\"p256dh\":\"secret-p256\",\"auth\":\"secret-auth\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, createdResp.StatusCode);
+        string createdRaw = await createdResp.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("secret-p256", createdRaw, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-auth", createdRaw, StringComparison.Ordinal);
+        NotificationChannelResponse? created = await createdResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(TestAppFactory.JsonOptions);
+        Assert.NotNull(created);
+
+        string listRaw = await client.GetStringAsync(new Uri("/api/v1/notifications/channels", UriKind.Relative));
+        Assert.DoesNotContain("secret-p256", listRaw, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-auth", listRaw, StringComparison.Ordinal);
+        Assert.Contains("fcm.googleapis.com", listRaw, StringComparison.Ordinal);
+
+        // Rate limiting on /test returns 429 on second call.
+        HttpResponseMessage firstTest = await client.PostAsync(
+            new Uri($"/api/v1/notifications/channels/{created.Id}/test", UriKind.Relative),
+            content: null);
+        Assert.Equal(HttpStatusCode.OK, firstTest.StatusCode);
+
+        HttpResponseMessage secondTest = await client.PostAsync(
+            new Uri($"/api/v1/notifications/channels/{created.Id}/test", UriKind.Relative),
+            content: null);
+        Assert.Equal(HttpStatusCode.TooManyRequests, secondTest.StatusCode);
+    }
 }

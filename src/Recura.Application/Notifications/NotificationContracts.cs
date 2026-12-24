@@ -48,7 +48,8 @@ public sealed record NotificationPayload(
     string? SubscriptionName = null,
     decimal? Amount = null,
     string? Currency = null,
-    string? PaymentMethodName = null);
+    string? PaymentMethodName = null,
+    string? IdempotencyKey = null);
 
 public sealed record EmailChannelConfig(string? Email);
 

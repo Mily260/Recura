@@ -4,19 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('recura.theme');
-          var meta = document.querySelector('meta[name="color-scheme"]');
-          if (meta && (saved === 'light' || saved === 'dark')) {
-            meta.setAttribute('content', saved);
-          }
-        } catch (e) {
-          /* Ignore storage errors. */
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <title>Recura — Subscription Tracker</title>
     <meta
       name="description"

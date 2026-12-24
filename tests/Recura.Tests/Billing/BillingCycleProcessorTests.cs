@@ -185,6 +185,68 @@ public sealed class BillingCycleProcessorTests
         Assert.Equal(new DateOnly(2027, 1, 15), trialSub.NextBillingDate);
     }
 
+    [Fact]
+    public async Task OverflowingSubscriptionIsIsolatedAndSubsequentValidSubscriptionStillProcesses()
+    {
+        DateTimeOffset nowUtc = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        await using RecuraDbContext db = CreateDbContext();
+
+        User user = new()
+        {
+            Email = "isolate@example.com",
+            PasswordHash = "hash",
+            BaseCurrency = "PLN",
+            Timezone = "UTC",
+            Locale = "en",
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+        db.Users.Add(user);
+
+        Subscription poisonedTrial = new()
+        {
+            UserId = user.Id,
+            Name = "Poisoned Trial",
+            Status = SubscriptionStatus.Trial,
+            Amount = 10.00m,
+            Currency = "PLN",
+            IntervalUnit = BillingIntervalUnit.Week,
+            IntervalCount = int.MaxValue,
+            BillingAnchorDate = new DateOnly(2026, 12, 20),
+            NextBillingDate = new DateOnly(2026, 12, 20),
+            TrialEndDate = new DateOnly(2026, 12, 19),
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+
+        Subscription validSub = new()
+        {
+            UserId = user.Id,
+            Name = "Valid Sub",
+            Status = SubscriptionStatus.Active,
+            Amount = 25.00m,
+            Currency = "PLN",
+            IntervalUnit = BillingIntervalUnit.Month,
+            IntervalCount = 1,
+            BillingAnchorDate = new DateOnly(2026, 12, 18),
+            NextBillingDate = new DateOnly(2026, 12, 18),
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+
+        db.Subscriptions.AddRange(poisonedTrial, validSub);
+        await db.SaveChangesAsync();
+
+        BillingCycleProcessor processor = CreateProcessor(db, nowUtc);
+        BillingCycleRunResult result = await processor.ProcessDueCyclesAsync(CancellationToken.None);
+
+        Assert.Equal(0, result.TrialsConverted);
+        Assert.Equal(1, result.PaymentsRecorded);
+        Assert.Equal(SubscriptionStatus.Trial, poisonedTrial.Status);
+        Assert.Single(await db.PaymentRecords.ToListAsync());
+        Assert.Equal(new DateOnly(2027, 1, 18), validSub.NextBillingDate);
+    }
+
     private sealed class NoOpExchangeRateClient : IExchangeRateClient
     {
         public Task<ExchangeRateSnapshot?> FetchLatestAsync(CancellationToken cancellationToken) =>

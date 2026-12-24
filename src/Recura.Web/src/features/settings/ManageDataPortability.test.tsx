@@ -235,4 +235,25 @@ describe('ManageDataPortability', () => {
       }),
     );
   });
+
+  it('rejects files larger than 5 MB before reading them', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderComponent();
+
+    const oversizedFile = new File(['{}'], 'huge.json', { type: 'application/json' });
+    Object.defineProperty(oversizedFile, 'size', { value: 5 * 1024 * 1024 + 1 });
+    const textSpy = vi.fn();
+    Object.defineProperty(oversizedFile, 'text', { value: textSpy });
+    const readAsTextSpy = vi.spyOn(FileReader.prototype, 'readAsText');
+
+    const fileInput = screen.getByLabelText('Backup JSON file');
+    fireEvent.change(fileInput, { target: { files: [oversizedFile] } });
+
+    expect(await screen.findByText('Backup file exceeds the 5 MB limit.')).toBeInTheDocument();
+    expect(textSpy).not.toHaveBeenCalled();
+    expect(readAsTextSpy).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

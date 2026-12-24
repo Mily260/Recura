@@ -36,13 +36,15 @@ public static class DataPortabilityEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/import", ImportJsonAsync)
+            .RequireRateLimiting("data-import")
             .WithName("ImportDataJson")
             .WithSummary("Imports a Recura JSON backup in Merge or Replace mode.")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxImportBodyBytes))
             .Produces<ImportDataResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         return apiV1;
     }

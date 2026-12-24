@@ -82,6 +82,49 @@ public sealed class WebhookUrlValidatorTests
         Assert.False(result.IsValid);
     }
 
+    [Theory]
+    [InlineData("http://push.example.com/sub")]
+    [InlineData("https://127.0.0.1/sub")]
+    [InlineData("https://192.168.1.10/sub")]
+    [InlineData("https://10.0.0.1/sub")]
+    [InlineData("https://[fc00::1]/sub")]
+    [InlineData("https://[64:ff9b::1]/sub")]
+    [InlineData("https://0.0.0.0/sub")]
+    [InlineData("https://169.254.169.254/sub")]
+    public async Task DisallowingPrivateHttpsRejectsNonPublicAndHttpEndpoints(string url)
+    {
+        WebhookUrlValidator validator = CreateValidator([]);
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(
+            url,
+            allowLanHttp: false,
+            CancellationToken.None,
+            requireDnsResolution: true,
+            allowPrivateHttps: false);
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task PublicHttpsPopulatesResolvedAddressesForPinning()
+    {
+        IPAddress expected = IPAddress.Parse("93.184.216.34");
+        WebhookUrlValidator validator = CreateValidator(new()
+        {
+            ["push.example.com"] = [expected],
+        });
+
+        WebhookUrlValidationResult result = await validator.ValidateAsync(
+            "https://push.example.com/sub",
+            allowLanHttp: false,
+            CancellationToken.None,
+            requireDnsResolution: true,
+            allowPrivateHttps: false);
+
+        Assert.True(result.IsValid);
+        Assert.NotNull(result.ResolvedAddresses);
+        Assert.Equal([expected], result.ResolvedAddresses);
+    }
+
     private sealed class FakeDnsResolver(Dictionary<string, IPAddress[]> map) : IDnsResolver
     {
         public Task<IPAddress[]> GetHostAddressesAsync(string host, CancellationToken cancellationToken)

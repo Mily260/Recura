@@ -48,6 +48,9 @@ public sealed record SubscriptionResponse(
 
 public sealed class SubscriptionRequestValidator : AbstractValidator<SubscriptionRequest>
 {
+    public static readonly DateOnly MinAllowedDate = new(1970, 1, 1);
+    public static readonly DateOnly MaxAllowedDate = new(2100, 12, 31);
+
     public SubscriptionRequestValidator()
     {
         RuleFor(x => x.Name)
@@ -82,12 +85,22 @@ public sealed class SubscriptionRequestValidator : AbstractValidator<Subscriptio
             .IsInEnum();
 
         RuleFor(x => x.IntervalCount)
-            .GreaterThan(0);
+            .GreaterThan(0)
+            .Must((request, count) => IsAllowedIntervalCount(request.IntervalUnit, count))
+            .WithMessage("IntervalCount exceeds the allowed maximum for the selected billing unit.");
+
+        RuleFor(x => x.BillingAnchorDate)
+            .Must(IsAllowedDate)
+            .WithMessage($"BillingAnchorDate must be between {MinAllowedDate:yyyy-MM-dd} and {MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.TrialEndDate)
             .NotNull()
             .When(x => x.Status == SubscriptionStatus.Trial)
             .WithMessage("TrialEndDate is required when Status is Trial.");
+
+        RuleFor(x => x.TrialEndDate)
+            .Must(d => !d.HasValue || IsAllowedDate(d.Value))
+            .WithMessage($"TrialEndDate must be between {MinAllowedDate:yyyy-MM-dd} and {MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.NotifyDaysBefore)
             .InclusiveBetween(0, 365);
@@ -98,6 +111,19 @@ public sealed class SubscriptionRequestValidator : AbstractValidator<Subscriptio
             .When(x => !string.IsNullOrWhiteSpace(x.CancelUrl))
             .WithMessage("CancelUrl must be a valid HTTP or HTTPS URL.");
     }
+
+    public static bool IsAllowedIntervalCount(BillingIntervalUnit unit, int count) =>
+        count > 0 && count <= unit switch
+        {
+            BillingIntervalUnit.Day => 3650,
+            BillingIntervalUnit.Week => 520,
+            BillingIntervalUnit.Month => 120,
+            BillingIntervalUnit.Year => 100,
+            _ => 0,
+        };
+
+    public static bool IsAllowedDate(DateOnly date) =>
+        date >= MinAllowedDate && date <= MaxAllowedDate;
 
     private static bool IsValidHttpUrl(string? value)
     {

@@ -1,5 +1,6 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using Recura.Application.Notifications;
@@ -8,7 +9,9 @@ using Recura.Domain.Users;
 
 namespace Recura.Infrastructure.Notifications;
 
-public sealed class SmtpNotificationProvider(IOptions<SmtpOptions> optionsAccessor) : INotificationProvider
+public sealed partial class SmtpNotificationProvider(
+    IOptions<SmtpOptions> optionsAccessor,
+    ILogger<SmtpNotificationProvider> logger) : INotificationProvider
 {
     public NotificationChannelType ChannelType => NotificationChannelType.Email;
 
@@ -40,9 +43,10 @@ public sealed class SmtpNotificationProvider(IOptions<SmtpOptions> optionsAccess
             message.Body = new TextPart("plain") { Text = payload.Message };
 
             using SmtpClient client = new();
+            // Require TLS/STARTTLS unconditionally so credentials and messages never fall back to plaintext.
             SecureSocketOptions socketOptions = options.UseSsl
                 ? SecureSocketOptions.SslOnConnect
-                : SecureSocketOptions.StartTlsWhenAvailable;
+                : SecureSocketOptions.StartTls;
 
             await client.ConnectAsync(options.Host.Trim(), options.Port, socketOptions, cancellationToken);
 
@@ -62,8 +66,12 @@ public sealed class SmtpNotificationProvider(IOptions<SmtpOptions> optionsAccess
 #pragma warning disable CA1031 // Provider captures delivery failures into notification_logs.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return NotificationDeliveryResult.Failed($"SMTP delivery failed: {ex.Message}");
+            LogDeliveryFailed(logger, channel.Id, ex);
+            return NotificationDeliveryResult.Failed("SMTP delivery failed.");
         }
 #pragma warning restore CA1031
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "SMTP delivery failed for channel {ChannelId}.")]
+    private static partial void LogDeliveryFailed(ILogger logger, Guid channelId, Exception exception);
 }

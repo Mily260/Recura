@@ -313,4 +313,102 @@ describe('Auth flow', () => {
     expect(getTokens()?.accessToken).toBe('valid-access');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
+
+  it('clears cached notification channels across logout and 401 session expiry', async () => {
+    const aliceUser: UserProfile = { ...sampleUser, email: 'alice@example.com' };
+    const bobUser: UserProfile = {
+      ...sampleUser,
+      id: '01950000-0000-7000-8000-000000000002',
+      email: 'bob@example.com',
+    };
+
+    let activeUser: 'alice' | 'bob' = 'alice';
+    let failSession = false;
+
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/config') {
+          return mockJsonResponse({ allowRegistration: true });
+        }
+        if (url === '/api/v1/auth/me') {
+          if (failSession) {
+            return mockJsonResponse({ title: 'Unauthorized' }, 401);
+          }
+          return mockJsonResponse(activeUser === 'alice' ? aliceUser : bobUser);
+        }
+        if (url === '/api/v1/auth/refresh' && init?.method === 'POST') {
+          return mockJsonResponse({ title: 'Unauthorized' }, 401);
+        }
+        if (url === '/api/v1/auth/logout' && init?.method === 'POST') {
+          return mockJsonResponse(undefined, 204);
+        }
+        if (url === '/api/v1/auth/login' && init?.method === 'POST') {
+          return mockJsonResponse({
+            accessToken: 'bob-access',
+            accessTokenExpiresAt: '2026-12-22T12:15:00Z',
+            refreshToken: 'bob-refresh',
+            refreshTokenExpiresAt: '2027-01-21T12:00:00Z',
+            user: bobUser,
+          });
+        }
+        if (url === '/api/v1/notifications/channels') {
+          if (activeUser === 'alice') {
+            return mockJsonResponse([
+              {
+                id: 'ch-alice',
+                type: 'Webhook',
+                isEnabled: true,
+                configJson: '{"url":"https://alice-secret.example/hook"}',
+                createdAt: '2026-12-22T12:00:00Z',
+                updatedAt: '2026-12-22T12:00:00Z',
+              },
+            ]);
+          }
+          return mockJsonResponse([
+            {
+              id: 'ch-bob',
+              type: 'Webhook',
+              isEnabled: true,
+              configJson: '{"url":"https://bob-safe.example/hook"}',
+              createdAt: '2026-12-22T12:00:00Z',
+              updatedAt: '2026-12-22T12:00:00Z',
+            },
+          ]);
+        }
+        return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 1. Alice logs in and views her notification webhook.
+    setTokens({ accessToken: 'alice-access', refreshToken: 'alice-refresh' });
+    renderApp();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Notifications' }));
+    expect(await screen.findByText('https://alice-secret.example/hook')).toBeInTheDocument();
+
+    // 2. Alice logs out, Bob logs in -> Alice's webhook must never appear.
+    activeUser = 'bob';
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    fireEvent.change(await screen.findByLabelText('Email address'), {
+      target: { value: 'bob@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'StrongPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Notifications' }));
+    expect(await screen.findByText('https://bob-safe.example/hook')).toBeInTheDocument();
+    expect(screen.queryByText('https://alice-secret.example/hook')).not.toBeInTheDocument();
+
+    // 3. Session expiry (401 on refresh) clears tokens and cached data cleanly.
+    failSession = true;
+    clearTokens();
+    expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
+    expect(screen.queryByText('https://bob-safe.example/hook')).not.toBeInTheDocument();
+  });
 });

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Recura.Application.Common;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
@@ -44,15 +45,16 @@ public sealed partial class NotificationProcessor(
         }
 
         List<Guid> userIds = users.Select(u => u.Id).ToList();
-        List<NotificationLog> existingSentLogs = await dbContext.NotificationLogs
+        List<NotificationLog> existingClaimedLogs = await dbContext.NotificationLogs
             .AsNoTracking()
-            .Where(l => userIds.Contains(l.UserId) && l.Status == NotificationDeliveryStatus.Sent)
+            .Where(l => userIds.Contains(l.UserId) &&
+                        (l.Status == NotificationDeliveryStatus.Sent || l.Status == NotificationDeliveryStatus.Pending))
             .ToListAsync(cancellationToken);
 
         HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentSubKeys = [];
         HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentCardKeys = [];
 
-        foreach (NotificationLog log in existingSentLogs)
+        foreach (NotificationLog log in existingClaimedLogs)
         {
             if (log.SubscriptionId is Guid subId)
             {
@@ -68,7 +70,6 @@ public sealed partial class NotificationProcessor(
         int sent = 0;
         int failed = 0;
         int skipped = 0;
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
 
         foreach (User user in users)
         {
@@ -95,18 +96,29 @@ public sealed partial class NotificationProcessor(
                             continue;
                         }
 
-                        NotificationDeliveryResult result = await DeliverAsync(user, channel, alert.Payload, cancellationToken);
-                        dbContext.NotificationLogs.Add(new NotificationLog
+                        NotificationLog? claim = await TryClaimDeliveryAsync(
+                            user.Id,
+                            subId,
+                            null,
+                            channel.Type,
+                            alert.Payload.TargetDate,
+                            alert.Payload.Kind,
+                            cancellationToken);
+
+                        if (claim is null)
                         {
-                            UserId = user.Id,
-                            SubscriptionId = subId,
-                            ChannelType = channel.Type,
-                            TargetDate = alert.Payload.TargetDate,
-                            NotificationKind = alert.Payload.Kind,
-                            SentAt = utcNow,
-                            Status = result.Success ? NotificationDeliveryStatus.Sent : NotificationDeliveryStatus.Failed,
-                            ErrorMessage = Truncate(result.ErrorMessage),
-                        });
+                            sentSubKeys.Add(key);
+                            skipped++;
+                            continue;
+                        }
+
+                        NotificationPayload payload = alert.Payload with
+                        {
+                            IdempotencyKey = $"recura-{subId:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
+                        };
+
+                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
+                        await CompleteClaimAsync(claim, result, cancellationToken);
 
                         if (result.Success)
                         {
@@ -127,18 +139,29 @@ public sealed partial class NotificationProcessor(
                             continue;
                         }
 
-                        NotificationDeliveryResult result = await DeliverAsync(user, channel, alert.Payload, cancellationToken);
-                        dbContext.NotificationLogs.Add(new NotificationLog
+                        NotificationLog? claim = await TryClaimDeliveryAsync(
+                            user.Id,
+                            null,
+                            pmId,
+                            channel.Type,
+                            alert.Payload.TargetDate,
+                            alert.Payload.Kind,
+                            cancellationToken);
+
+                        if (claim is null)
                         {
-                            UserId = user.Id,
-                            PaymentMethodId = pmId,
-                            ChannelType = channel.Type,
-                            TargetDate = alert.Payload.TargetDate,
-                            NotificationKind = alert.Payload.Kind,
-                            SentAt = utcNow,
-                            Status = result.Success ? NotificationDeliveryStatus.Sent : NotificationDeliveryStatus.Failed,
-                            ErrorMessage = Truncate(result.ErrorMessage),
-                        });
+                            sentCardKeys.Add(key);
+                            skipped++;
+                            continue;
+                        }
+
+                        NotificationPayload payload = alert.Payload with
+                        {
+                            IdempotencyKey = $"recura-{pmId:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
+                        };
+
+                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
+                        await CompleteClaimAsync(claim, result, cancellationToken);
 
                         if (result.Success)
                         {
@@ -156,7 +179,6 @@ public sealed partial class NotificationProcessor(
 
         if (sent > 0 || failed > 0)
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
             LogNotificationSummary(logger, sent, failed, skipped);
         }
 
@@ -179,6 +201,52 @@ public sealed partial class NotificationProcessor(
             localToday);
 
         return await DeliverAsync(user, channel, payload, cancellationToken);
+    }
+
+    private async Task<NotificationLog?> TryClaimDeliveryAsync(
+        Guid userId,
+        Guid? subscriptionId,
+        Guid? paymentMethodId,
+        NotificationChannelType channelType,
+        DateOnly targetDate,
+        NotificationKind kind,
+        CancellationToken cancellationToken)
+    {
+        NotificationLog claim = new()
+        {
+            UserId = userId,
+            SubscriptionId = subscriptionId,
+            PaymentMethodId = paymentMethodId,
+            ChannelType = channelType,
+            TargetDate = targetDate,
+            NotificationKind = kind,
+            SentAt = timeProvider.GetUtcNow(),
+            Status = NotificationDeliveryStatus.Pending,
+        };
+
+        dbContext.NotificationLogs.Add(claim);
+        try
+        {
+            // Persist Pending before calling external providers so crashes/concurrent workers never double-send.
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return claim;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            dbContext.Entry(claim).State = EntityState.Detached;
+            return null;
+        }
+    }
+
+    private async Task CompleteClaimAsync(
+        NotificationLog claim,
+        NotificationDeliveryResult result,
+        CancellationToken cancellationToken)
+    {
+        claim.SentAt = timeProvider.GetUtcNow();
+        claim.Status = result.Success ? NotificationDeliveryStatus.Sent : NotificationDeliveryStatus.Failed;
+        claim.ErrorMessage = Truncate(result.ErrorMessage);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<NotificationDeliveryResult> DeliverAsync(

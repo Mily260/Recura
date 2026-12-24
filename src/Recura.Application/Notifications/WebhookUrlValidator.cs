@@ -14,9 +14,15 @@ public sealed class SystemDnsResolver : IDnsResolver
         Dns.GetHostAddressesAsync(host, cancellationToken);
 }
 
-public sealed record WebhookUrlValidationResult(bool IsValid, string? ErrorMessage)
+public sealed record WebhookUrlValidationResult(
+    bool IsValid,
+    string? ErrorMessage,
+    IReadOnlyList<IPAddress>? ResolvedAddresses = null)
 {
     public static WebhookUrlValidationResult Valid { get; } = new(true, null);
+
+    public static WebhookUrlValidationResult ValidWith(IReadOnlyList<IPAddress> addresses) =>
+        new(true, null, addresses);
 
     public static WebhookUrlValidationResult Invalid(string errorMessage) => new(false, errorMessage);
 }
@@ -29,7 +35,8 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
         string? url,
         bool allowLanHttp,
         CancellationToken cancellationToken,
-        bool requireDnsResolution = false)
+        bool requireDnsResolution = false,
+        bool allowPrivateHttps = true)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -68,10 +75,10 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
             }
             catch (SocketException)
             {
-                if (isHttp)
+                if (isHttp || !allowPrivateHttps)
                 {
                     return WebhookUrlValidationResult.Invalid(
-                        "Could not resolve webhook hostname to verify it belongs to a private LAN network.");
+                        "Could not resolve target hostname to verify its network address.");
                 }
 
                 return requireDnsResolution
@@ -82,19 +89,20 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
 
         if (addresses.Length == 0)
         {
-            return isHttp || requireDnsResolution
+            return isHttp || requireDnsResolution || !allowPrivateHttps
                 ? WebhookUrlValidationResult.Invalid("Webhook hostname did not resolve to any IP address.")
                 : WebhookUrlValidationResult.Valid;
         }
 
+        List<IPAddress> normalizedAddresses = new(addresses.Length);
         foreach (IPAddress rawIp in addresses)
         {
             IPAddress ip = Normalize(rawIp);
 
-            if (IsMetadataOrLinkLocal(ip))
+            if (IsMetadataLinkLocalOrSpecial(ip))
             {
                 return WebhookUrlValidationResult.Invalid(
-                    "Webhook URL must not target link-local or cloud metadata addresses.");
+                    "Target URL must not target link-local, metadata, unspecified, multicast, or NAT64 addresses.");
             }
 
             if (isHttp && !IsPrivateOrLoopback(ip))
@@ -102,25 +110,57 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
                 return WebhookUrlValidationResult.Invalid(
                     "HTTP webhooks are only allowed for private LAN or loopback addresses.");
             }
+
+            if (!allowPrivateHttps && IsPrivateOrLoopback(ip))
+            {
+                return WebhookUrlValidationResult.Invalid(
+                    "Target URL must not resolve to a private or loopback address.");
+            }
+
+            normalizedAddresses.Add(ip);
         }
 
-        return WebhookUrlValidationResult.Valid;
+        return WebhookUrlValidationResult.ValidWith(normalizedAddresses);
     }
 
     private static IPAddress Normalize(IPAddress address) =>
         address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 
-    private static bool IsMetadataOrLinkLocal(IPAddress address)
+    private static bool IsMetadataLinkLocalOrSpecial(IPAddress address)
     {
         if (address.AddressFamily == AddressFamily.InterNetwork)
         {
             byte[] bytes = address.GetAddressBytes();
-            return bytes[0] == 169 && bytes[1] == 254;
+            // 0.0.0.0/8 (unspecified), 169.254.0.0/16 (link-local/metadata), 224.0.0.0/4 (multicast), 255.255.255.255 (broadcast).
+            return bytes[0] == 0
+                   || (bytes[0] == 169 && bytes[1] == 254)
+                   || bytes[0] is >= 224 and <= 239
+                   || (bytes[0] == 255 && bytes[1] == 255 && bytes[2] == 255 && bytes[3] == 255);
         }
 
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            return address.IsIPv6LinkLocal || address.Equals(AwsMetadataIpv6);
+            if (address.Equals(IPAddress.IPv6Any) ||
+                address.IsIPv6LinkLocal ||
+                address.IsIPv6Multicast ||
+                address.Equals(AwsMetadataIpv6))
+            {
+                return true;
+            }
+
+            // Block NAT64 well-known (64:ff9b::/96) and local-use (64:ff9b:1::/48) prefixes to prevent IPv4 filter bypass.
+            byte[] bytes = address.GetAddressBytes();
+            bool isNat64Prefix = bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B;
+            if (isNat64Prefix)
+            {
+                bool isWellKnown96 = bytes[4] == 0 && bytes[5] == 0 && bytes[6] == 0 && bytes[7] == 0 &&
+                                     bytes[8] == 0 && bytes[9] == 0 && bytes[10] == 0 && bytes[11] == 0;
+                bool isLocalUse48 = bytes[4] == 0x00 && bytes[5] == 0x01;
+                if (isWellKnown96 || isLocalUse48)
+                {
+                    return true;
+                }
+            }
         }
 
         return false;

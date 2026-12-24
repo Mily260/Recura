@@ -562,12 +562,12 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
 
             entity.HasIndex(nl => new { nl.SubscriptionId, nl.TargetDate, nl.NotificationKind, nl.ChannelType })
                 .IsUnique()
-                .HasFilter("status = 'Sent' AND subscription_id IS NOT NULL")
+                .HasFilter("status IN ('Pending', 'Sent') AND subscription_id IS NOT NULL")
                 .HasDatabaseName("ix_notification_logs_sub_idempotency");
 
             entity.HasIndex(nl => new { nl.PaymentMethodId, nl.TargetDate, nl.NotificationKind, nl.ChannelType })
                 .IsUnique()
-                .HasFilter("status = 'Sent' AND payment_method_id IS NOT NULL")
+                .HasFilter("status IN ('Pending', 'Sent') AND payment_method_id IS NOT NULL")
                 .HasDatabaseName("ix_notification_logs_card_idempotency");
 
             entity.HasOne(nl => nl.User)

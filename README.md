@@ -57,7 +57,7 @@ cd recura
 cp .env.example .env
 ```
 
-2. Edit `.env` and set strong values for `POSTGRES_PASSWORD` and `JWT_SECRET` (minimum 32 random characters). Optionally configure SMTP and Web Push keys.
+2. Edit `.env` and set strong random values for the required `POSTGRES_PASSWORD` and `JWT_SECRET` (e.g. `openssl rand -hex 32`). Optionally configure SMTP and Web Push keys.
 
 3. Start Recura:
 
@@ -65,7 +65,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Recura will build and start at `http://localhost:8080` with automatic database migrations (`AUTO_MIGRATE=true`). Check container health with `docker compose ps` (both `postgres` and `recura` include built-in healthchecks).
+Recura binds to `127.0.0.1:8080` by default with automatic database migrations (`AUTO_MIGRATE=true`). Set `APP_BIND_ADDRESS=0.0.0.0` only when exposing it through a TLS reverse proxy or trusted LAN, and configure `ForwardedHeaders__KnownProxies__0` to your proxy IP so client IPs and HTTPS scheme are preserved. Check container health with `docker compose ps` (both `postgres` and `recura` include built-in healthchecks).
 
 ### Environment Variables
 
@@ -73,6 +73,7 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
+| `APP_BIND_ADDRESS` | `127.0.0.1` | Host interface bound to `APP_PORT`. Keep `127.0.0.1` for local/reverse-proxy setups. |
 | `APP_PORT` | `8080` | Host port mapped to container port `8080`. |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | ASP.NET Core runtime environment. |
 | `AUTO_MIGRATE` | `true` | Automatically applies pending EF Core database migrations on startup. |
@@ -80,9 +81,9 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 | `ALLOW_LAN_HTTP_WEBHOOKS` | `false` | Allows plain HTTP webhook URLs for private LAN/Docker/loopback hosts only. HTTPS is allowed everywhere except cloud metadata endpoints. |
 | `POSTGRES_DB` | `recura` | PostgreSQL database name. |
 | `POSTGRES_USER` | `recura` | PostgreSQL username. |
-| `POSTGRES_PASSWORD` | `recura_dev_password` | PostgreSQL password. **Change this in `.env` before deployment.** |
+| `POSTGRES_PASSWORD` | *(required)* | PostgreSQL password. Must be set in `.env` before starting Compose. |
 | `POSTGRES_PORT` | `5432` | Host port bound to `127.0.0.1` for PostgreSQL. |
-| `JWT_SECRET` | *(placeholder)* | Signing key for JWT access tokens (must be cryptographically random, >= 32 chars). **Change this in `.env`.** |
+| `JWT_SECRET` | *(required)* | Signing key for JWT access tokens (cryptographically random, >= 32 bytes, non-placeholder). Must be set in `.env`. |
 | `JWT_ISSUER` | `recura` | Expected JWT issuer claim. |
 | `JWT_AUDIENCE` | `recura` | Expected JWT audience claim. |
 | `SMTP_HOST` | *(empty)* | Optional SMTP server hostname for e-mail notifications. |
@@ -90,6 +91,7 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 | `SMTP_USERNAME` | *(empty)* | SMTP authentication username. |
 | `SMTP_PASSWORD` | *(empty)* | SMTP authentication password. |
 | `SMTP_FROM` | *(empty)* | Sender e-mail address used for outgoing notifications. |
+| `SMTP_USE_SSL` | `false` | `true` for implicit TLS (port 465); `false` requires STARTTLS (port 587) with no plaintext fallback. |
 | `WEBPUSH_SUBJECT` | *(empty)* | VAPID subject URI (e.g., `mailto:admin@example.com` in `.env.example`). |
 | `WEBPUSH_PUBLIC_KEY` | *(empty)* | VAPID public key for browser/PWA Web Push notifications. |
 | `WEBPUSH_PRIVATE_KEY` | *(empty)* | VAPID private key for browser/PWA Web Push notifications. |
