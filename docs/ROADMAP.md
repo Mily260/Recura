@@ -39,3 +39,11 @@ Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE6.md`](./PLAN_PHASE6.m
 * **Krok 6.1:** Reset hasła przez jednorazowy link e-mail (`POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, token SHA-256 w DB, `PUBLIC_BASE_URL` + SMTP, unieważnienie refresh tokenów, ekrany forgot/reset w UI).
 * **Krok 6.2:** Widok kalendarza (`/calendar`), 12-miesięczna prognoza wydatków (`GET /api/v1/calendar`, `GET /api/v1/forecast`) oraz prywatny subskrybowalny kanał iCal z rotowanym tokenem (`GET/POST/DELETE /api/v1/calendar/feed`, `GET /api/v1/calendar/feed/{token}.ics`).
 * **Krok 6.3:** Historia cen i wykrywanie podwyżek na bazie `payment_records` (`GET /api/v1/subscriptions/{id}/price-history`, `GET /api/v1/price-changes`), wykres cen + *Lifetime Spend* w modalu subskrypcji oraz plakietki zmian cen na liście i Dashboardzie.
+
+## Faza 7: Okresy promocyjne, Presety powiadomień, Tokeny API (PAT) i OIDC/SSO
+Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE7.md`](./PLAN_PHASE7.md).
+* **Krok 7.1:** Okresy promocyjne subskrypcji (`PromoAmount`, `PromoEndsOn`, spójne `GetEffectiveAmount(onDate)` w Dashboardzie, Kalendarzu, Prognozie, `BillingCycleProcessor`, powiadomieniach i eksporcie/imporcie).
+* **Krok 7.2:** Presety powiadomień dla kanału Webhook (`Generic`, `Discord`, `Ntfy`, `Gotify`, `Telegram`, `HomeAssistant`) wraz z UI i redakcją tokenów.
+* **Krok 7.3:** Tokeny API / Personal Access Tokens (`rec_...`, zakresy `ReadOnly`/`ReadWrite`, hash SHA-256 w `api_tokens`, zarządzanie w Ustawieniach).
+* **Krok 7.4:** Wielu providerów OIDC/SSO w bazie danych (PKCE + JWKS, automatyczne linkowanie po `email_verified=true`), rola administratora (`IsAdmin` dla pierwszego konta / `ADMIN_EMAIL`), szyfrowanie `ClientSecret` i panel konfiguracji OIDC w Ustawieniach.
+
