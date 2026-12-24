@@ -12,6 +12,7 @@ appsettings.*.Local.json
 *.p12
 *.jks
 *.keystore
+Library/
 
 # ==============================================================================
 # .NET / C# (Backend & Tests)
