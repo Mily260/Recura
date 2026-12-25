@@ -21,7 +21,8 @@ public sealed record OidcPendingState(
     Guid ProviderId,
     string CodeVerifier,
     string Nonce,
-    string RedirectUri);
+    string RedirectUri,
+    bool IsMobile = false);
 
 public sealed record OidcValidatedIdentity(
     string Subject,
@@ -44,7 +45,8 @@ public sealed class OidcFlowService(
     public async Task<string> BuildAuthorizeUrlAsync(
         OidcProvider provider,
         string redirectUri,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isMobile = false)
     {
         OidcDiscoveryDocument discovery = await FetchDiscoveryAsync(provider.Issuer, cancellationToken);
 
@@ -53,7 +55,7 @@ public sealed class OidcFlowService(
         string codeVerifier = RandomToken();
         string codeChallenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
 
-        cache.Set(StateKey(state), new OidcPendingState(provider.Id, codeVerifier, nonce, redirectUri), StateLifetime);
+        cache.Set(StateKey(state), new OidcPendingState(provider.Id, codeVerifier, nonce, redirectUri, isMobile), StateLifetime);
 
         Dictionary<string, string?> query = new()
         {

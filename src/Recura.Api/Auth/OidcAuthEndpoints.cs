@@ -12,6 +12,7 @@ namespace Recura.Api.Auth;
 public static partial class OidcAuthEndpoints
 {
     private const long MaxBodyBytes = 64 * 1024;
+    private const string MobileCallbackBase = "recura://auth/callback";
 
     public static RouteGroupBuilder MapOidcAuthEndpoints(this RouteGroupBuilder apiV1)
     {
@@ -69,6 +70,7 @@ public static partial class OidcAuthEndpoints
 
     private static async Task<IResult> StartLoginAsync(
         string slug,
+        string? client,
         HttpContext httpContext,
         RecuraDbContext dbContext,
         OidcFlowService oidcFlow,
@@ -76,6 +78,7 @@ public static partial class OidcAuthEndpoints
         ILogger<OidcFlowService> logger,
         CancellationToken cancellationToken)
     {
+        bool isMobile = string.Equals(client, "mobile", StringComparison.OrdinalIgnoreCase);
         string normalizedSlug = slug.Trim().ToLowerInvariant();
         OidcProvider? provider = await dbContext.OidcProviders
             .AsNoTracking()
@@ -89,14 +92,14 @@ public static partial class OidcAuthEndpoints
         string callbackUrl = BuildCallbackUrl(configuration, httpContext.Request, provider.Slug);
         try
         {
-            string authorizeUrl = await oidcFlow.BuildAuthorizeUrlAsync(provider, callbackUrl, cancellationToken);
+            string authorizeUrl = await oidcFlow.BuildAuthorizeUrlAsync(provider, callbackUrl, cancellationToken, isMobile);
             return Results.Redirect(authorizeUrl);
         }
-#pragma warning disable CA1031 // Provider discovery failure redirects back cleanly to the SPA.
+#pragma warning disable CA1031 // Provider discovery failure redirects back cleanly to the client.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogOidcStartFailed(logger, provider.Slug, ex);
-            return Results.Redirect("/?oidc_error=provider_error");
+            return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=provider_error"));
         }
 #pragma warning restore CA1031
     }
@@ -115,7 +118,10 @@ public static partial class OidcAuthEndpoints
     {
         if (!string.IsNullOrWhiteSpace(error))
         {
-            return Results.Redirect("/?oidc_error=denied");
+            bool errorIsMobile = !string.IsNullOrWhiteSpace(state) &&
+                oidcFlow.TryConsumeState(state, out OidcPendingState? errorPending) &&
+                errorPending?.IsMobile == true;
+            return Results.Redirect(BuildClientRedirect(errorIsMobile, "oidc_error=denied"));
         }
 
         if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state) ||
@@ -124,6 +130,7 @@ public static partial class OidcAuthEndpoints
             return Results.Redirect("/?oidc_error=invalid_state");
         }
 
+        bool isMobile = pending.IsMobile;
         string normalizedSlug = slug.Trim().ToLowerInvariant();
         OidcProvider? provider = await dbContext.OidcProviders
             .AsNoTracking()
@@ -131,7 +138,7 @@ public static partial class OidcAuthEndpoints
 
         if (provider is null)
         {
-            return Results.Redirect("/?oidc_error=provider_unavailable");
+            return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=provider_unavailable"));
         }
 
         OidcValidatedIdentity identity;
@@ -139,11 +146,11 @@ public static partial class OidcAuthEndpoints
         {
             identity = await oidcFlow.ExchangeCodeAndValidateIdTokenAsync(provider, pending, code, cancellationToken);
         }
-#pragma warning disable CA1031 // Invalid/failed token exchange returns a generic SPA error code.
+#pragma warning disable CA1031 // Invalid/failed token exchange returns a generic client error code.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogOidcCallbackFailed(logger, provider.Slug, ex);
-            return Results.Redirect("/?oidc_error=token_exchange_failed");
+            return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=token_exchange_failed"));
         }
 #pragma warning restore CA1031
 
@@ -167,7 +174,7 @@ public static partial class OidcAuthEndpoints
         {
             if (string.IsNullOrWhiteSpace(identity.Email))
             {
-                return Results.Redirect("/?oidc_error=email_missing");
+                return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=email_missing"));
             }
 
             User? byEmail = await dbContext.Users
@@ -177,7 +184,7 @@ public static partial class OidcAuthEndpoints
             {
                 if (!identity.EmailVerified)
                 {
-                    return Results.Redirect("/?oidc_error=email_unverified");
+                    return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=email_unverified"));
                 }
 
                 user = byEmail;
@@ -201,7 +208,7 @@ public static partial class OidcAuthEndpoints
             {
                 if (!provider.AutoRegister)
                 {
-                    return Results.Redirect("/?oidc_error=registration_disabled");
+                    return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=registration_disabled"));
                 }
 
                 bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
@@ -228,7 +235,7 @@ public static partial class OidcAuthEndpoints
         }
 
         string exchangeCode = oidcFlow.IssueExchangeCode(user.Id);
-        return Results.Redirect($"/?oidc_code={Uri.EscapeDataString(exchangeCode)}");
+        return Results.Redirect(BuildClientRedirect(isMobile, $"oidc_code={Uri.EscapeDataString(exchangeCode)}"));
     }
 
     private static async Task<IResult> ExchangeAsync(
@@ -265,6 +272,9 @@ public static partial class OidcAuthEndpoints
         await dbContext.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(response);
     }
+
+    private static string BuildClientRedirect(bool isMobile, string query) =>
+        isMobile ? $"{MobileCallbackBase}?{query}" : $"/?{query}";
 
     private static string BuildCallbackUrl(IConfiguration configuration, HttpRequest request, string slug)
     {
