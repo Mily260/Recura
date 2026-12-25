@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Recura</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_subscriptions">Subscriptions</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_add_subscription">Add subscription</string>
+    <string name="action_privacy_mode_hide">Hide amounts</string>
+    <string name="action_privacy_mode_show">Show amounts</string>
+    <string name="cd_brand_logo">Recura logo</string>
+
+    <string name="dashboard_monthly_label">Monthly spend (normalized)</string>
+    <string name="dashboard_per_month">/ mo</string>
+    <string name="dashboard_per_year_format">%1$s / yr</string>
+    <string name="subscriptions_empty_body">Your active subscriptions, promotional prices, and price-change badges will appear here.</string>
+    <string name="calendar_empty_title">Calendar &amp; forecast</string>
+    <string name="calendar_empty_body">Monthly billing grid, 12-month forecast, and iCal feed management.</string>
+
+    <string name="settings_empty_title">Settings</string>
+    <string name="settings_empty_body">Profile, categories, payment methods, notifications, API tokens, OIDC admin, and data export arrive in Steps 8.4–8.5.</string>
+    <string name="settings_account_section">Account &amp; instance</string>
+    <string name="settings_signed_in_as">Signed in as</string>
+    <string name="settings_server_url_label">Server</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_security_section">Security</string>
+    <string name="settings_biometric_lock_title">Biometric lock</string>
+    <string name="settings_biometric_lock_subtitle">Require fingerprint, face, or device PIN when opening Recura.</string>
+    <string name="settings_biometric_unavailable">Biometrics or screen lock is not configured on this device.</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_change_server">Change server</string>
+
+    <!-- Server setup -->
+    <string name="server_setup_title">Connect to Recura</string>
+    <string name="server_setup_subtitle">Enter the address of your self-hosted Recura instance.</string>
+    <string name="server_url_label">Server URL</string>
+    <string name="server_url_placeholder">https://recura.example.com</string>
+    <string name="server_connect_button">Verify &amp; continue</string>
+    <string name="server_lan_http_warning">Unencrypted HTTP is allowed only on a private local network (LAN / localhost / emulator). Traffic on this network will not be TLS-encrypted.</string>
+    <string name="server_lan_http_consent">I understand — allow HTTP on this local network</string>
+    <string name="server_error_invalid_url">Enter a valid URL starting with https:// (or http:// for a local network).</string>
+    <string name="server_error_public_http">Unencrypted HTTP is blocked for public addresses. Use https:// instead.</string>
+    <string name="server_error_unreachable">Could not reach the server. Check the address and your connection.</string>
+    <string name="server_error_not_recura">The server responded, but it does not look like a healthy Recura API instance.</string>
+
+    <!-- Auth -->
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_register">Create account</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_back_to_sign_in">Back to sign in</string>
+    <string name="auth_reset_title">Reset password</string>
+    <string name="auth_reset_subtitle">Enter your account email. If it exists, the server will send a one-time reset link.</string>
+    <string name="auth_reset_submit">Send reset link</string>
+    <string name="auth_reset_sent">If an account exists for that email, a password reset link has been sent.</string>
+    <string name="auth_or_divider">or</string>
+    <string name="auth_oidc_button_format">Sign in with %1$s</string>
+    <string name="auth_validation_email">Enter a valid email address.</string>
+    <string name="auth_validation_password_required">Enter your password.</string>
+    <string name="auth_validation_password_min">Password must be at least 8 characters.</string>
+
+    <!-- Auth errors -->
+    <string name="auth_error_invalid_credentials">Email or password is incorrect.</string>
+    <string name="auth_error_email_exists">An account with this email already exists.</string>
+    <string name="auth_error_registration_disabled">Open registration is disabled on this server.</string>
+    <string name="auth_error_rate_limited">Too many attempts. Please wait a minute and try again.</string>
+    <string name="auth_error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="auth_error_server_unreachable">Could not reach the server. Check your connection.</string>
+    <string name="auth_error_oidc_denied">Sign-in was cancelled at the identity provider.</string>
+    <string name="auth_error_oidc_email_unverified">Your identity provider email is not verified, so it could not be linked to an existing account.</string>
+    <string name="auth_error_oidc_registration_disabled">Automatic account creation is disabled for this SSO provider.</string>
+    <string name="auth_error_oidc_generic">Single sign-on failed. Please try again.</string>
+
+    <!-- Biometric lock -->
+    <string name="biometric_lock_title">Recura is locked</string>
+    <string name="biometric_lock_subtitle">Verify your identity to view your subscriptions.</string>
+    <string name="biometric_prompt_title">Unlock Recura</string>
+    <string name="biometric_prompt_subtitle">Confirm your identity to continue</string>
+    <string name="biometric_prompt_cancel">Cancel</string>
+    <string name="biometric_unlock_button">Unlock</string>
+
+    <!-- Offline & Sync -->
+    <string name="offline_banner_with_time">Offline mode — showing cached data from %1$s</string>
+    <string name="offline_banner_no_cache">Offline mode — connect to load your subscriptions.</string>
+    <string name="sync_error_format">Could not refresh data (%1$s).</string>
+    <string name="action_requires_network">This action requires an internet connection.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_month_progress_format">Paid %1$s • Remaining %2$s</string>
+    <string name="dashboard_missing_rates_format">Missing exchange rates for: %1$s</string>
+    <string name="dashboard_categories_title">Categories</string>
+    <plurals name="dashboard_categories_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="dashboard_categories_empty">No active categorized expenses yet.</string>
+    <string name="dashboard_upcoming_title">Upcoming payments</string>
+    <string name="dashboard_horizon_7d">7 days</string>
+    <string name="dashboard_horizon_30d">30 days</string>
+    <string name="dashboard_upcoming_empty">No upcoming charges in this window.</string>
+    <string name="dashboard_due_today">Today</string>
+    <string name="dashboard_due_in_days_format">in %1$d d</string>
+    <string name="dashboard_trial_ending">Trial ending</string>
+    <string name="dashboard_price_changes_title">Recent price changes</string>
+    <string name="dashboard_price_change_from_to_format">%1$s → %2$s</string>
+
+    <!-- Subscriptions list & filters -->
+    <string name="subscriptions_search_placeholder">Search subscriptions…</string>
+    <string name="subscriptions_filter_all">All</string>
+    <string name="status_active">Active</string>
+    <string name="status_trial">Trial</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_payment_method">Payment</string>
+    <string name="filter_currency">Currency</string>
+    <string name="filter_sort">Sort</string>
+    <string name="sort_next_billing">Next billing</string>
+    <string name="sort_amount_desc">Price: high to low</string>
+    <string name="sort_amount_asc">Price: low to high</string>
+    <string name="sort_name_asc">Name A–Z</string>
+    <string name="promo_until_format">Promo until %1$s</string>
+    <string name="subscriptions_no_matches">No subscriptions match your filters.</string>
+
+    <!-- Cycles -->
+    <string name="cycle_daily">Daily</string>
+    <plurals name="cycle_every_n_days">
+        <item quantity="one">Daily</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <string name="cycle_weekly">Weekly</string>
+    <plurals name="cycle_every_n_weeks">
+        <item quantity="one">Weekly</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <string name="cycle_monthly">Monthly</string>
+    <plurals name="cycle_every_n_months">
+        <item quantity="one">Monthly</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <string name="cycle_yearly">Yearly</string>
+    <plurals name="cycle_every_n_years">
+        <item quantity="one">Yearly</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+
+    <!-- Subscription Detail -->
+    <string name="detail_back">Back</string>
+    <string name="detail_next_billing_label">Next billing</string>
+    <string name="detail_trial_ends_label">Trial ends</string>
+    <string name="detail_reminder_label">Reminder</string>
+    <plurals name="detail_reminder_days">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <string name="detail_payment_method_label">Payment method</string>
+    <string name="detail_notes_label">Notes</string>
+    <string name="detail_promo_active_format">Promotional price until %1$s • Regular: %2$s</string>
+    <string name="detail_price_history_title">Price history &amp; lifetime spend</string>
+    <string name="detail_lifetime_spend_label">Lifetime spend</string>
+    <plurals name="detail_payments_count">
+        <item quantity="one">%1$d recorded payment</item>
+        <item quantity="other">%1$d recorded payments</item>
+    </plurals>
+    <string name="detail_price_history_offline">Connect to the server to view price history and payment records.</string>
+    <string name="detail_price_history_empty">No recorded payments yet.</string>
+    <string name="detail_payment_records_title">Payment history</string>
+    <string name="detail_open_cancel_url">Open cancellation page</string>
+    <string name="detail_action_pause">Pause</string>
+    <string name="detail_action_resume">Resume</string>
+    <string name="detail_action_delete">Delete</string>
+    <string name="detail_delete_confirm_title">Delete subscription?</string>
+    <string name="detail_delete_confirm_body">Are you sure you want to remove %1$s? Past payment records remain archived.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm_delete">Delete</string>
+</resources>

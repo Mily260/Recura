@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Recura</string>
+    <string name="nav_dashboard">Pulpit</string>
+    <string name="nav_subscriptions">Subskrypcje</string>
+    <string name="nav_calendar">Kalendarz</string>
+    <string name="nav_settings">Ustawienia</string>
+    <string name="action_add_subscription">Dodaj subskrypcję</string>
+    <string name="action_privacy_mode_hide">Ukryj kwoty</string>
+    <string name="action_privacy_mode_show">Pokaż kwoty</string>
+    <string name="cd_brand_logo">Logo Recura</string>
+
+    <string name="dashboard_monthly_label">Wydatki miesięczne (znormalizowane)</string>
+    <string name="dashboard_per_month">/ mies.</string>
+    <string name="dashboard_per_year_format">%1$s / rok</string>
+    <string name="subscriptions_empty_body">Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen.</string>
+    <string name="calendar_empty_title">Kalendarz i prognoza</string>
+    <string name="calendar_empty_body">Miesięczna siatka obciążeń, 12-miesięczna prognoza wydatków i kanał iCal.</string>
+
+    <string name="settings_empty_title">Ustawienia</string>
+    <string name="settings_empty_body">Profil, kategorie, metody płatności, powiadomienia, tokeny API, panel OIDC i eksport danych dojdą w Krokach 8.4–8.5.</string>
+    <string name="settings_account_section">Konto i serwer</string>
+    <string name="settings_signed_in_as">Zalogowano jako</string>
+    <string name="settings_server_url_label">Serwer</string>
+    <string name="settings_theme_label">Wygląd</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="settings_security_section">Bezpieczeństwo</string>
+    <string name="settings_biometric_lock_title">Blokada biometrią</string>
+    <string name="settings_biometric_lock_subtitle">Wymagaj odcisku palca, twarzy lub PIN-u przy otwieraniu Recura.</string>
+    <string name="settings_biometric_unavailable">Na tym urządzeniu nie skonfigurowano biometrii ani blokady ekranu.</string>
+    <string name="action_sign_out">Wyloguj się</string>
+    <string name="action_change_server">Zmień serwer</string>
+
+    <!-- Server setup -->
+    <string name="server_setup_title">Połącz z Recura</string>
+    <string name="server_setup_subtitle">Podaj adres swojej self-hosted instancji Recura.</string>
+    <string name="server_url_label">Adres serwera</string>
+    <string name="server_url_placeholder">https://recura.mojdom.pl</string>
+    <string name="server_connect_button">Zweryfikuj i kontynuuj</string>
+    <string name="server_lan_http_warning">Nieszyfrowane HTTP jest dozwolone wyłącznie w prywatnej sieci lokalnej (LAN / localhost / emulator). Ruch w tej sieci nie będzie szyfrowany TLS.</string>
+    <string name="server_lan_http_consent">Rozumiem — zezwól na HTTP w tej sieci lokalnej</string>
+    <string name="server_error_invalid_url">Podaj poprawny adres zaczynający się od https:// (lub http:// w sieci lokalnej).</string>
+    <string name="server_error_public_http">Nieszyfrowane HTTP jest zablokowane dla publicznych adresów. Użyj https://.</string>
+    <string name="server_error_unreachable">Nie można połączyć się z serwerem. Sprawdź adres i połączenie.</string>
+    <string name="server_error_not_recura">Serwer odpowiedział, ale nie wygląda na działające API Recura.</string>
+
+    <!-- Auth -->
+    <string name="auth_sign_in">Zaloguj się</string>
+    <string name="auth_register">Załóż konto</string>
+    <string name="auth_email_label">E-mail</string>
+    <string name="auth_password_label">Hasło</string>
+    <string name="auth_show_password">Pokaż hasło</string>
+    <string name="auth_hide_password">Ukryj hasło</string>
+    <string name="auth_forgot_password">Nie pamiętasz hasła?</string>
+    <string name="auth_back_to_sign_in">Wróć do logowania</string>
+    <string name="auth_reset_title">Reset hasła</string>
+    <string name="auth_reset_subtitle">Podaj adres e-mail konta. Jeśli istnieje, serwer wyśle jednorazowy link do ustawienia nowego hasła.</string>
+    <string name="auth_reset_submit">Wyślij link resetujący</string>
+    <string name="auth_reset_sent">Jeśli konto istnieje, link do resetu hasła został wysłany na podany adres.</string>
+    <string name="auth_or_divider">lub</string>
+    <string name="auth_oidc_button_format">Zaloguj przez %1$s</string>
+    <string name="auth_validation_email">Podaj poprawny adres e-mail.</string>
+    <string name="auth_validation_password_required">Podaj hasło.</string>
+    <string name="auth_validation_password_min">Hasło musi mieć co najmniej 8 znaków.</string>
+
+    <!-- Auth errors -->
+    <string name="auth_error_invalid_credentials">Nieprawidłowy e-mail lub hasło.</string>
+    <string name="auth_error_email_exists">Konto z tym adresem e-mail już istnieje.</string>
+    <string name="auth_error_registration_disabled">Otwarta rejestracja jest wyłączona na tym serwerze.</string>
+    <string name="auth_error_rate_limited">Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.</string>
+    <string name="auth_error_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
+    <string name="auth_error_server_unreachable">Brak połączenia z serwerem. Sprawdź sieć.</string>
+    <string name="auth_error_oidc_denied">Logowanie zostało anulowane u dostawcy tożsamości.</string>
+    <string name="auth_error_oidc_email_unverified">Adres e-mail u dostawcy OIDC nie jest zweryfikowany — nie można połączyć z istniejącym kontem.</string>
+    <string name="auth_error_oidc_registration_disabled">Automatyczne zakładanie kont jest wyłączone dla tego dostawcy SSO.</string>
+    <string name="auth_error_oidc_generic">Logowanie SSO nie powiodło się. Spróbuj ponownie.</string>
+
+    <!-- Biometric lock -->
+    <string name="biometric_lock_title">Recura jest zablokowana</string>
+    <string name="biometric_lock_subtitle">Potwierdź tożsamość, aby wyświetlić swoje subskrypcje.</string>
+    <string name="biometric_prompt_title">Odblokuj Recura</string>
+    <string name="biometric_prompt_subtitle">Potwierdź tożsamość, aby kontynuować</string>
+    <string name="biometric_prompt_cancel">Anuluj</string>
+    <string name="biometric_unlock_button">Odblokuj</string>
+
+    <!-- Offline & Sync -->
+    <string name="offline_banner_with_time">Tryb offline — dane z %1$s</string>
+    <string name="offline_banner_no_cache">Tryb offline — połącz się, aby pobrać subskrypcje.</string>
+    <string name="sync_error_format">Nie udało się odświeżyć danych (%1$s).</string>
+    <string name="action_requires_network">Ta akcja wymaga połączenia z internetem.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_month_progress_format">Zapłacono %1$s • Pozostało %2$s</string>
+    <string name="dashboard_missing_rates_format">Brak kursów walut dla: %1$s</string>
+    <string name="dashboard_categories_title">Kategorie</string>
+    <plurals name="dashboard_categories_count">
+        <item quantity="one">%1$d kategoria</item>
+        <item quantity="few">%1$d kategorie</item>
+        <item quantity="many">%1$d kategorii</item>
+        <item quantity="other">%1$d kategorii</item>
+    </plurals>
+    <string name="dashboard_categories_empty">Brak aktywnych skategoryzowanych wydatków.</string>
+    <string name="dashboard_upcoming_title">Nadchodzące płatności</string>
+    <string name="dashboard_horizon_7d">7 dni</string>
+    <string name="dashboard_horizon_30d">30 dni</string>
+    <string name="dashboard_upcoming_empty">Brak nadchodzących obciążeń w tym okresie.</string>
+    <string name="dashboard_due_today">Dziś</string>
+    <string name="dashboard_due_in_days_format">za %1$d dni</string>
+    <string name="dashboard_trial_ending">Koniec okresu próbnego</string>
+    <string name="dashboard_price_changes_title">Ostatnie zmiany cen</string>
+    <string name="dashboard_price_change_from_to_format">%1$s → %2$s</string>
+
+    <!-- Subscriptions list & filters -->
+    <string name="subscriptions_search_placeholder">Szukaj subskrypcji…</string>
+    <string name="subscriptions_filter_all">Wszystkie</string>
+    <string name="status_active">Aktywne</string>
+    <string name="status_trial">Okres próbny</string>
+    <string name="status_paused">Wstrzymane</string>
+    <string name="status_cancelled">Anulowane</string>
+    <string name="filter_category">Kategoria</string>
+    <string name="filter_payment_method">Płatność</string>
+    <string name="filter_currency">Waluta</string>
+    <string name="filter_sort">Sortuj</string>
+    <string name="sort_next_billing">Najbliższe</string>
+    <string name="sort_amount_desc">Cena malejąco</string>
+    <string name="sort_amount_asc">Cena rosnąco</string>
+    <string name="sort_name_asc">Nazwa A–Z</string>
+    <string name="promo_until_format">Promocja do %1$s</string>
+    <string name="subscriptions_no_matches">Brak subskrypcji spełniających filtry.</string>
+
+    <!-- Cycles -->
+    <string name="cycle_daily">Codziennie</string>
+    <plurals name="cycle_every_n_days">
+        <item quantity="one">Codziennie</item>
+        <item quantity="few">Co %1$d dni</item>
+        <item quantity="many">Co %1$d dni</item>
+        <item quantity="other">Co %1$d dni</item>
+    </plurals>
+    <string name="cycle_weekly">Tygodniowo</string>
+    <plurals name="cycle_every_n_weeks">
+        <item quantity="one">Tygodniowo</item>
+        <item quantity="few">Co %1$d tyg.</item>
+        <item quantity="many">Co %1$d tyg.</item>
+        <item quantity="other">Co %1$d tyg.</item>
+    </plurals>
+    <string name="cycle_monthly">Miesięcznie</string>
+    <plurals name="cycle_every_n_months">
+        <item quantity="one">Miesięcznie</item>
+        <item quantity="few">Co %1$d mies.</item>
+        <item quantity="many">Co %1$d mies.</item>
+        <item quantity="other">Co %1$d mies.</item>
+    </plurals>
+    <string name="cycle_yearly">Rocznie</string>
+    <plurals name="cycle_every_n_years">
+        <item quantity="one">Rocznie</item>
+        <item quantity="few">Co %1$d lata</item>
+        <item quantity="many">Co %1$d lat</item>
+        <item quantity="other">Co %1$d lat</item>
+    </plurals>
+
+    <!-- Subscription Detail -->
+    <string name="detail_back">Wróć</string>
+    <string name="detail_next_billing_label">Następna płatność</string>
+    <string name="detail_trial_ends_label">Koniec okresu próbnego</string>
+    <string name="detail_reminder_label">Przypomnienie</string>
+    <plurals name="detail_reminder_days">
+        <item quantity="one">%1$d dzień przed</item>
+        <item quantity="few">%1$d dni przed</item>
+        <item quantity="many">%1$d dni przed</item>
+        <item quantity="other">%1$d dni przed</item>
+    </plurals>
+    <string name="detail_payment_method_label">Metoda płatności</string>
+    <string name="detail_notes_label">Notatki</string>
+    <string name="detail_promo_active_format">Cena promocyjna do %1$s • Regularnie: %2$s</string>
+    <string name="detail_price_history_title">Historia cen i wydatki łącznie</string>
+    <string name="detail_lifetime_spend_label">Wydano łącznie</string>
+    <plurals name="detail_payments_count">
+        <item quantity="one">%1$d zaksięgowana płatność</item>
+        <item quantity="few">%1$d zaksięgowane płatności</item>
+        <item quantity="many">%1$d zaksięgowanych płatności</item>
+        <item quantity="other">%1$d zaksięgowanych płatności</item>
+    </plurals>
+    <string name="detail_price_history_offline">Połącz się z serwerem, aby wyświetlić historię cen i płatności.</string>
+    <string name="detail_price_history_empty">Brak zaksięgowanych płatności.</string>
+    <string name="detail_payment_records_title">Historia płatności</string>
+    <string name="detail_open_cancel_url">Otwórz stronę anulowania</string>
+    <string name="detail_action_pause">Wstrzymaj</string>
+    <string name="detail_action_resume">Wznów</string>
+    <string name="detail_action_delete">Usuń</string>
+    <string name="detail_delete_confirm_title">Usunąć subskrypcję?</string>
+    <string name="detail_delete_confirm_body">Czy na pewno chcesz usunąć %1$s? Dotychczasowe rekordy płatności zostaną zarchiwizowane.</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_confirm_delete">Usuń</string>
+</resources>

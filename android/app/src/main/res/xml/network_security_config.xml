@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android static XML cannot express "private RFC1918 LAN IP after explicit user opt-in".
+  Cleartext is permitted at the OS layer ONLY so self-hosted LAN instances work when the
+  user explicitly opts in; the app-level URL validator and HTTP client (Step 8.2) enforce
+  HTTPS by default and reject http:// for any non-LAN/non-loopback host.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

@@ -1,0 +1,46 @@
+package io.github.mily260.recura.data.remote
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface LedgerApi {
+    @GET("api/v1/dashboard")
+    suspend fun getDashboard(): DashboardDto
+
+    @GET("api/v1/subscriptions")
+    suspend fun getSubscriptions(): List<SubscriptionDto>
+
+    @GET("api/v1/subscriptions/{id}")
+    suspend fun getSubscription(@Path("id") id: String): SubscriptionDto
+
+    @PUT("api/v1/subscriptions/{id}")
+    suspend fun updateSubscription(
+        @Path("id") id: String,
+        @Body request: SubscriptionRequestDto,
+    ): SubscriptionDto
+
+    @DELETE("api/v1/subscriptions/{id}")
+    suspend fun deleteSubscription(@Path("id") id: String): Response<Unit>
+
+    @GET("api/v1/subscriptions/{id}/price-history")
+    suspend fun getSubscriptionPriceHistory(@Path("id") id: String): SubscriptionPriceHistoryDto
+
+    @GET("api/v1/price-changes")
+    suspend fun getPriceChanges(): List<PriceChangeSummaryDto>
+
+    @GET("api/v1/payment-records")
+    suspend fun getPaymentRecords(
+        @Query("subscriptionId") subscriptionId: String? = null,
+    ): List<PaymentRecordDto>
+
+    @GET("api/v1/categories")
+    suspend fun getCategories(): List<CategoryDto>
+
+    @GET("api/v1/payment-methods")
+    suspend fun getPaymentMethods(): List<PaymentMethodDto>
+}
