@@ -3,370 +3,398 @@
   "strings" : {
     "accessibility_amount_hidden" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amount hidden"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kwota ukryta"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount hidden" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kwota ukryta" } }
       }
     },
     "action_add_subscription" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add subscription"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj subskrypcję"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add subscription" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Dodaj subskrypcję" } }
+      }
+    },
+    "action_change_server" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change server" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zmień serwer" } }
+      }
+    },
+    "action_close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zamknij" } }
       }
     },
     "action_privacy_mode_hide" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide amounts"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukryj kwoty"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide amounts" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ukryj kwoty" } }
       }
     },
     "action_privacy_mode_show" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show amounts"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż kwoty"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show amounts" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pokaż kwoty" } }
+      }
+    },
+    "action_sign_out" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign out" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wyloguj się" } }
       }
     },
     "app_name" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recura"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recura"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Recura" } }
+      }
+    },
+    "auth_email_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Email" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "E-mail" } }
+      }
+    },
+    "auth_email_placeholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "you@example.com" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "jan@mojdom.pl" } }
+      }
+    },
+    "auth_error_email_exists" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "An account with this email already exists." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Konto z tym adresem e-mail już istnieje." } }
+      }
+    },
+    "auth_error_invalid_credentials" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid email or password." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieprawidłowy e-mail lub hasło." } }
+      }
+    },
+    "auth_error_oidc_format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Single sign-on failed (%@)." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Logowanie OIDC nie powiodło się (%@)." } }
+      }
+    },
+    "auth_error_rate_limited" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Too many attempts. Please wait a moment and try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie." } }
+      }
+    },
+    "auth_error_registration_disabled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Registration is disabled on this server." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Rejestracja na tym serwerze jest wyłączona." } }
+      }
+    },
+    "auth_error_session_expired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your session expired. Sign in again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Twoja sesja wygasła. Zaloguj się ponownie." } }
+      }
+    },
+    "auth_forgot_password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Forgot password?" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie pamiętasz hasła?" } }
+      }
+    },
+    "auth_hide_password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide password" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ukryj hasło" } }
+      }
+    },
+    "auth_mode_picker" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication mode" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tryb logowania" } }
+      }
+    },
+    "auth_oidc_continue_format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Continue with %@" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kontynuuj przez %@" } }
+      }
+    },
+    "auth_or_divider" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "or" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "lub" } }
+      }
+    },
+    "auth_password_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Password" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Hasło" } }
+      }
+    },
+    "auth_register" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create account" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Załóż konto" } }
+      }
+    },
+    "auth_reset_sent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "If an account exists for that email, a password reset link has been sent." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Jeśli konto istnieje, link do resetu hasła został wysłany na podany adres." } }
+      }
+    },
+    "auth_reset_submit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Send reset link" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wyślij link resetujący" } }
+      }
+    },
+    "auth_reset_subtitle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter your account email. If it exists, the server will send a one-time reset link." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj adres e-mail konta. Jeśli istnieje, serwer wyśle jednorazowy link do ustawienia nowego hasła." } }
+      }
+    },
+    "auth_reset_title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset password" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Reset hasła" } }
+      }
+    },
+    "auth_show_password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show password" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pokaż hasło" } }
+      }
+    },
+    "auth_sign_in" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zaloguj się" } }
+      }
+    },
+    "biometric_lock_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication was not completed. Try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się potwierdzić tożsamości. Spróbuj ponownie." } }
+      }
+    },
+    "biometric_lock_title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura is locked" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Recura jest zablokowana" } }
+      }
+    },
+    "biometric_prompt_reason" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock your subscription ledger." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Odblokuj swój rejestr subskrypcji." } }
+      }
+    },
+    "biometric_unlock_button" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Odblokuj" } }
       }
     },
     "calendar_empty_body" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No scheduled or paid charges in this month."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu."
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No scheduled or paid charges in this month." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu." } }
       }
     },
     "cd_brand_logo" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recura logo"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logo Recura"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura logo" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Logo Recura" } }
       }
     },
     "dashboard_monthly_label" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monthly spend (normalized)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wydatki miesięczne (znormalizowane)"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monthly spend (normalized)" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wydatki miesięczne (znormalizowane)" } }
       }
     },
     "nav_calendar" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calendar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kalendarz"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Calendar" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kalendarz" } }
       }
     },
     "nav_dashboard" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dashboard"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulpit"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dashboard" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pulpit" } }
       }
     },
     "nav_settings" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ustawienia" } }
       }
     },
     "nav_subscriptions" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscriptions"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subskrypcje"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Subscriptions" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Subskrypcje" } }
+      }
+    },
+    "server_connect_button" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify & continue" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zweryfikuj i kontynuuj" } }
+      }
+    },
+    "server_error_invalid_url" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a valid URL starting with https:// (or http:// for a local network)." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj poprawny adres zaczynający się od https:// (lub http:// w sieci lokalnej)." } }
+      }
+    },
+    "server_error_not_recura" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The server responded, but it does not look like a healthy Recura API instance." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Serwer odpowiedział, ale nie wygląda na działające API Recura." } }
+      }
+    },
+    "server_error_public_http" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unencrypted HTTP is blocked for public addresses. Use https:// instead." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieszyfrowane HTTP jest zablokowane dla publicznych adresów. Użyj https://." } }
+      }
+    },
+    "server_error_unreachable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not reach the server. Check the address and your connection." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie można połączyć się z serwerem. Sprawdź adres i połączenie." } }
+      }
+    },
+    "server_lan_http_consent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I understand — allow HTTP on this local network" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Rozumiem — zezwól na HTTP w tej sieci lokalnej" } }
+      }
+    },
+    "server_lan_http_warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unencrypted HTTP is allowed only on a private local network (LAN / localhost). Traffic on this network will not be TLS-encrypted." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieszyfrowane HTTP jest dozwolone wyłącznie w prywatnej sieci lokalnej (LAN / localhost). Ruch w tej sieci nie będzie szyfrowany TLS." } }
+      }
+    },
+    "server_setup_subtitle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the address of your self-hosted Recura instance." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj adres swojej self-hosted instancji Recura." } }
+      }
+    },
+    "server_setup_title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect to Recura" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Połącz z Recura" } }
+      }
+    },
+    "server_url_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Server URL" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Adres serwera" } }
+      }
+    },
+    "server_url_placeholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "https://recura.example.com" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "https://recura.mojdom.pl" } }
       }
     },
     "settings_account_section" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account & instance"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konto i serwer"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Account & instance" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Konto i serwer" } }
       }
     },
     "settings_appearance_section" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appearance"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wygląd"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wygląd" } }
+      }
+    },
+    "settings_biometric_lock_subtitle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Require Face ID, Touch ID, or device passcode when opening Recura." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wymagaj Face ID, Touch ID lub kodu urządzenia przy otwieraniu Recura." } }
+      }
+    },
+    "settings_biometric_lock_title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Biometric lock" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Blokada biometrią" } }
+      }
+    },
+    "settings_biometric_unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Face ID, Touch ID, or passcode is not configured on this device." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Na tym urządzeniu nie skonfigurowano biometrii ani kodu blokady." } }
       }
     },
     "settings_privacy_mode_title" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy mode"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryb prywatności"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy mode" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tryb prywatności" } }
+      }
+    },
+    "settings_security_section" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Security" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Bezpieczeństwo" } }
+      }
+    },
+    "settings_server_url_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Server" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Serwer" } }
+      }
+    },
+    "settings_signed_in_as" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Signed in as" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zalogowano jako" } }
       }
     },
     "settings_theme_label" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Theme"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motyw"
-          }
-        }
-      }
-    },
-    "shell_connect_pending_badge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not connected yet"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niepołączono z serwerem"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Theme" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Motyw" } }
       }
     },
     "shell_dashboard_body" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect your self-hosted Recura server in the next step to load normalized monthly totals, category breakdown, and upcoming charges."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połącz swoją self-hosted instancję Recura w kolejnym kroku, aby wczytać znormalizowane koszty, podział na kategorie i najbliższe płatności."
-          }
-        }
-      }
-    },
-    "shell_settings_next_steps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server connection, OIDC/password sign-in, Face ID lock, and full settings parity arrive in Steps 9.2–9.5."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połączenie z serwerem, logowanie hasłem/OIDC, blokada Face ID i pełne ustawienia zostaną dodane w krokach 9.2–9.5."
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline cache, normalized monthly breakdown, and upcoming charges will load here in Step 9.3." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Cache offline, podział kategorii i najbliższe płatności zostaną podpięte w kroku 9.3." } }
       }
     },
     "subscriptions_empty_body" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your active subscriptions, promotional prices, and price-change badges will appear here."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen."
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your active subscriptions, promotional prices, and price-change badges will appear here." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen." } }
       }
     },
     "theme_dark" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciemny"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dark" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ciemny" } }
       }
     },
     "theme_light" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jasny"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Light" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Jasny" } }
       }
     },
     "theme_system" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
-          }
-        }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "System" } }
       }
     }
   },
