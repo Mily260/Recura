@@ -61,6 +61,7 @@ data class SessionUiState(
     val themeMode: ThemeMode = ThemeMode.System,
     val privacyMode: Boolean = false,
     val biometricLockEnabled: Boolean = false,
+    val localRemindersEnabled: Boolean = false,
 )
 
 class SessionViewModel(
@@ -87,6 +88,7 @@ class SessionViewModel(
                         themeMode = snapshot.themeMode,
                         privacyMode = snapshot.privacyMode,
                         biometricLockEnabled = snapshot.biometricLockEnabled,
+                        localRemindersEnabled = snapshot.localRemindersEnabled,
                     )
                 }
             }
@@ -125,6 +127,7 @@ class SessionViewModel(
                     themeMode = snapshot.themeMode,
                     privacyMode = snapshot.privacyMode,
                     biometricLockEnabled = snapshot.biometricLockEnabled,
+                    localRemindersEnabled = snapshot.localRemindersEnabled,
                 )
             }
 
@@ -138,6 +141,7 @@ class SessionViewModel(
                 is ApiResult.Success -> {
                     val user = restored.data
                     if (user != null) {
+                        preferences.setNotifyTimeLocal(user.notifyTimeLocal)
                         _uiState.update {
                             it.copy(
                                 route = SessionRoute.Authenticated(
@@ -281,6 +285,7 @@ class SessionViewModel(
             }
             when (val result = authRepository.login(email, password)) {
                 is ApiResult.Success -> {
+                    preferences.setNotifyTimeLocal(result.data.notifyTimeLocal)
                     _uiState.update {
                         it.copy(
                             route = SessionRoute.Authenticated(
@@ -308,6 +313,7 @@ class SessionViewModel(
             }
             when (val result = authRepository.register(email, password)) {
                 is ApiResult.Success -> {
+                    preferences.setNotifyTimeLocal(result.data.notifyTimeLocal)
                     _uiState.update {
                         it.copy(
                             route = SessionRoute.Authenticated(
@@ -375,6 +381,7 @@ class SessionViewModel(
                     _uiState.update { it.copy(route = base) }
                     when (val exchanged = authRepository.exchangeOidcCode(result.code)) {
                         is ApiResult.Success -> {
+                            preferences.setNotifyTimeLocal(exchanged.data.notifyTimeLocal)
                             _uiState.update {
                                 it.copy(
                                     route = SessionRoute.Authenticated(
@@ -427,6 +434,7 @@ class SessionViewModel(
     fun updateCurrentUser(user: UserProfileDto) {
         val current = _uiState.value.route as? SessionRoute.Authenticated ?: return
         _uiState.update { it.copy(route = current.copy(user = user)) }
+        viewModelScope.launch { preferences.setNotifyTimeLocal(user.notifyTimeLocal) }
     }
 
     fun unlockBiometric() {
@@ -447,11 +455,21 @@ class SessionViewModel(
     }
 
     fun setPrivacyMode(enabled: Boolean) {
-        viewModelScope.launch { preferences.setPrivacyMode(enabled) }
+        viewModelScope.launch {
+            preferences.setPrivacyMode(enabled)
+            container.onPrivacyModeUpdated()
+        }
     }
 
     fun setBiometricLockEnabled(enabled: Boolean) {
         viewModelScope.launch { preferences.setBiometricLockEnabled(enabled) }
+    }
+
+    fun setLocalRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setLocalRemindersEnabled(enabled)
+            container.onLocalRemindersChanged(enabled)
+        }
     }
 
     companion object {

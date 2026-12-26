@@ -354,4 +354,20 @@
     <string name="data_import_pick_file">Choose JSON backup file</string>
     <string name="data_import_invalid_json">The selected file is not a valid Recura JSON backup.</string>
     <string name="data_import_summary_format">Imported — categories: %1$d, payment methods: %2$d, subscriptions: %3$d, payments: %4$d.</string>
+
+    <!-- Local device reminders & Home Widget -->
+    <string name="notif_channel_name">Subscription reminders</string>
+    <string name="notif_channel_description">Local alerts for upcoming renewals, ending trials, and expiring cards.</string>
+    <string name="notif_local_section_title">On-device reminders</string>
+    <string name="notif_local_section_subtitle">Local WorkManager alerts for renewals, ending trials, and expiring cards (no Google services needed).</string>
+    <string name="notif_local_permission_denied">Notification permission was denied. Enable it in Android system settings to receive local alerts.</string>
+    <string name="notif_local_renewal_title">Upcoming renewal: %1$s</string>
+    <string name="notif_local_renewal_body">%1$s due %2$s</string>
+    <string name="notif_local_trial_title">Trial ending: %1$s</string>
+    <string name="notif_local_trial_body">Ends %1$s (%2$s after trial)</string>
+    <string name="notif_local_card_title">Card expiring soon: %1$s</string>
+    <string name="notif_local_card_body">Expires %1$s — update linked subscriptions</string>
+    <string name="widget_description">Monthly spend and upcoming subscription charges</string>
+    <string name="widget_empty_state">Open Recura to sync your subscriptions.</string>
+    <string name="widget_no_upcoming">No charges due in the next 30 days.</string>
 </resources>

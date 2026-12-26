@@ -32,6 +32,8 @@ data class AppSettingsSnapshot(
     val themeMode: ThemeMode,
     val privacyMode: Boolean,
     val biometricLockEnabled: Boolean,
+    val localRemindersEnabled: Boolean,
+    val notifyTimeLocal: String,
 )
 
 fun interface ServerConfigProvider {
@@ -68,6 +70,8 @@ class AppPreferences(
             } ?: ThemeMode.System,
             privacyMode = prefs[KEY_PRIVACY_MODE] ?: false,
             biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
+            localRemindersEnabled = prefs[KEY_LOCAL_REMINDERS] ?: false,
+            notifyTimeLocal = prefs[KEY_NOTIFY_TIME_LOCAL] ?: DEFAULT_NOTIFY_TIME,
         )
     }
 
@@ -98,6 +102,8 @@ class AppPreferences(
             } ?: ThemeMode.System,
             privacyMode = prefs[KEY_PRIVACY_MODE] ?: false,
             biometricLockEnabled = prefs[KEY_BIOMETRIC_LOCK] ?: false,
+            localRemindersEnabled = prefs[KEY_LOCAL_REMINDERS] ?: false,
+            notifyTimeLocal = prefs[KEY_NOTIFY_TIME_LOCAL] ?: DEFAULT_NOTIFY_TIME,
         )
     }
 
@@ -160,6 +166,14 @@ class AppPreferences(
         dataStore.edit { prefs -> prefs[KEY_BIOMETRIC_LOCK] = enabled }
     }
 
+    suspend fun setLocalRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_LOCAL_REMINDERS] = enabled }
+    }
+
+    suspend fun setNotifyTimeLocal(notifyTimeLocal: String) {
+        dataStore.edit { prefs -> prefs[KEY_NOTIFY_TIME_LOCAL] = notifyTimeLocal }
+    }
+
     private suspend fun clearStoredTokenKeys() {
         dataStore.edit { prefs ->
             prefs.remove(KEY_ACCESS_TOKEN)
@@ -173,7 +187,10 @@ class AppPreferences(
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
+        val KEY_LOCAL_REMINDERS = booleanPreferencesKey("local_reminders")
+        val KEY_NOTIFY_TIME_LOCAL = stringPreferencesKey("notify_time_local")
         val KEY_ACCESS_TOKEN = stringPreferencesKey("enc_access_token")
         val KEY_REFRESH_TOKEN = stringPreferencesKey("enc_refresh_token")
+        const val DEFAULT_NOTIFY_TIME = "09:00:00"
     }
 }

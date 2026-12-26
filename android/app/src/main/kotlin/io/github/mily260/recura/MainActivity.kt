@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mily260.recura.domain.OidcCallbackParser
+import io.github.mily260.recura.notifications.EXTRA_SUBSCRIPTION_ID
 import io.github.mily260.recura.ui.auth.AuthScreen
 import io.github.mily260.recura.ui.auth.BiometricHelper
 import io.github.mily260.recura.ui.auth.BiometricLockScreen
@@ -51,12 +52,14 @@ class MainActivity : FragmentActivity() {
         handleDeepLink(intent)
 
         val biometricAvailable = BiometricHelper.isAvailable(this)
+        val appContainer = (application as RecuraApplication).container
 
         setContent {
             val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
             val ledgerState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
             val calendarState by calendarViewModel.uiState.collectAsStateWithLifecycle()
             val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            val pendingSubscriptionId by appContainer.pendingSubscriptionId.collectAsStateWithLifecycle()
 
             RecuraTheme(themeMode = uiState.themeMode) {
                 when (val route = uiState.route) {
@@ -110,6 +113,13 @@ class MainActivity : FragmentActivity() {
                                 calendarViewModel.refreshAll()
                             }
 
+                            LaunchedEffect(pendingSubscriptionId) {
+                                val targetId = pendingSubscriptionId ?: return@LaunchedEffect
+                                appContainer.consumeSubscriptionDeepLink()
+                                ledgerViewModel.closeEditor()
+                                ledgerViewModel.openSubscription(targetId)
+                            }
+
                             RecuraApp(
                                 user = route.user,
                                 serverUrl = route.serverConfig.baseUrl,
@@ -117,6 +127,7 @@ class MainActivity : FragmentActivity() {
                                 privacyMode = uiState.privacyMode,
                                 biometricAvailable = biometricAvailable,
                                 biometricLockEnabled = uiState.biometricLockEnabled,
+                                localRemindersEnabled = uiState.localRemindersEnabled,
                                 ledgerState = ledgerState,
                                 calendarState = calendarState,
                                 settingsState = settingsState,
@@ -183,6 +194,7 @@ class MainActivity : FragmentActivity() {
                                 onThemeModeChange = sessionViewModel::setThemeMode,
                                 onPrivacyModeChange = sessionViewModel::setPrivacyMode,
                                 onBiometricLockChange = sessionViewModel::setBiometricLockEnabled,
+                                onLocalRemindersChange = sessionViewModel::setLocalRemindersEnabled,
                                 onSignOut = {
                                     ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
@@ -218,7 +230,12 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
-        val result = OidcCallbackParser.parse(intent?.dataString) ?: return
-        (application as? RecuraApplication)?.container?.onOidcCallbackReceived(result)
+        val container = (application as? RecuraApplication)?.container ?: return
+        OidcCallbackParser.parse(intent?.dataString)?.let(container::onOidcCallbackReceived)
+        val subId = intent?.getStringExtra(EXTRA_SUBSCRIPTION_ID)?.takeIf { it.isNotBlank() }
+        if (subId != null) {
+            container.onSubscriptionDeepLinkReceived(subId)
+            intent.removeExtra(EXTRA_SUBSCRIPTION_ID)
+        }
     }
 }

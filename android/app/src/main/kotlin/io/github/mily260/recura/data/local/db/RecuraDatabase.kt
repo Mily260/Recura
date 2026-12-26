@@ -169,6 +169,21 @@ interface RecuraCacheDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCalendarMonth(entity: CachedCalendarMonthEntity)
+
+    @Query("SELECT * FROM cached_dashboard WHERE id = 1")
+    suspend fun getDashboardOnce(): CachedDashboardEntity?
+
+    @Query("SELECT * FROM cached_subscriptions ORDER BY nextBillingDateIso ASC, name COLLATE NOCASE ASC")
+    suspend fun getSubscriptionsOnce(): List<CachedSubscriptionEntity>
+
+    @Query("SELECT * FROM cached_payment_methods ORDER BY name COLLATE NOCASE ASC")
+    suspend fun getPaymentMethodsOnce(): List<CachedPaymentMethodEntity>
+
+    @Query("SELECT * FROM local_notification_logs")
+    suspend fun getAllNotificationLogs(): List<LocalNotificationLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNotificationLogIgnore(entity: LocalNotificationLogEntity): Long
 }
 
 @Database(

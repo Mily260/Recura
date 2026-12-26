@@ -1,5 +1,10 @@
 package io.github.mily260.recura.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,9 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import io.github.mily260.recura.R
 import io.github.mily260.recura.data.remote.NotificationChannelDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
@@ -53,6 +60,8 @@ import io.github.mily260.recura.ui.theme.RecuraTheme
 @Composable
 fun NotificationsSettingsScreen(
     state: SettingsUiState,
+    localRemindersEnabled: Boolean,
+    onLocalRemindersChange: (Boolean) -> Unit,
     onUpsertChannel: (UpsertNotificationChannelRequestDto) -> Unit,
     onUpdateChannel: (String, UpdateNotificationChannelRequestDto) -> Unit,
     onDeleteChannel: (String) -> Unit,
@@ -60,6 +69,20 @@ fun NotificationsSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = RecuraTheme.colors
+    val context = LocalContext.current
+    var permissionDenied by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            permissionDenied = false
+            onLocalRemindersChange(true)
+        } else {
+            permissionDenied = true
+            onLocalRemindersChange(false)
+        }
+    }
+
     val emailChannel = state.notificationChannels.firstOrNull { it.type.equals("Email", ignoreCase = true) }
     val webhookChannels = state.notificationChannels.filter { it.type.equals("Webhook", ignoreCase = true) }
     val smtpConfigured = state.notificationConfig?.smtpConfigured == true
@@ -110,6 +133,71 @@ fun NotificationsSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "notif_banners") { SettingsStatusBanners(state) }
+
+        // On-device local WorkManager reminders
+        item(key = "local_reminders_section") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(BorderStroke(1.dp, colors.border), RoundedCornerShape(10.dp))
+                    .background(colors.surface, RoundedCornerShape(10.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notif_local_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.text,
+                        )
+                        Text(
+                            text = stringResource(R.string.notif_local_section_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = localRemindersEnabled,
+                        onCheckedChange = { wantEnable ->
+                            if (!wantEnable) {
+                                permissionDenied = false
+                                onLocalRemindersChange(false)
+                            } else if (
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                permissionDenied = false
+                                onLocalRemindersChange(true)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
+                    )
+                }
+
+                if (permissionDenied) {
+                    Text(
+                        text = stringResource(R.string.notif_local_permission_denied),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.danger,
+                    )
+                }
+            }
+        }
 
         if (state.testResultSuccess != null) {
             item(key = "notif_test_result") {

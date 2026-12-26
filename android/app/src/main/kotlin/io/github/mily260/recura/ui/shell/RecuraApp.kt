@@ -92,6 +92,7 @@ fun RecuraApp(
     privacyMode: Boolean,
     biometricAvailable: Boolean,
     biometricLockEnabled: Boolean,
+    localRemindersEnabled: Boolean,
     ledgerState: LedgerUiState,
     calendarState: CalendarUiState,
     settingsState: SettingsUiState,
@@ -140,6 +141,7 @@ fun RecuraApp(
     onThemeModeChange: (ThemeMode) -> Unit,
     onPrivacyModeChange: (Boolean) -> Unit,
     onBiometricLockChange: (Boolean) -> Unit,
+    onLocalRemindersChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -441,6 +443,8 @@ fun RecuraApp(
                             )
                             SettingsDestination.Notifications -> NotificationsSettingsScreen(
                                 state = settingsState,
+                                localRemindersEnabled = localRemindersEnabled,
+                                onLocalRemindersChange = onLocalRemindersChange,
                                 onUpsertChannel = onUpsertNotificationChannel,
                                 onUpdateChannel = onUpdateNotificationChannel,
                                 onDeleteChannel = onDeleteNotificationChannel,
@@ -506,6 +510,7 @@ private fun RecuraAppLightPreview() {
             privacyMode = false,
             biometricAvailable = true,
             biometricLockEnabled = false,
+            localRemindersEnabled = true,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
             settingsState = SettingsUiState(),
@@ -554,6 +559,7 @@ private fun RecuraAppLightPreview() {
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},
+            onLocalRemindersChange = {},
             onSignOut = {},
             onChangeServer = {},
         )
@@ -577,6 +583,7 @@ private fun RecuraAppDarkPreview() {
             privacyMode = false,
             biometricAvailable = true,
             biometricLockEnabled = true,
+            localRemindersEnabled = false,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
             settingsState = SettingsUiState(),
@@ -625,6 +632,7 @@ private fun RecuraAppDarkPreview() {
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},
+            onLocalRemindersChange = {},
             onSignOut = {},
             onChangeServer = {},
         )

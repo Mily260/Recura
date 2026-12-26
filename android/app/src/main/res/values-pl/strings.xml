@@ -368,4 +368,20 @@
     <string name="data_import_pick_file">Wybierz plik backupu JSON</string>
     <string name="data_import_invalid_json">Wybrany plik nie jest poprawnym backupem JSON Recura.</string>
     <string name="data_import_summary_format">Zaimportowano — kategorie: %1$d, metody płatności: %2$d, subskrypcje: %3$d, płatności: %4$d.</string>
+
+    <!-- Local device reminders & Home Widget -->
+    <string name="notif_channel_name">Przypomnienia o subskrypcjach</string>
+    <string name="notif_channel_description">Lokalne alerty przed odnowieniem, końcem okresu próbnego i wygaśnięciem karty.</string>
+    <string name="notif_local_section_title">Przypomnienia na tym urządzeniu</string>
+    <string name="notif_local_section_subtitle">Lokalne powiadomienia WorkManager dla odnowień, kończących się triali i wygasających kart (bez usług Google).</string>
+    <string name="notif_local_permission_denied">Brak zgody na powiadomienia. Włącz je w ustawieniach systemu Android, aby otrzymywać lokalne alerty.</string>
+    <string name="notif_local_renewal_title">Zbliża się płatność: %1$s</string>
+    <string name="notif_local_renewal_body">%1$s — %2$s</string>
+    <string name="notif_local_trial_title">Koniec okresu próbnego: %1$s</string>
+    <string name="notif_local_trial_body">Kończy się %1$s (później %2$s)</string>
+    <string name="notif_local_card_title">Karta wkrótce wygasa: %1$s</string>
+    <string name="notif_local_card_body">Wygasa %1$s — zaktualizuj podpięte subskrypcje</string>
+    <string name="widget_description">Koszt miesięczny i najbliższe płatności subskrypcji</string>
+    <string name="widget_empty_state">Otwórz Recura, aby zsynchronizować subskrypcje.</string>
+    <string name="widget_no_upcoming">Brak nadchodzących płatności w ciągu 30 dni.</string>
 </resources>

@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.svg.SvgDecoder
 import io.github.mily260.recura.di.AppContainer
+import io.github.mily260.recura.notifications.LocalReminderScheduler
 
 class RecuraApplication : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
@@ -15,6 +16,7 @@ class RecuraApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        LocalReminderScheduler.schedulePeriodic(this)
     }
 
     override fun newImageLoader(context: Context): ImageLoader {

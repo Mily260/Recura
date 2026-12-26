@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".RecuraApplication"
@@ -33,6 +34,17 @@
                     android:scheme="recura" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.RecuraWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/recura_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

@@ -10,6 +10,8 @@ import io.github.mily260.recura.data.remote.RecuraNetworkFactory
 import io.github.mily260.recura.data.security.AndroidKeystoreCipher
 import io.github.mily260.recura.data.settings.SettingsRepository
 import io.github.mily260.recura.domain.OidcCallbackResult
+import io.github.mily260.recura.notifications.LocalReminderScheduler
+import io.github.mily260.recura.widget.RecuraWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,9 @@ class AppContainer(context: Context) {
 
     private val _pendingOidcCallback = MutableStateFlow<OidcCallbackResult?>(null)
     val pendingOidcCallback: StateFlow<OidcCallbackResult?> = _pendingOidcCallback.asStateFlow()
+
+    private val _pendingSubscriptionId = MutableStateFlow<String?>(null)
+    val pendingSubscriptionId: StateFlow<String?> = _pendingSubscriptionId.asStateFlow()
 
     private val _sessionExpiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val sessionExpiredEvents: SharedFlow<Unit> = _sessionExpiredEvents.asSharedFlow()
@@ -53,6 +58,7 @@ class AppContainer(context: Context) {
     val ledgerRepository = LedgerRepository(
         api = ledgerApi,
         cacheDao = database.cacheDao(),
+        onCacheUpdated = { RecuraWidget.updateAllWidgets(appContext) },
     )
 
     val settingsRepository = SettingsRepository(
@@ -69,6 +75,7 @@ class AppContainer(context: Context) {
             withContext(Dispatchers.IO) {
                 database.clearAllTables()
             }
+            RecuraWidget.updateAllWidgets(appContext)
         },
     )
 
@@ -78,5 +85,24 @@ class AppContainer(context: Context) {
 
     fun consumeOidcCallback() {
         _pendingOidcCallback.value = null
+    }
+
+    fun onSubscriptionDeepLinkReceived(subscriptionId: String) {
+        _pendingSubscriptionId.value = subscriptionId
+    }
+
+    fun consumeSubscriptionDeepLink() {
+        _pendingSubscriptionId.value = null
+    }
+
+    suspend fun onPrivacyModeUpdated() {
+        RecuraWidget.updateAllWidgets(appContext)
+    }
+
+    fun onLocalRemindersChanged(enabled: Boolean) {
+        if (enabled) {
+            LocalReminderScheduler.schedulePeriodic(appContext)
+            LocalReminderScheduler.runOnceNow(appContext)
+        }
     }
 }

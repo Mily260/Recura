@@ -81,6 +81,7 @@ class LedgerRepository(
     private val api: LedgerApi,
     private val cacheDao: RecuraCacheDao,
     private val clockEpochMs: () -> Long = System::currentTimeMillis,
+    private val onCacheUpdated: suspend () -> Unit = {},
 ) {
     @Volatile
     private var cachedCatalog: List<CatalogServiceDto>? = null
@@ -146,6 +147,7 @@ class LedgerRepository(
                 cacheDao.replaceSubscriptions(subscriptions.map { it.toEntity() })
                 cacheDao.replaceCategories(categories.map { it.toEntity() })
                 cacheDao.replacePaymentMethods(paymentMethods.map { it.toEntity() })
+                onCacheUpdated()
 
                 LedgerSyncOutcome.Synced(now)
             }
@@ -258,7 +260,9 @@ class LedgerRepository(
                 return@withContext MutationOutcome.Failed("HTTP ${response.code()}")
             }
             cacheDao.deleteSubscriptionById(id)
-            refreshAll()
+            if (refreshAll() !is LedgerSyncOutcome.Synced) {
+                onCacheUpdated()
+            }
             MutationOutcome.Success
         } catch (ex: CancellationException) {
             throw ex
