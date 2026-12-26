@@ -35,10 +35,12 @@ struct AuthenticatedRootHost: View {
     let biometricAvailable: Bool
     @Binding var biometricLockEnabled: Bool
     @Binding var localRemindersEnabled: Bool
+    @Binding var deepLinkedSubscriptionId: String?
     let onUserUpdated: (UserProfileDTO) -> Void
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
 
+    private let cacheStore: RecuraCacheStore
     @State private var ledgerStore: LedgerStore
     @State private var calendarStore: CalendarStore
     @State private var settingsStore: SettingsStore
@@ -53,17 +55,20 @@ struct AuthenticatedRootHost: View {
         biometricAvailable: Bool,
         biometricLockEnabled: Binding<Bool>,
         localRemindersEnabled: Binding<Bool>,
+        deepLinkedSubscriptionId: Binding<String?>,
         onUserUpdated: @escaping (UserProfileDTO) -> Void,
         onSignOut: @escaping () -> Void,
         onChangeServer: @escaping () -> Void
     ) {
         self.user = user
         self.serverConfig = serverConfig
+        self.cacheStore = cacheStore
         self._themeMode = themeMode
         self._privacyMode = privacyMode
         self.biometricAvailable = biometricAvailable
         self._biometricLockEnabled = biometricLockEnabled
         self._localRemindersEnabled = localRemindersEnabled
+        self._deepLinkedSubscriptionId = deepLinkedSubscriptionId
         self.onUserUpdated = onUserUpdated
         self.onSignOut = onSignOut
         self.onChangeServer = onChangeServer
@@ -85,12 +90,44 @@ struct AuthenticatedRootHost: View {
             biometricAvailable: biometricAvailable,
             biometricLockEnabled: $biometricLockEnabled,
             localRemindersEnabled: $localRemindersEnabled,
+            deepLinkedSubscriptionId: $deepLinkedSubscriptionId,
             onUserUpdated: onUserUpdated,
             onSignOut: onSignOut,
             onChangeServer: onChangeServer
         )
         .task {
             await ledgerStore.loadInitialIfNeeded()
+            syncWidgetAndReminders()
+        }
+        .onChange(of: ledgerStore.lastSyncedAt) { _, _ in
+            syncWidgetAndReminders()
+        }
+        .onChange(of: privacyMode) { _, _ in
+            ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode)
+        }
+        .onChange(of: localRemindersEnabled) { _, _ in
+            syncWidgetAndReminders()
+        }
+        .onChange(of: user.notifyTimeLocal) { _, _ in
+            syncWidgetAndReminders()
+        }
+    }
+
+    private func syncWidgetAndReminders() {
+        ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode)
+        let enabled = localRemindersEnabled
+        let notifyTime = user.notifyTimeLocal
+        let subs = ledgerStore.subscriptions
+        let methods = ledgerStore.paymentMethods
+        let cache = cacheStore
+        Task {
+            await LocalReminderManager.syncReminders(
+                enabled: enabled,
+                notifyTimeLocal: notifyTime,
+                subscriptions: subs,
+                paymentMethods: methods,
+                cacheStore: cache
+            )
         }
     }
 }
@@ -106,6 +143,7 @@ struct AppRootView: View {
     let biometricAvailable: Bool
     @Binding var biometricLockEnabled: Bool
     @Binding var localRemindersEnabled: Bool
+    @Binding var deepLinkedSubscriptionId: String?
     let onUserUpdated: (UserProfileDTO) -> Void
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
@@ -215,6 +253,12 @@ struct AppRootView: View {
                 defaultCurrency: user.baseCurrency,
                 editing: nil
             )
+        }
+        .onChange(of: deepLinkedSubscriptionId) { _, newId in
+            guard let subId = newId else { return }
+            selectedTab = .dashboard
+            dashboardPath = [subId]
+            deepLinkedSubscriptionId = nil
         }
     }
 }

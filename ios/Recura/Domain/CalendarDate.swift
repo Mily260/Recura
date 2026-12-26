@@ -55,6 +55,25 @@ struct CalendarDate: Hashable, Comparable, Codable, Sendable, CustomStringConver
         return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
 
+    func addingDays(_ days: Int) -> CalendarDate {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        guard let base = calendar.date(from: DateComponents(year: year, month: month, day: day)),
+              let shifted = calendar.date(byAdding: .day, value: days, to: base)
+        else { return self }
+        let comps = calendar.dateComponents([.year, .month, .day], from: shifted)
+        return CalendarDate(year: comps.year ?? year, month: comps.month ?? month, day: comps.day ?? day) ?? self
+    }
+
+    func days(until other: CalendarDate) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        guard let start = calendar.date(from: DateComponents(year: year, month: month, day: day)),
+              let end = calendar.date(from: DateComponents(year: other.year, month: other.month, day: other.day))
+        else { return 0 }
+        return calendar.dateComponents([.day], from: start, to: end).day ?? 0
+    }
+
     static func < (lhs: CalendarDate, rhs: CalendarDate) -> Bool {
         if lhs.year != rhs.year { return lhs.year < rhs.year }
         if lhs.month != rhs.month { return lhs.month < rhs.month }

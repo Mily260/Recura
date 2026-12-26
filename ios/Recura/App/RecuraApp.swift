@@ -9,17 +9,37 @@ struct RecuraApp: App {
 
     @State private var cacheStore: RecuraCacheStore
     @State private var session: SessionController
+    @State private var deepLinkedSubscriptionId: String?
 
     init() {
         let cache = RecuraCacheStore()
-        _cacheStore = State(initialValue: cache)
-        _session = State(
-            initialValue: SessionController(
-                onClearUserCache: {
-                    await MainActor.run { cache.clearAll() }
+        let sessionController = SessionController(
+            onClearUserCache: {
+                await MainActor.run {
+                    cache.clearAll()
+                    WidgetSnapshotStore.clear()
                 }
-            )
+            }
         )
+        _cacheStore = State(initialValue: cache)
+        _session = State(initialValue: sessionController)
+
+        LocalReminderManager.registerBackgroundTask {
+            await MainActor.run {
+                let enabled = UserDefaults.standard.bool(forKey: "recura.localRemindersEnabled")
+                guard enabled else { return }
+                let snapshot = cache.loadSnapshot()
+                Task {
+                    await LocalReminderManager.syncReminders(
+                        enabled: true,
+                        notifyTimeLocal: "09:00:00",
+                        subscriptions: snapshot.subscriptions,
+                        paymentMethods: snapshot.paymentMethods,
+                        cacheStore: cache
+                    )
+                }
+            }
+        }
     }
 
     private var themeMode: ThemeMode {
@@ -92,6 +112,7 @@ struct RecuraApp: App {
                                 set: { session.biometricLockEnabled = $0 }
                             ),
                             localRemindersEnabled: $localRemindersEnabled,
+                            deepLinkedSubscriptionId: $deepLinkedSubscriptionId,
                             onUserUpdated: { updated in session.updateUser(updated) },
                             onSignOut: { Task { await session.logout() } },
                             onChangeServer: { Task { await session.changeServer() } }
@@ -106,13 +127,28 @@ struct RecuraApp: App {
                 await session.bootstrapIfNeeded()
             }
             .onOpenURL { url in
+                if let subId = parseWidgetSubscriptionDeepLink(url) {
+                    deepLinkedSubscriptionId = subId
+                    return
+                }
                 Task { await session.handleIncomingURL(url) }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
                     session.lockIfBiometricEnabled()
+                    if localRemindersEnabled {
+                        LocalReminderManager.scheduleBackgroundRefresh()
+                    }
                 }
             }
         }
+    }
+
+    private func parseWidgetSubscriptionDeepLink(_ url: URL) -> String? {
+        guard url.scheme?.lowercased() == "recura",
+              url.host?.lowercased() == "subscription"
+        else { return nil }
+        let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return id.isEmpty ? nil : id
     }
 }

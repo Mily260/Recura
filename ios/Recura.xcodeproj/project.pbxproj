@@ -67,6 +67,11 @@
 			path = RecuraTests;
 			sourceTree = "<group>";
 		};
+		AA0000050000000000000004 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000050000000000000001 /* Recura */,
+				AA0000050000000000000004 /* Shared */,
 				AA0000050000000000000002 /* RecuraWidget */,
 				AA0000050000000000000003 /* RecuraTests */,
 				AA0000080000000000000003 /* Config */,
@@ -145,6 +151,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000050000000000000001 /* Recura */,
+				AA0000050000000000000004 /* Shared */,
 			);
 			name = Recura;
 			productName = Recura;
@@ -165,6 +172,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000050000000000000002 /* RecuraWidget */,
+				AA0000050000000000000004 /* Shared */,
 			);
 			name = RecuraWidgetExtension;
 			productName = RecuraWidgetExtension;

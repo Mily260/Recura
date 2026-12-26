@@ -4239,6 +4239,134 @@
         }
       }
     },
+    "reminder_card_body_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card expires on %@ and has active subscriptions attached."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta wygasa %@ i ma podpięte aktywne subskrypcje."
+          }
+        }
+      }
+    },
+    "reminder_card_title_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card expiring soon: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygasająca karta: %@"
+          }
+        }
+      }
+    },
+    "reminder_renewal_days_body_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews in %d days (%@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odnowienie za %d dni (%@)."
+          }
+        }
+      }
+    },
+    "reminder_renewal_title_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming charge: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadchodząca płatność: %@"
+          }
+        }
+      }
+    },
+    "reminder_renewal_today_body_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews today (%@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odnowienie dzisiaj (%@)."
+          }
+        }
+      }
+    },
+    "reminder_trial_days_body_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ends in %d days (%@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koniec okresu próbnego za %d dni (%@)."
+          }
+        }
+      }
+    },
+    "reminder_trial_title_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ending: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kończy się okres próbny: %@"
+          }
+        }
+      }
+    },
+    "reminder_trial_today_body_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ends today (%@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres próbny kończy się dzisiaj (%@)."
+          }
+        }
+      }
+    },
     "server_connect_button": {
       "localizations": {
         "en": {
