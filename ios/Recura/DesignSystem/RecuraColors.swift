@@ -40,6 +40,13 @@ enum RecuraColors {
             alpha: 1.0
         )
     }
+
+    static func fromHex(_ hexString: String?, fallback: Color = accent) -> Color {
+        guard let hexString else { return fallback }
+        let cleaned = hexString.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        guard cleaned.count == 6, let value = UInt32(cleaned, radix: 16) else { return fallback }
+        return Color(uiColor: uiColor(hex: value))
+    }
 }
 
 enum ThemeMode: String, CaseIterable, Identifiable, Sendable {

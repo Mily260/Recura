@@ -1,0 +1,93 @@
+import Foundation
+
+struct LedgerRefreshPayload: Sendable {
+    let dashboard: DashboardDTO
+    let priceChanges: [PriceChangeSummaryDTO]
+    let subscriptions: [SubscriptionDTO]
+    let categories: [CategoryDTO]
+    let paymentMethods: [PaymentMethodDTO]
+}
+
+struct SubscriptionDetailBundle: Equatable, Sendable {
+    let priceHistory: SubscriptionPriceHistoryDTO?
+    let paymentRecords: [PaymentRecordDTO]
+    let isOffline: Bool
+}
+
+final class LedgerRepository: Sendable {
+    private let apiClient: RecuraAPIClient
+
+    init(apiClient: RecuraAPIClient) {
+        self.apiClient = apiClient
+    }
+
+    func fetchLedger() async throws -> LedgerRefreshPayload {
+        async let dashboard: DashboardDTO = apiClient.send(method: "GET", path: "/api/v1/dashboard")
+        async let priceChanges: [PriceChangeSummaryDTO] = (try? await apiClient.send(method: "GET", path: "/api/v1/price-changes")) ?? []
+        async let subscriptions: [SubscriptionDTO] = apiClient.send(method: "GET", path: "/api/v1/subscriptions")
+        async let categories: [CategoryDTO] = apiClient.send(method: "GET", path: "/api/v1/categories")
+        async let paymentMethods: [PaymentMethodDTO] = apiClient.send(method: "GET", path: "/api/v1/payment-methods")
+
+        return try await LedgerRefreshPayload(
+            dashboard: dashboard,
+            priceChanges: priceChanges,
+            subscriptions: subscriptions,
+            categories: categories,
+            paymentMethods: paymentMethods
+        )
+    }
+
+    func fetchSubscriptionDetail(subscriptionId: String) async -> SubscriptionDetailBundle {
+        do {
+            async let history: SubscriptionPriceHistoryDTO = apiClient.send(
+                method: "GET",
+                path: "/api/v1/subscriptions/\(subscriptionId)/price-history"
+            )
+            async let records: [PaymentRecordDTO] = apiClient.send(
+                method: "GET",
+                path: "/api/v1/payment-records",
+                queryItems: [URLQueryItem(name: "subscriptionId", value: subscriptionId)]
+            )
+            return try await SubscriptionDetailBundle(
+                priceHistory: history,
+                paymentRecords: records,
+                isOffline: false
+            )
+        } catch let error as APIError where error == .serverUnreachable {
+            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], isOffline: true)
+        } catch {
+            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], isOffline: false)
+        }
+    }
+
+    func updateSubscriptionStatus(_ sub: SubscriptionDTO, newStatus: String) async throws -> SubscriptionDTO {
+        let request = SubscriptionRequestDTO(
+            name: sub.name,
+            notes: sub.notes,
+            icon: sub.icon,
+            catalogSlug: sub.catalogSlug,
+            categoryId: sub.categoryId,
+            paymentMethodId: sub.paymentMethodId,
+            status: newStatus,
+            amount: sub.amount,
+            currency: sub.currency,
+            intervalUnit: sub.intervalUnit,
+            intervalCount: sub.intervalCount,
+            billingAnchorDate: sub.billingAnchorDate,
+            trialEndDate: sub.trialEndDate,
+            notifyDaysBefore: sub.notifyDaysBefore,
+            cancelUrl: sub.cancelUrl,
+            promoAmount: sub.promoAmount,
+            promoEndsOn: sub.promoEndsOn
+        )
+        return try await apiClient.send(
+            method: "PUT",
+            path: "/api/v1/subscriptions/\(sub.id)",
+            body: request
+        )
+    }
+
+    func deleteSubscription(id: String) async throws {
+        try await apiClient.sendNoContent(method: "DELETE", path: "/api/v1/subscriptions/\(id)")
+    }
+}
