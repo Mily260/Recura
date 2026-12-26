@@ -90,6 +90,22 @@ android/.externalNativeBuild/
 *.dex
 
 # ==============================================================================
+# iOS / Xcode (ios/)
+# ==============================================================================
+ios/Config/Local.xcconfig
+ios/DerivedData/
+ios/build/
+*.xcuserdata
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# ==============================================================================
 # Docker & Local Data
 # ==============================================================================
 docker-data/

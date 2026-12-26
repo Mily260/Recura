@@ -1,0 +1,76 @@
+import SwiftUI
+
+/// Single compatibility layer for iOS 26+ Liquid Glass with Warm Ledger flat fallback on iOS 18–25.
+/// Apply glass strictly to chrome/controls floating over Warm Ledger content — never inside list rows.
+extension View {
+    @ViewBuilder
+    func recuraGlassSurface<S: Shape>(
+        in shape: S,
+        tint: Color? = nil,
+        interactive: Bool = false
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            if let tint {
+                self.glassEffect(
+                    interactive ? .regular.tint(tint).interactive() : .regular.tint(tint),
+                    in: shape
+                )
+            } else {
+                self.glassEffect(
+                    interactive ? .regular.interactive() : .regular,
+                    in: shape
+                )
+            }
+        } else {
+            self
+                .background(tint?.opacity(0.14) ?? RecuraColors.surface, in: shape)
+                .overlay(shape.stroke(RecuraColors.border, lineWidth: 1))
+        }
+    }
+
+    @ViewBuilder
+    func recuraGlassButtonStyle(prominent: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            if prominent {
+                self.buttonStyle(.glassProminent)
+            } else {
+                self.buttonStyle(.glass)
+            }
+        } else {
+            if prominent {
+                self.buttonStyle(.borderedProminent)
+            } else {
+                self.buttonStyle(.bordered)
+            }
+        }
+    }
+
+    @ViewBuilder
+    func recuraTabBarMinimizeOnScroll() -> some View {
+        if #available(iOS 26.0, *) {
+            self.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            self
+        }
+    }
+}
+
+struct RecuraGlassGroup<Content: View>: View {
+    private let spacing: CGFloat?
+    private let content: () -> Content
+
+    init(spacing: CGFloat? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.spacing = spacing
+        self.content = content
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
