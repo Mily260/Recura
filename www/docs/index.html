@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Self-Hosting Documentation — Recura</title>
+    <meta
+      name="description"
+      content="Complete self-hosting guide for Recura: Docker Compose quick start, reverse proxy setup, all environment variables, backups, Android/Obtainium, webhooks, and FAQ."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#161513" />
+    <!-- TODO: set canonical URL and og:url to your production domain before publishing -->
+    <link rel="alternate" hreflang="en" href="./" />
+    <link rel="alternate" hreflang="pl" href="../pl/docs/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <link rel="icon" href="../assets/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png" />
+    <script src="../assets/js/theme-init.js"></script>
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <script src="../assets/js/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="../" aria-label="Recura home">
+          <img class="brand-mark brand-mark--dark" src="../assets/brand/recura-mark.svg" alt="" width="26" height="26" />
+          <img class="brand-mark brand-mark--light" src="../assets/brand/recura-mark-light.svg" alt="" width="26" height="26" />
+          <span>Recura</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../#features">Features</a>
+          <a href="../#quickstart">Quick Start</a>
+          <a href="../#mobile">Mobile</a>
+          <a href="./" aria-current="page">Docs</a>
+        </nav>
+
+        <div class="header-actions">
+          <a class="ctrl-btn hide-mobile" href="../pl/docs/" lang="pl" hreflang="pl" title="Przełącz na polski">PL</a>
+          <button
+            class="ctrl-btn"
+            type="button"
+            data-theme-toggle
+            aria-pressed="false"
+            aria-label="Switch to light theme"
+            data-label-dark="Switch to light theme"
+            data-label-light="Switch to dark theme"
+            data-short-dark="Light"
+            data-short-light="Dark"
+          >
+            <svg class="theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="hide-mobile" data-theme-label>Light</span>
+          </button>
+          <a
+            class="btn btn--secondary btn--sm hide-mobile"
+            href="https://github.com/Mily260/Recura"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <button
+            class="ctrl-btn menu-toggle"
+            type="button"
+            data-menu-toggle
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Open menu"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav aria-label="Mobile">
+        <a href="../">Home</a>
+        <a href="../#features">Features</a>
+        <a href="../#mobile">Mobile Apps</a>
+        <a href="./" aria-current="page">Docs</a>
+      </nav>
+      <div class="mobile-menu-actions">
+        <a class="btn btn--secondary" href="../pl/docs/" lang="pl" hreflang="pl">Polski (PL)</a>
+        <a class="btn btn--primary" href="https://github.com/Mily260/Recura" target="_blank" rel="noopener noreferrer">
+          View on GitHub
+        </a>
+      </div>
+    </div>
+
+    <main id="main" class="wrap">
+      <div class="docs-shell">
+        <aside class="docs-toc" aria-label="Table of contents">
+          <p class="docs-toc-label">On this page</p>
+          <ul>
+            <li><a href="#quickstart" aria-current="true">1. Quick Start</a></li>
+            <li><a href="#proxy">2. Reverse Proxy &amp; TLS</a></li>
+            <li><a href="#env">3. Environment Variables</a></li>
+            <li><a href="#backups">4. Updates &amp; Backups</a></li>
+            <li><a href="#mobile">5. Android &amp; iOS</a></li>
+            <li><a href="#security">6. Security &amp; Webhooks</a></li>
+            <li><a href="#faq">7. FAQ</a></li>
+          </ul>
+        </aside>
+
+        <article class="docs-content">
+          <details class="docs-toc-mobile">
+            <summary>On this page</summary>
+            <ul>
+              <li><a href="#quickstart">1. Quick Start</a></li>
+              <li><a href="#proxy">2. Reverse Proxy &amp; TLS</a></li>
+              <li><a href="#env">3. Environment Variables</a></li>
+              <li><a href="#backups">4. Updates &amp; Backups</a></li>
+              <li><a href="#mobile">5. Android &amp; iOS</a></li>
+              <li><a href="#security">6. Security &amp; Webhooks</a></li>
+              <li><a href="#faq">7. FAQ</a></li>
+            </ul>
+          </details>
+
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Documentation · v1.0
+          </p>
+          <h1>Self-Hosting Guide</h1>
+          <p class="docs-lead">
+            Deploy Recura on your own server with Docker Compose. One container serves both the .NET 10 API and the React PWA, paired with PostgreSQL 17.
+          </p>
+
+          <section id="quickstart" class="docs-section" style="margin-top: 0;">
+            <h2>1. Requirements &amp; Quick Start</h2>
+            <p>
+              You need Docker Engine with the Compose plugin (<code>docker compose</code>) and Git. No external message brokers (such as Redis) or paid cloud services are required.
+            </p>
+            <div class="terminal" style="margin-top: 16px;">
+              <div class="terminal-bar">
+                <span>bash</span>
+                <button class="copy-btn" type="button" data-copy-target="docs-qs" data-copied="Copied">
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre><code id="docs-qs">git clone https://github.com/Mily260/Recura.git
+cd Recura
+cp .env.example .env
+
+<span class="cm"># Generate secrets for POSTGRES_PASSWORD and JWT_SECRET</span>
+openssl rand -hex 24
+openssl rand -hex 32
+
+<span class="cm"># Start Recura + PostgreSQL (both include healthchecks)</span>
+docker compose up -d
+docker compose ps</code></pre>
+            </div>
+            <div class="docs-callout">
+              <strong>Default loopback binding:</strong> Recura binds to <code>127.0.0.1:8080</code> and PostgreSQL binds to <code>127.0.0.1:5432</code>. Pending EF Core migrations run automatically on startup when <code>AUTO_MIGRATE=true</code>.
+            </div>
+          </section>
+
+          <section id="proxy" class="docs-section">
+            <h2>2. Reverse Proxy &amp; TLS</h2>
+            <p>
+              Terminate HTTPS in Caddy, Nginx, or Traefik in front of Recura. Keeping <code>APP_BIND_ADDRESS=127.0.0.1</code> works when the proxy runs on the same host; switch to <code>0.0.0.0</code> only when proxying across Docker networks or a trusted LAN.
+            </p>
+            <ul>
+              <li>Set <code>PUBLIC_BASE_URL=https://recura.example.com</code> (no trailing slash) so password reset e-mails and the iCal feed emit the correct external URL.</li>
+              <li>Set <code>ForwardedHeaders__KnownProxies__0</code> to your reverse proxy IP so client IPs and the HTTPS scheme are preserved for rate limiting and redirects.</li>
+              <li>For private single-user instances, set <code>ALLOW_REGISTRATION=false</code> after creating your account. The first registered account automatically receives administrator privileges.</li>
+            </ul>
+            <div class="terminal" style="margin-top: 16px;">
+              <div class="terminal-bar">
+                <span>Caddyfile example</span>
+                <button class="copy-btn" type="button" data-copy-target="docs-caddy" data-copied="Copied">
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre><code id="docs-caddy">recura.example.com {
+    reverse_proxy 127.0.0.1:8080
+}</code></pre>
+            </div>
+          </section>
+
+          <section id="env" class="docs-section">
+            <h2>3. Environment Variables</h2>
+            <p>
+              Every variable below mirrors <code>.env.example</code> in the repository root. Required variables must be set before starting Docker Compose.
+            </p>
+            <div class="table-wrap">
+              <table class="env-table">
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Default</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="env-group"><td colspan="3">Application &amp; Network</td></tr>
+                  <tr><td><code>APP_BIND_ADDRESS</code></td><td><code>127.0.0.1</code></td><td>Host interface bound to <code>APP_PORT</code>. Use <code>0.0.0.0</code> only behind a TLS reverse proxy or trusted LAN.</td></tr>
+                  <tr><td><code>APP_PORT</code></td><td><code>8080</code></td><td>Host port mapped to container port <code>8080</code>.</td></tr>
+                  <tr><td><code>ASPNETCORE_ENVIRONMENT</code></td><td><code>Production</code></td><td>ASP.NET Core runtime environment.</td></tr>
+                  <tr><td><code>AUTO_MIGRATE</code></td><td><code>true</code></td><td>Automatically applies pending EF Core migrations on startup.</td></tr>
+                  <tr><td><code>ALLOW_REGISTRATION</code></td><td><code>true</code></td><td>Enables public sign-up. Disable on private instances after creating your account(s).</td></tr>
+                  <tr><td><code>ALLOW_LAN_HTTP_WEBHOOKS</code></td><td><code>false</code></td><td>Allows plain <code>http://</code> webhooks strictly for private LAN, Docker, or loopback hosts.</td></tr>
+                  <tr><td><code>ForwardedHeaders__KnownProxies__0</code></td><td><em>(commented)</em></td><td>IP of a trusted reverse proxy so <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code> are honored.</td></tr>
+                  <tr><td><code>PUBLIC_BASE_URL</code></td><td><em>(empty)</em></td><td>Public instance URL without trailing slash. Enables password reset links (with SMTP) and absolute iCal URLs.</td></tr>
+
+                  <tr class="env-group"><td colspan="3">PostgreSQL</td></tr>
+                  <tr><td><code>POSTGRES_DB</code></td><td><code>recura</code></td><td>PostgreSQL database name.</td></tr>
+                  <tr><td><code>POSTGRES_USER</code></td><td><code>recura</code></td><td>PostgreSQL username.</td></tr>
+                  <tr><td><code>POSTGRES_PASSWORD</code></td><td><strong>required</strong></td><td>Strong database password (e.g. <code>openssl rand -hex 24</code>).</td></tr>
+                  <tr><td><code>POSTGRES_PORT</code></td><td><code>5432</code></td><td>Host port bound to <code>127.0.0.1</code> for PostgreSQL.</td></tr>
+
+                  <tr class="env-group"><td colspan="3">Authentication, Admin &amp; Encryption</td></tr>
+                  <tr><td><code>JWT_SECRET</code></td><td><strong>required</strong></td><td>Cryptographically random signing key for JWT access tokens (≥ 32 bytes, e.g. <code>openssl rand -hex 32</code>).</td></tr>
+                  <tr><td><code>JWT_ISSUER</code></td><td><code>recura</code></td><td>Expected JWT issuer claim.</td></tr>
+                  <tr><td><code>JWT_AUDIENCE</code></td><td><code>recura</code></td><td>Expected JWT audience claim.</td></tr>
+                  <tr><td><code>ADMIN_EMAIL</code></td><td><em>(empty)</em></td><td>Optional e-mail automatically granted admin privileges (first registered user is always admin).</td></tr>
+                  <tr><td><code>ENCRYPTION_KEY</code></td><td><em>(empty)</em></td><td>Optional 32+ char key used to encrypt OIDC client secrets in PostgreSQL (falls back to a key derived from <code>JWT_SECRET</code>).</td></tr>
+
+                  <tr class="env-group"><td colspan="3">SMTP E-mail Notifications (optional)</td></tr>
+                  <tr><td><code>SMTP_HOST</code></td><td><em>(empty)</em></td><td>SMTP server hostname.</td></tr>
+                  <tr><td><code>SMTP_PORT</code></td><td><code>587</code></td><td>SMTP port (<code>587</code> for STARTTLS, <code>465</code> for implicit TLS).</td></tr>
+                  <tr><td><code>SMTP_USERNAME</code></td><td><em>(empty)</em></td><td>SMTP authentication username.</td></tr>
+                  <tr><td><code>SMTP_PASSWORD</code></td><td><em>(empty)</em></td><td>SMTP authentication password.</td></tr>
+                  <tr><td><code>SMTP_FROM</code></td><td><em>(empty)</em></td><td>Sender e-mail address for outgoing alerts and password resets.</td></tr>
+                  <tr><td><code>SMTP_USE_SSL</code></td><td><code>false</code></td><td><code>true</code> for implicit TLS (465); <code>false</code> requires STARTTLS (587) with no plaintext fallback.</td></tr>
+
+                  <tr class="env-group"><td colspan="3">Web Push / VAPID (optional)</td></tr>
+                  <tr><td><code>WEBPUSH_SUBJECT</code></td><td><code>mailto:admin@example.com</code></td><td>VAPID contact URI for browser/PWA push subscriptions.</td></tr>
+                  <tr><td><code>WEBPUSH_PUBLIC_KEY</code></td><td><em>(empty)</em></td><td>VAPID public key.</td></tr>
+                  <tr><td><code>WEBPUSH_PRIVATE_KEY</code></td><td><em>(empty)</em></td><td>VAPID private key.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="backups" class="docs-section">
+            <h2>4. Updates &amp; Backups</h2>
+            <h3>Updating</h3>
+            <div class="terminal" style="margin-top: 12px;">
+              <div class="terminal-bar">
+                <span>bash</span>
+                <button class="copy-btn" type="button" data-copy-target="docs-update" data-copied="Copied">
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre><code id="docs-update"><span class="cm"># Building locally from the repository</span>
+git pull &amp;&amp; docker compose up -d --build
+
+<span class="cm"># Or using a prebuilt image</span>
+docker compose pull &amp;&amp; docker compose up -d</code></pre>
+            </div>
+            <h3>Per-user exports</h3>
+            <p>
+              Open <strong>Settings</strong> inside the web or mobile app to download a complete <strong>JSON</strong> backup or <strong>CSV</strong> exports (subscriptions and immutable payment records). JSON imports support <strong>Merge</strong> (safe default; reuses matching categories and payment methods) and <strong>Replace</strong>.
+            </p>
+            <h3>Full PostgreSQL dump</h3>
+            <div class="terminal" style="margin-top: 12px;">
+              <div class="terminal-bar">
+                <span>bash</span>
+                <button class="copy-btn" type="button" data-copy-target="docs-dump" data-copied="Copied">
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre><code id="docs-dump">docker compose exec postgres pg_dump -U recura recura &gt; recura.sql</code></pre>
+            </div>
+          </section>
+
+          <section id="mobile" class="docs-section">
+            <h2>5. Android &amp; iOS Clients</h2>
+            <h3>Android (Available)</h3>
+            <p>
+              Signed APKs (<code>recura-android-&lt;version&gt;.apk</code> + <code>SHA256SUMS.txt</code>) are published on <a class="text-link" href="https://github.com/Mily260/Recura/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> whenever an <code>android-v*</code> tag is pushed. You can track updates directly in Obtainium by pointing it at <code>https://github.com/Mily260/Recura</code>.
+            </p>
+            <ul>
+              <li>Requires Android 8.0+ (<code>minSdk 26</code>). No Google Play Services dependency — local reminders run via <code>WorkManager</code>.</li>
+              <li>Supports HTTPS servers by default, plus optional LAN HTTP with explicit user consent.</li>
+              <li>OIDC sign-in runs inside Chrome Custom Tabs using the <code>recura://auth/callback</code> deep link.</li>
+            </ul>
+            <h3>iOS (In development)</h3>
+            <p>
+              The native SwiftUI client lives in <code>ios/</code> inside the repository (iOS 18.0+, zero third-party SPM dependencies, SwiftData offline-read cache, WidgetKit, local <code>UNUserNotificationCenter</code> alerts, and Face ID / Touch ID lock). It is not yet released as a prebuilt binary.
+            </p>
+          </section>
+
+          <section id="security" class="docs-section">
+            <h2>6. Security &amp; Outgoing Webhooks</h2>
+            <ul>
+              <li><strong>Outgoing webhooks:</strong> <code>https://</code> is permitted everywhere except link-local and cloud metadata ranges (<code>169.254.0.0/16</code>, <code>fe80::/10</code>, <code>fd00:ec2::254</code>). Plain <code>http://</code> is blocked unless <code>ALLOW_LAN_HTTP_WEBHOOKS=true</code> is explicitly enabled (with redirects disabled).</li>
+              <li><strong>Secret preservation on edit:</strong> Leaving a webhook token or OIDC client secret blank during a <code>PUT</code> update keeps the stored secret instead of overwriting it with <code>null</code>.</li>
+              <li><strong>Rotatable tokens:</strong> Both Personal Access Tokens (<code>rec_…</code>, <code>ReadOnly</code> or <code>ReadWrite</code>) and the private iCal feed URL can be rotated or revoked immediately from Settings.</li>
+              <li><strong>Idempotent notifications:</strong> Before dispatching any reminder, the background worker checks <code>NotificationLogs</code> for <code>(SubscriptionId, TargetBillingDate, Channel)</code> so duplicates are never sent.</li>
+            </ul>
+          </section>
+
+          <section id="faq" class="docs-section">
+            <h2>7. FAQ</h2>
+            <div class="faq-list">
+              <details>
+                <summary>Does Recura connect to my bank account?</summary>
+                <p>No. Recura is strictly self-hosted and manual/template-based. There are no Plaid integrations, no bank scraping, and no third-party SaaS accounts.</p>
+              </details>
+              <details>
+                <summary>Why do monthly billing dates stay on the 31st after February?</summary>
+                <p>Recura stores a separate <code>BillingAnchorDate</code> and always computes the next cycle from the anchor rather than adding one month to the previous date. A subscription anchored to January 31 bills on February 28/29 and snaps back to March 31.</p>
+              </details>
+              <details>
+                <summary>What happens to past totals when I change a subscription price?</summary>
+                <p>Historical entries in <code>PaymentRecords</code> are immutable snapshots capturing the amount and FX rate at the time of charge. Price updates only affect future cycles.</p>
+              </details>
+              <details>
+                <summary>Do I need Redis or a separate worker container?</summary>
+                <p>No. Background jobs (exchange rate sync, billing cycle closing, notification dispatch) run inside the main .NET container via built-in <code>BackgroundService</code> workers.</p>
+              </details>
+              <details>
+                <summary>How can I contribute a missing service template?</summary>
+                <p>Add a JSON file matching the schema in <code>catalog/services/</code> and a clean SVG icon in <code>catalog/icons/</code>, verify <code>make check</code> passes, and open a Pull Request on GitHub.</p>
+              </details>
+            </div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer" style="border-top: 1px solid var(--border); padding-top: 32px;">
+      <div class="wrap">
+        <div class="footer-bottom" style="padding-top: 0;">
+          <span>Recura · Self-hosted subscription ledger · MIT License</span>
+          <span>
+            <a class="text-link" href="../">Back to landing page</a>
+            &nbsp;·&nbsp;
+            <a class="text-link" href="../pl/docs/" lang="pl" hreflang="pl">Dokumentacja PL</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -14,7 +14,7 @@ Plan zaprojektowania i wdrożenia lekkiej, dwujęzycznej statycznej witryny proj
 | **Zakres i podstrony** | **4 statyczne strony:**<br>• `www/index.html` (EN Landing)<br>• `www/docs/index.html` (EN Docs)<br>• `www/pl/index.html` (PL Landing)<br>• `www/pl/docs/index.html` (PL Docs) |
 | **Stack techniczny** | **Czysty HTML + CSS + minimalny JS** — zero build stepu, zero `node_modules`, zero bundlerów. Gotowe na GitHub Pages, Cloudflare Pages, Netlify lub zwykły Nginx. |
 | **Ścieżki i hosting** | **Wyłącznie ścieżki względne** (`./assets/...`, `../assets/...`), dzięki czemu strona działa zarówno pod domeną główną, jak i w podkatalogu (np. `/Recura/`). Domenę kanoniczną (`og:url`, `canonical`) zostawiamy jako konfigurację do uzupełnienia przed publikacją. |
-| **Kierunek wizualny i motyw** | **Warm Ledger — ciemny domyślnie** (węgiel `#161513`, powierzchnie `#1C1A18`/`#1E1C1A`, kość słoniowa `#EFE9DE`, szmaragdowy akcent `#4CC38A`), z opcjonalnym przełącznikiem do **jasnego Warm Ledger** (`#FAF8F4` papier, `#1E1D1B` tusz, `#047857` szmaragd) przez natywne `color-scheme` i `light-dark()`. Pełna zgodność z [`docs/BRAND.md`](./BRAND.md). |
+| **Kierunek wizualny i motyw** | **Warm Ledger — ciemny domyślnie** (węgiel `#161513`, powierzchnie `#1C1A18`/`#1E1C1A`, kość słoniowa `#EFE9DE`, szmaragdowy akcent `#4CC38A`), z 2-stanowym przełącznikiem **Dark / Light** do **jasnego Warm Ledger** (`#FAF8F4` papier, `#1E1D1B` tusz, `#047857` szmaragd) przez natywne `color-scheme` i `light-dark()`. Pełna zgodność z [`docs/BRAND.md`](./BRAND.md). |
 | **Typografia (100% self-hosted)** | Lokalne pliki `.woff2` (`latin` + `latin-ext` z `src/Recura.Web/node_modules/@fontsource-variable/`): **Newsreader Variable** (nagłówki + główna kwota), **DM Sans Variable** (interfejs, tabele, `tabular-nums`), **JetBrains Mono Variable** (Docker Compose, `.env`, URL-e). Zero Google Fonts / zewnętrznych CDN. |
 | **Wizualizacja produktu** | **Żywy mockup UI w HTML/CSS (`app-frame`)** wiernie oddający Dashboard Recura z prawdziwymi ikonami SVG z `catalog/icons/` oraz działającymi lokalnie kontrolkami: **Tryb prywatności** (rozmycie kwot), przełącznik **waluty (`EUR` / `PLN` / `USD`)** oraz podgląd katalogu / powiadomień. |
 | **Platformy mobilne** | **Web PWA + Android** (signed APK przez GitHub Releases / Obtainium) jako główne i gotowe do użycia. **iOS** prezentowany uczciwie jako natywna aplikacja **w przygotowaniu / źródła w repo** (`ios/`, SwiftUI + SwiftData + WidgetKit) — bez fałszywych przycisków App Store. |
@@ -121,12 +121,7 @@ Prosta, czytelna dwukolumnowa strona dokumentacji (boczny spis treści na deskto
 
 ## 6. Kolejne kroki
 
-1. **Eksploracja w Stitch (`explore-designs`):** przygotować 3 wyraźnie różne warianty kompozycji Hero / Landing page (Dark-default Warm Ledger, `1440×900` desktop + podgląd mobile `390×844`) i porównać obok siebie przed kodowaniem.
-   * Oś różnicowania wariantów: **układ Hero i gęstość informacji** (np. A: klasyczny split tekst + duży `app-frame`, B: editorial wyśrodkowany nagłówek + szeroki panoramiczny `app-frame` pod spodem, C: surowy układ księgi z boczną kolumną faktów i kompaktowym `app-frame`).
-2. **Wybór kierunku** i ewentualna drobna korekta w Stitch (`edit-design`).
-3. **Implementacja `www/`**:
-   * Skopiowanie wybranych `.woff2`, zasobów marki i ikon SVG z repozytorium do `www/assets/`.
-   * Utworzenie `styles.css`, `app.js` oraz 4 plików HTML (`index.html`, `docs/index.html`, `pl/index.html`, `pl/docs/index.html`).
-   * Podczas implementacji pobranie wytycznych **Modern Web Guidance** dla przełącznika motywu, kopiowania do schowka, responsywnych tabel i dostępności.
-4. **Weryfikacja wizualna i jakościowa** w przeglądarce (`1440`, `1024`, `768`, `390`, `320` px, tryb ciemny i jasny, oba języki EN i PL, sprawdzanie kontrastu, brak przewijania poziomego, działanie przycisków i linków względnych).
-5. **Lokalny `git commit`** (wyłącznie `docs/PLAN_WWW.md` / `www/` — bez dotykania reszty projektu).
+1. **Eksploracja w Stitch (`explore-designs`) — ukończone:** [Recura Static Website (Warm Ledger)](https://stitch.google.com/projects/9090273042274999405). Wybrana kompozycja hybrydowa: **Ekran 1 (Header + Hero + panoramiczny 3-kolumnowy `app-frame`) z Option B (`Centered Editorial`)** oraz **sekcje 2–7 z Option A (`Split Hero`)**.
+2. **Implementacja `www/`** (z poprawkami faktów: `Mily260/Recura`, `ios/`, wyłącznie realne pliki katalogu `catalog/services/`, reguła SSRF/LAN HTTP z `AGENTS.md`, `openssl rand -hex 32` oraz lokalnie dołączony `JetBrains Mono Variable`).
+3. **Weryfikacja wizualna i jakościowa** w przeglądarce (`1440`, `1024`, `768`, `390`, `320` px, tryb ciemny i jasny, oba języki EN i PL, sprawdzanie kontrastu, brak przewijania poziomego, działanie przycisków i linków względnych).
+4. **Lokalny `git commit`** na branchu `feat/www-site` (wyłącznie `docs/PLAN_WWW.md` i `www/`).
