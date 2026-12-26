@@ -12,6 +12,7 @@ struct SubscriptionDetailView: View {
     @State private var isLoadingDetail = true
     @State private var safariURL: IdentifiableURL?
     @State private var showDeleteConfirm = false
+    @State private var showEditSheet = false
 
     private var subscription: SubscriptionDTO? {
         store.subscription(byId: subscriptionId)
@@ -43,10 +44,17 @@ struct SubscriptionDetailView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        // shortcut: edit subscription form lands in Step 9.4.
-                        Button("action_edit") {}
-                            .disabled(true)
+                        Button("action_edit") {
+                            showEditSheet = true
+                        }
                     }
+                }
+                .sheet(isPresented: $showEditSheet) {
+                    SubscriptionFormView(
+                        store: store,
+                        defaultCurrency: sub.currency,
+                        editing: sub
+                    )
                 }
                 .sheet(item: $safariURL) { item in
                     SafariSheetView(url: item.url)

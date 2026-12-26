@@ -90,4 +90,44 @@ final class LedgerRepository: Sendable {
     func deleteSubscription(id: String) async throws {
         try await apiClient.sendNoContent(method: "DELETE", path: "/api/v1/subscriptions/\(id)")
     }
+
+    func fetchCatalog() async throws -> [CatalogServiceDTO] {
+        try await apiClient.send(method: "GET", path: "/api/v1/catalog")
+    }
+
+    func createSubscription(_ request: SubscriptionRequestDTO) async throws -> SubscriptionDTO {
+        try await apiClient.send(method: "POST", path: "/api/v1/subscriptions", body: request)
+    }
+
+    func updateSubscription(id: String, request: SubscriptionRequestDTO) async throws -> SubscriptionDTO {
+        try await apiClient.send(method: "PUT", path: "/api/v1/subscriptions/\(id)", body: request)
+    }
+
+    func fetchCalendar(month: YearMonth) async throws -> CalendarDTO {
+        try await apiClient.send(
+            method: "GET",
+            path: "/api/v1/calendar",
+            queryItems: [URLQueryItem(name: "month", value: month.isoString)]
+        )
+    }
+
+    func fetchForecast(months: Int = 12) async throws -> ForecastDTO {
+        try await apiClient.send(
+            method: "GET",
+            path: "/api/v1/forecast",
+            queryItems: [URLQueryItem(name: "months", value: String(months))]
+        )
+    }
+
+    func getCalendarFeedStatus() async throws -> CalendarFeedStatusDTO {
+        try await apiClient.send(method: "GET", path: "/api/v1/calendar/feed")
+    }
+
+    func createOrRotateCalendarFeed() async throws -> CalendarFeedCreatedDTO {
+        try await apiClient.send(method: "POST", path: "/api/v1/calendar/feed")
+    }
+
+    func disableCalendarFeed() async throws {
+        try await apiClient.sendNoContent(method: "DELETE", path: "/api/v1/calendar/feed")
+    }
 }

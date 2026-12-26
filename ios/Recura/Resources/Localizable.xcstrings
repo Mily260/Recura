@@ -34,6 +34,7 @@
       }
     },
     "action_cancel": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -50,6 +51,7 @@
       }
     },
     "action_change_server": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -66,6 +68,7 @@
       }
     },
     "action_close": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -81,7 +84,40 @@
         }
       }
     },
+    "action_copied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowano"
+          }
+        }
+      }
+    },
+    "action_copy_url": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy URL"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj link"
+          }
+        }
+      }
+    },
     "action_delete": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -98,6 +134,7 @@
       }
     },
     "action_edit": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -114,6 +151,7 @@
       }
     },
     "action_pause": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -130,6 +168,7 @@
       }
     },
     "action_privacy_mode_hide": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -146,6 +185,7 @@
       }
     },
     "action_privacy_mode_show": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -162,6 +202,7 @@
       }
     },
     "action_resume": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -177,7 +218,24 @@
         }
       }
     },
+    "action_save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz"
+          }
+        }
+      }
+    },
     "action_sign_out": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -226,6 +284,7 @@
       }
     },
     "auth_email_placeholder": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -242,6 +301,7 @@
       }
     },
     "auth_error_email_exists": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -258,6 +318,7 @@
       }
     },
     "auth_error_invalid_credentials": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -274,6 +335,7 @@
       }
     },
     "auth_error_oidc_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -290,6 +352,7 @@
       }
     },
     "auth_error_rate_limited": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -306,6 +369,7 @@
       }
     },
     "auth_error_registration_disabled": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -322,6 +386,7 @@
       }
     },
     "auth_error_session_expired": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -338,6 +403,7 @@
       }
     },
     "auth_forgot_password": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -354,6 +420,7 @@
       }
     },
     "auth_hide_password": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -370,6 +437,7 @@
       }
     },
     "auth_mode_picker": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -386,6 +454,7 @@
       }
     },
     "auth_oidc_continue_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -450,6 +519,7 @@
       }
     },
     "auth_reset_sent": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -498,6 +568,7 @@
       }
     },
     "auth_reset_title": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -514,6 +585,7 @@
       }
     },
     "auth_show_password": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -546,6 +618,7 @@
       }
     },
     "badge_promo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -594,6 +667,7 @@
       }
     },
     "biometric_prompt_reason": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -610,6 +684,7 @@
       }
     },
     "biometric_unlock_button": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -626,6 +701,7 @@
       }
     },
     "cadence_daily": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -642,6 +718,7 @@
       }
     },
     "cadence_every_days_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -658,6 +735,7 @@
       }
     },
     "cadence_every_months_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -674,6 +752,7 @@
       }
     },
     "cadence_every_weeks_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -690,6 +769,7 @@
       }
     },
     "cadence_every_years_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -706,6 +786,7 @@
       }
     },
     "cadence_monthly": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -722,6 +803,7 @@
       }
     },
     "cadence_weekly": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -738,6 +820,7 @@
       }
     },
     "cadence_yearly": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -753,7 +836,24 @@
         }
       }
     },
+    "calendar_day_empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No charges on the selected day."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak obciążeń w wybranym dniu."
+          }
+        }
+      }
+    },
     "calendar_empty_body": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -765,6 +865,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu."
+          }
+        }
+      }
+    },
+    "calendar_kind_paid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opłacona"
+          }
+        }
+      }
+    },
+    "calendar_mode_picker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar view mode"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok kalendarza"
+          }
+        }
+      }
+    },
+    "calendar_month_charges_header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All charges this month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie obciążenia w miesiącu"
+          }
+        }
+      }
+    },
+    "calendar_next_month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Następny miesiąc"
+          }
+        }
+      }
+    },
+    "calendar_previous_month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprzedni miesiąc"
+          }
+        }
+      }
+    },
+    "calendar_show_whole_month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cały miesiąc"
+          }
+        }
+      }
+    },
+    "calendar_tab_calendar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz"
+          }
+        }
+      }
+    },
+    "calendar_tab_forecast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12-mo forecast"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prognoza 12 mies."
+          }
+        }
+      }
+    },
+    "catalog_custom_plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use custom price & cycle"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj własnej ceny i cyklu"
+          }
+        }
+      }
+    },
+    "catalog_empty_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching services"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak pasujących usług"
+          }
+        }
+      }
+    },
+    "catalog_search_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search 86 services"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj wśród 86 usług"
+          }
+        }
+      }
+    },
+    "catalog_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service catalog"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katalog usług"
           }
         }
       }
@@ -786,6 +1078,7 @@
       }
     },
     "confirm_delete_subscription_message": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -802,6 +1095,7 @@
       }
     },
     "confirm_delete_subscription_title": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -882,6 +1176,7 @@
       }
     },
     "dashboard_missing_fx_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -946,6 +1241,7 @@
       }
     },
     "dashboard_per_year_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1042,6 +1338,7 @@
       }
     },
     "detail_anchor_date": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1106,6 +1403,7 @@
       }
     },
     "detail_next_billing": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1122,6 +1420,7 @@
       }
     },
     "detail_not_found": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1154,6 +1453,7 @@
       }
     },
     "detail_open_cancel_url": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1234,6 +1534,7 @@
       }
     },
     "detail_promo_until_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1250,6 +1551,7 @@
       }
     },
     "detail_reminder_days_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1266,6 +1568,7 @@
       }
     },
     "detail_reminder_label": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1282,6 +1585,7 @@
       }
     },
     "detail_trial_end": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1298,6 +1602,7 @@
       }
     },
     "due_in_days_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1314,6 +1619,7 @@
       }
     },
     "due_today": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1330,6 +1636,7 @@
       }
     },
     "due_tomorrow": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1346,6 +1653,7 @@
       }
     },
     "error_generic_load": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1362,6 +1670,7 @@
       }
     },
     "filter_all": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1394,6 +1703,7 @@
       }
     },
     "filter_currency": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1410,6 +1720,7 @@
       }
     },
     "filter_payment_method": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1442,6 +1753,7 @@
       }
     },
     "filter_sort": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1458,6 +1770,7 @@
       }
     },
     "filter_status": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1473,7 +1786,696 @@
         }
       }
     },
+    "forecast_chart_hidden_privacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forecast chart hidden in Privacy Mode."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykres prognozy ukryty w trybie prywatności."
+          }
+        }
+      }
+    },
+    "forecast_empty_body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No forecast data available yet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak danych prognozy."
+          }
+        }
+      }
+    },
+    "forecast_total_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projected 12-month spend"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prognozowane wydatki (12 mies.)"
+          }
+        }
+      }
+    },
+    "form_add_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New subscription"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa subskrypcja"
+          }
+        }
+      }
+    },
+    "form_amount_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (e.g. 23.99)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota (np. 23,99)"
+          }
+        }
+      }
+    },
+    "form_cancel_url_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancellation URL (https://...)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link do anulowania (https://...)"
+          }
+        }
+      }
+    },
+    "form_edit_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit subscription"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edytuj subskrypcję"
+          }
+        }
+      }
+    },
+    "form_error_invalid_amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid non-negative amount with up to 2 decimal places."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawną nieujemną kwotę (maks. 2 miejsca po przecinku)."
+          }
+        }
+      }
+    },
+    "form_error_invalid_cancel_url": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancellation URL must be a valid http:// or https:// address."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link anulowania musi być poprawnym adresem http:// lub https://."
+          }
+        }
+      }
+    },
+    "form_error_invalid_currency": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currency must be a 3-letter ISO code (e.g. PLN, EUR, USD)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waluta musi być 3-literowym kodem ISO (np. PLN, EUR, USD)."
+          }
+        }
+      }
+    },
+    "form_error_invalid_date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date must be between 1970 and 2100."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data musi mieścić się w latach 1970–2100."
+          }
+        }
+      }
+    },
+    "form_error_invalid_interval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid billing interval count."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawną długość cyklu rozliczeniowego."
+          }
+        }
+      }
+    },
+    "form_error_invalid_notify_days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder days must be between 0 and 365."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liczba dni przypomnienia musi wynosić od 0 do 365."
+          }
+        }
+      }
+    },
+    "form_error_invalid_promo_amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid promotional amount."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawną kwotę promocyjną."
+          }
+        }
+      }
+    },
+    "form_error_name_required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service name is required (up to 150 characters)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa usługi jest wymagana (maks. 150 znaków)."
+          }
+        }
+      }
+    },
+    "form_error_promo_end_required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the promotional end date."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz datę zakończenia promocji."
+          }
+        }
+      }
+    },
+    "form_error_trial_end_required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial status requires a trial end date."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status Okres próbny wymaga daty zakończenia trialu."
+          }
+        }
+      }
+    },
+    "form_interval_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co"
+          }
+        }
+      }
+    },
+    "form_interval_unit_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interval unit"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednostka cyklu"
+          }
+        }
+      }
+    },
+    "form_name_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service name"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa usługi"
+          }
+        }
+      }
+    },
+    "form_none_option": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak"
+          }
+        }
+      }
+    },
+    "form_notify_days_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind days before"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnij (dni przed)"
+          }
+        }
+      }
+    },
+    "form_pick_from_catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose from catalog"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz z katalogu"
+          }
+        }
+      }
+    },
+    "form_pick_from_catalog_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "86 services with icons, plans & cancel links"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "86 usług z ikonami, planami i linkami anulowania"
+          }
+        }
+      }
+    },
+    "form_promo_amount_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promotional price"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena promocyjna"
+          }
+        }
+      }
+    },
+    "form_promo_ends_on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promo ends on"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promocja do"
+          }
+        }
+      }
+    },
+    "form_promo_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promotional pricing"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres promocyjny"
+          }
+        }
+      }
+    },
+    "form_section_details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders & details"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnienia i szczegóły"
+          }
+        }
+      }
+    },
+    "form_section_pricing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pricing & billing cycle"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena i cykl rozliczeniowy"
+          }
+        }
+      }
+    },
+    "form_section_promo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promotional period"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres promocyjny"
+          }
+        }
+      }
+    },
+    "form_section_service": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usługa"
+          }
+        }
+      }
+    },
+    "ical_create_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable private iCal feed"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz prywatny kanał iCal"
+          }
+        }
+      }
+    },
+    "ical_disable_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable feed"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłącz kanał"
+          }
+        }
+      }
+    },
+    "ical_disable_confirm_message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existing calendar apps subscribed to this link will stop receiving updates."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarze zasubskrybowane pod tym adresem przestaną pobierać aktualizacje."
+          }
+        }
+      }
+    },
+    "ical_disable_confirm_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable iCal feed?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączyć kanał iCal?"
+          }
+        }
+      }
+    },
+    "ical_feed_description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe to upcoming billing dates in Apple Calendar or any iCal-compatible app using a private tokenized URL."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subskrybuj nadchodzące płatności w Kalendarzu Apple lub dowolnym kalendarzu iCal za pomocą prywatnego linku z tokenem."
+          }
+        }
+      }
+    },
+    "ical_feed_once_warning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This URL is shown only once. Copy or subscribe now; rotating generates a new link and invalidates the old one."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten link jest pokazywany tylko raz. Skopiuj go lub zasubskrybuj teraz — obrócenie unieważni stary adres."
+          }
+        }
+      }
+    },
+    "ical_feed_status_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed status"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status kanału"
+          }
+        }
+      }
+    },
+    "ical_feed_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private iCal feed"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prywatny kanał iCal"
+          }
+        }
+      }
+    },
+    "ical_rotate_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate link (new token)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obróć link (nowy token)"
+          }
+        }
+      }
+    },
+    "ical_status_disabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączony"
+          }
+        }
+      }
+    },
+    "ical_status_enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktywny"
+          }
+        }
+      }
+    },
+    "ical_subscribe_apple_calendar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe in Apple Calendar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subskrybuj w Kalendarzu Apple"
+          }
+        }
+      }
+    },
     "nav_calendar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1490,6 +2492,7 @@
       }
     },
     "nav_dashboard": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1506,6 +2509,7 @@
       }
     },
     "nav_settings": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1522,6 +2526,7 @@
       }
     },
     "nav_subscriptions": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1554,6 +2559,7 @@
       }
     },
     "offline_banner_synced_format": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1602,6 +2608,7 @@
       }
     },
     "server_error_invalid_url": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1618,6 +2625,7 @@
       }
     },
     "server_error_not_recura": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1634,6 +2642,7 @@
       }
     },
     "server_error_public_http": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1650,6 +2659,7 @@
       }
     },
     "server_error_unreachable": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1666,6 +2676,7 @@
       }
     },
     "server_lan_http_consent": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1682,6 +2693,7 @@
       }
     },
     "server_lan_http_warning": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1746,6 +2758,7 @@
       }
     },
     "server_url_placeholder": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1762,6 +2775,7 @@
       }
     },
     "settings_account_section": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1778,6 +2792,7 @@
       }
     },
     "settings_appearance_section": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1842,6 +2857,7 @@
       }
     },
     "settings_privacy_mode_title": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1858,6 +2874,7 @@
       }
     },
     "settings_security_section": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1874,6 +2891,7 @@
       }
     },
     "settings_server_url_label": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1890,6 +2908,7 @@
       }
     },
     "settings_signed_in_as": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1906,6 +2925,7 @@
       }
     },
     "settings_theme_label": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1922,6 +2942,7 @@
       }
     },
     "sort_amount_asc": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1938,6 +2959,7 @@
       }
     },
     "sort_amount_desc": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1954,6 +2976,7 @@
       }
     },
     "sort_name_asc": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1970,6 +2993,7 @@
       }
     },
     "sort_next_billing": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1986,6 +3010,7 @@
       }
     },
     "status_active": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2002,6 +3027,7 @@
       }
     },
     "status_cancelled": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2018,6 +3044,7 @@
       }
     },
     "status_paused": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2066,6 +3093,7 @@
       }
     },
     "subscriptions_empty_title": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2082,6 +3110,7 @@
       }
     },
     "subscriptions_no_matches_title": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2114,6 +3143,7 @@
       }
     },
     "theme_dark": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2130,6 +3160,7 @@
       }
     },
     "theme_light": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2146,6 +3177,7 @@
       }
     },
     "theme_system": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2160,7 +3192,72 @@
           }
         }
       }
-    }
+    },
+    "unit_day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dni"
+          }
+        }
+      }
+    },
+    "unit_month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesiące"
+          }
+        }
+      }
+    },
+    "unit_week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tygodnie"
+          }
+        }
+      }
+    },
+    "unit_year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Years"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lata"
+          }
+        }
+      }
+    },
+    "·": {}
   },
   "version": "1.0"
 }

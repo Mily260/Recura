@@ -38,6 +38,7 @@ struct AuthenticatedRootHost: View {
     let onChangeServer: () -> Void
 
     @State private var ledgerStore: LedgerStore
+    @State private var calendarStore: CalendarStore
 
     init(
         user: UserProfileDTO,
@@ -60,6 +61,7 @@ struct AuthenticatedRootHost: View {
         self.onSignOut = onSignOut
         self.onChangeServer = onChangeServer
         _ledgerStore = State(initialValue: LedgerStore(apiClient: apiClient, cacheStore: cacheStore))
+        _calendarStore = State(initialValue: CalendarStore(apiClient: apiClient, cacheStore: cacheStore))
     }
 
     var body: some View {
@@ -67,6 +69,7 @@ struct AuthenticatedRootHost: View {
             user: user,
             serverConfig: serverConfig,
             ledgerStore: ledgerStore,
+            calendarStore: calendarStore,
             themeMode: $themeMode,
             privacyMode: $privacyMode,
             biometricAvailable: biometricAvailable,
@@ -84,6 +87,7 @@ struct AppRootView: View {
     let user: UserProfileDTO
     let serverConfig: ServerConfig
     let ledgerStore: LedgerStore
+    let calendarStore: CalendarStore
     @Binding var themeMode: ThemeMode
     @Binding var privacyMode: Bool
     let biometricAvailable: Bool
@@ -94,6 +98,8 @@ struct AppRootView: View {
     @State private var selectedTab: RecuraTab = .dashboard
     @State private var dashboardPath: [String] = []
     @State private var subscriptionsPath: [String] = []
+    @State private var calendarPath: [String] = []
+    @State private var showCreateSubscription = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -105,7 +111,10 @@ struct AppRootView: View {
                         privacyMode: privacyMode,
                         onOpenSubscription: { id in dashboardPath.append(id) }
                     )
-                    .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
+                    .ledgerToolbar(
+                        privacyMode: $privacyMode,
+                        onAddSubscription: { showCreateSubscription = true }
+                    )
                     .navigationDestination(for: String.self) { subId in
                         SubscriptionDetailView(
                             subscriptionId: subId,
@@ -125,7 +134,10 @@ struct AppRootView: View {
                         privacyMode: privacyMode,
                         onOpenSubscription: { id in subscriptionsPath.append(id) }
                     )
-                    .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
+                    .ledgerToolbar(
+                        privacyMode: $privacyMode,
+                        onAddSubscription: { showCreateSubscription = true }
+                    )
                     .navigationDestination(for: String.self) { subId in
                         SubscriptionDetailView(
                             subscriptionId: subId,
@@ -139,12 +151,22 @@ struct AppRootView: View {
             }
 
             Tab(value: RecuraTab.calendar) {
-                NavigationStack {
-                    LedgerPlaceholderView(
-                        titleKey: "nav_calendar",
-                        bodyKey: "calendar_empty_body"
+                NavigationStack(path: $calendarPath) {
+                    CalendarForecastView(
+                        store: calendarStore,
+                        baseCurrencyFallback: user.baseCurrency,
+                        serverBaseUrl: serverConfig.baseUrl,
+                        privacyMode: privacyMode,
+                        onOpenSubscription: { id in calendarPath.append(id) }
                     )
-                    .ledgerToolbar(privacyMode: $privacyMode, showAddButton: false)
+                    .ledgerToolbar(privacyMode: $privacyMode, onAddSubscription: nil)
+                    .navigationDestination(for: String.self) { subId in
+                        SubscriptionDetailView(
+                            subscriptionId: subId,
+                            store: ledgerStore,
+                            privacyMode: privacyMode
+                        )
+                    }
                 }
             } label: {
                 Label(RecuraTab.calendar.titleKey, systemImage: RecuraTab.calendar.systemImage)
@@ -168,11 +190,18 @@ struct AppRootView: View {
             }
         }
         .recuraTabBarMinimizeOnScroll()
+        .sheet(isPresented: $showCreateSubscription) {
+            SubscriptionFormView(
+                store: ledgerStore,
+                defaultCurrency: user.baseCurrency,
+                editing: nil
+            )
+        }
     }
 }
 
 private extension View {
-    func ledgerToolbar(privacyMode: Binding<Bool>, showAddButton: Bool) -> some View {
+    func ledgerToolbar(privacyMode: Binding<Bool>, onAddSubscription: (() -> Void)?) -> some View {
         toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 HStack(spacing: 8) {
@@ -193,41 +222,14 @@ private extension View {
                     Text(privacyMode.wrappedValue ? "action_privacy_mode_show" : "action_privacy_mode_hide")
                 )
 
-                if showAddButton {
-                    // shortcut: add-subscription sheet wires in Step 9.4; disabled until CRUD lands.
-                    Button {} label: {
+                if let onAddSubscription {
+                    Button(action: onAddSubscription) {
                         Image(systemName: "plus")
                     }
-                    .disabled(true)
                     .accessibilityLabel(Text("action_add_subscription"))
                 }
             }
         }
-    }
-}
-
-private struct LedgerPlaceholderView: View {
-    let titleKey: LocalizedStringKey
-    let bodyKey: LocalizedStringKey
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(titleKey)
-                    .font(RecuraTypography.screenTitle)
-                    .foregroundStyle(RecuraColors.text)
-
-                HairlineDivider()
-
-                Text(bodyKey)
-                    .font(.subheadline)
-                    .foregroundStyle(RecuraColors.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-        }
-        .background(RecuraColors.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
