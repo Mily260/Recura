@@ -58,3 +58,14 @@ Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE8_ANDROID.md`](./PLAN_
 * **Krok 8.6:** Funkcje natywne: lokalne powiadomienia (`WorkManager` z idempotencją) i Widget ekranu głównego (`Jetpack Glance` z Privacy Mode).
 * **Krok 8.7:** Testy jednostkowe/UI, weryfikacja E2E w Android Device Hub przeciwko Dockerowi oraz GitHub Actions CI + podpisane APK w GitHub Releases.
 
+## Faza 9: Natywna aplikacja iOS (SwiftUI + Liquid Glass)
+Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE9_IOS.md`](./PLAN_PHASE9_IOS.md).
+* **Krok 9.0:** Eksploracja 11 ekranów iOS (Warm Ledger Canvas + Liquid Glass Chrome, Light/Dark + `DESIGN.md`) w Stitch przed kodowaniem SwiftUI — *ukończony*.
+* **Krok 9.1:** Natywny projekt `ios/Recura.xcodeproj` (iOS 18.0+, iPhone, zero zależności SPM), skrypt synchronizacji 86 ikon SVG katalogu do `Assets.xcassets`, adaptacyjna ikona iOS, Design System (`RecuraGlassModifiers` dla iOS 26+ Liquid Glass i fallbacku iOS 18–25), nawigacja 4-zakładkowa i String Catalog EN/PL.
+* **Krok 9.2:** Połączenie z serwerem self-hosted (`/api/v1/health`, HTTPS + `NSAllowsLocalNetworking` dla LAN HTTP), logowanie (hasło, rejestracja, reset hasła, OIDC przez `ASWebAuthenticationSession` → `recura://auth/callback`), Keychain + jedno-lotna rotacja `RefreshToken` oraz blokada Face ID / Touch ID.
+* **Krok 9.3:** Cache offline-read (`SwiftData`), Dashboard (New York serif, Swift Charts kategorii, najbliższe 7/30d, Privacy Mode), Lista subskrypcji (wyszukiwanie, pigułki filtrów Liquid Glass, promocje, podwyżki) i Szczegóły (Swift Charts historii cen, *Lifetime Spend*, `CancelUrl`).
+* **Krok 9.4:** Pełny CRUD subskrypcji (katalog 86 usług + okresy promocyjne), Kalendarz, Prognoza 12 mies. (Swift Charts) i prywatny kanał iCal (`webcal://`).
+* **Krok 9.5:** Pełna parzystość Ustawień: Profil, Kategorie, Metody płatności, Powiadomienia serwerowe (6 presetów webhooków + test), Tokeny API (PAT), Panel Admina OIDC oraz Import/Eksport JSON/CSV (`.fileExporter` / `.fileImporter`).
+* **Krok 9.6:** Funkcje natywne iOS: lokalne przypomnienia (`UNUserNotificationCenter` + `BGAppRefreshTask` z idempotencją) oraz `WidgetKit` (Home Screen `systemSmall`/`systemMedium` + Lock Screen z Privacy Mode).
+* **Krok 9.7:** Testy jednostkowe (`RecuraTests`), lokalna weryfikacja E2E w Symulatorze iOS (Light/Dark Liquid Glass) przeciwko Dockerowi oraz aktualizacja `README.md` i `Makefile` (`make check-ios`).
+

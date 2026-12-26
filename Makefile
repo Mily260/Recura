@@ -1,7 +1,7 @@
 WEB_DIR := src/Recura.Web
 SLN := Recura.sln
 
-.PHONY: help check check-backend check-frontend check-android dev dev-db dev-backend dev-frontend api-types docker-build docker-up docker-down clean
+.PHONY: help check check-backend check-frontend check-android check-ios dev dev-db dev-backend dev-frontend api-types docker-build docker-up docker-down clean
 
 help:
 	@echo "Recura development commands:"
@@ -9,6 +9,7 @@ help:
 	@echo "  make check-backend  Run dotnet format, build, and tests"
 	@echo "  make check-frontend Run ESLint, Prettier, TypeScript, Vitest, and Vite build"
 	@echo "  make check-android  Run Android unit tests, Lint, and Debug APK build"
+	@echo "  make check-ios      Verify iOS catalog icons and run iOS Simulator unit tests"
 	@echo "  make dev            Start PostgreSQL container and print backend/frontend dev commands"
 	@echo "  make dev-db         Start PostgreSQL via Docker Compose"
 	@echo "  make dev-backend    Run ASP.NET Core API in watch mode (http://localhost:5080)"
@@ -34,6 +35,11 @@ check-frontend:
 
 check-android:
 	cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain
+
+check-ios:
+	python3 ios/scripts/sync_catalog_icons.py --check
+	@SIM_ID=$$(xcrun simctl list devices available iPhone -j | python3 -c 'import json,sys; devs=[d for rs in json.load(sys.stdin)["devices"].values() for d in rs if d.get("isAvailable")]; print(devs[0]["udid"])') && \
+	xcodebuild test -project ios/Recura.xcodeproj -scheme Recura -destination "id=$$SIM_ID" CODE_SIGNING_ALLOWED=NO
 
 dev-db:
 	docker compose up -d postgres
