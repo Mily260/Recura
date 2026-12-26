@@ -17,7 +17,6 @@
     <string name="calendar_empty_body">Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu.</string>
 
     <string name="settings_empty_title">Ustawienia</string>
-    <string name="settings_empty_body">Profil, kategorie, metody płatności, powiadomienia, tokeny API, panel OIDC i eksport danych dojdą w Krokach 8.4–8.5.</string>
     <string name="settings_account_section">Konto i serwer</string>
     <string name="settings_signed_in_as">Zalogowano jako</string>
     <string name="settings_server_url_label">Serwer</string>
@@ -260,4 +259,113 @@
     <string name="ical_copied_notice">Skopiowano link kanału do schowka.</string>
     <string name="ical_one_time_warning">Skopiuj link teraz — ze względów bezpieczeństwa nie zostanie pokazany ponownie.</string>
     <string name="action_close">Zamknij</string>
+    <string name="action_save">Zapisz</string>
+    <string name="action_add">Dodaj</string>
+    <string name="action_copy">Kopiuj</string>
+
+    <!-- Settings Hub -->
+    <string name="settings_manage_section">Konfiguracja i dane</string>
+    <string name="settings_item_profile">Profil i preferencje</string>
+    <string name="settings_item_profile_sub">Waluta bazowa, strefa czasowa, godzina alertów, język</string>
+    <string name="settings_item_categories">Kategorie</string>
+    <string name="settings_item_payment_methods">Metody płatności</string>
+    <string name="settings_item_notifications">Powiadomienia serwerowe</string>
+    <string name="settings_item_notifications_sub">E-mail i webhooki (Discord, ntfy, Gotify, Telegram, HA)</string>
+    <string name="settings_item_api_tokens">Tokeny API (PAT)</string>
+    <string name="settings_item_api_tokens_sub">Klucze Read-Only i Read-Write do skryptów i Home Assistant</string>
+    <string name="settings_item_oidc_admin">SSO / OIDC (Admin)</string>
+    <string name="settings_item_oidc_admin_sub">Konfiguracja Authentik, Authelia, Pocket ID</string>
+    <string name="settings_item_data">Import i eksport danych</string>
+    <string name="settings_item_data_sub">Backup i przywracanie JSON, eksporty CSV</string>
+
+    <!-- Profile -->
+    <string name="profile_currency_label">Waluta bazowa (ISO 4217)</string>
+    <string name="profile_timezone_label">Strefa czasowa (IANA)</string>
+    <string name="profile_notify_time_label">Godzina powiadomień (HH:mm)</string>
+    <string name="profile_locale_label">Preferowany język</string>
+    <string name="profile_saved">Zapisano ustawienia profilu.</string>
+    <string name="profile_validation_error">Podaj 3-literowy kod waluty, poprawną strefę IANA (np. Europe/Warsaw) i godzinę (HH:mm).</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="categories_empty">Brak kategorii.</string>
+    <string name="category_add_title">Nowa kategoria</string>
+    <string name="category_edit_title">Edytuj kategorię</string>
+    <string name="category_color_label">Kolor</string>
+    <string name="category_validation_error">Podaj nazwę i poprawny kolor #RRGGBB.</string>
+    <string name="payment_methods_empty">Brak metod płatności.</string>
+    <string name="pm_add_title">Nowa metoda płatności</string>
+    <string name="pm_edit_title">Edytuj metodę płatności</string>
+    <string name="pm_type_label">Typ</string>
+    <string name="pm_type_card">Karta</string>
+    <string name="pm_type_bank">Konto bankowe</string>
+    <string name="pm_type_paypal">PayPal</string>
+    <string name="pm_type_other">Inne</string>
+    <string name="pm_expiry_month_label">Miesiąc wygaśnięcia (1–12)</string>
+    <string name="pm_expiry_year_label">Rok wygaśnięcia (RRRR)</string>
+    <string name="pm_expiry_format">Wygasa %1$02d/%2$d</string>
+    <string name="pm_validation_error">Podaj nazwę; przy dacie wygaśnięcia podaj jednocześnie miesiąc (1–12) i rok (2000–2100).</string>
+
+    <!-- Server Notifications -->
+    <string name="notif_email_title">E-mail (SMTP)</string>
+    <string name="notif_smtp_not_configured">SMTP nie jest skonfigurowane na serwerze.</string>
+    <string name="notif_email_override_label">Inny adres e-mail (opcjonalnie)</string>
+    <string name="notif_webhooks_title">Kanały Webhook</string>
+    <string name="notif_webhooks_empty">Brak skonfigurowanych webhooków.</string>
+    <string name="notif_add_webhook">Dodaj webhook</string>
+    <string name="notif_edit_webhook">Edytuj webhook</string>
+    <string name="notif_preset_label">Preset</string>
+    <string name="notif_url_label">Adres URL</string>
+    <string name="notif_chat_id_label">Telegram Chat ID</string>
+    <string name="notif_token_label">Token / klucz (opcjonalnie)</string>
+    <string name="notif_token_saved_hint">Token jest już zapisany — zostaw puste, aby go zachować.</string>
+    <string name="notif_enabled_label">Włączony</string>
+    <string name="notif_test_button">Wyślij test</string>
+    <string name="notif_test_success">Wysłano testowe powiadomienie.</string>
+    <string name="notif_test_failed_format">Wysyłka testowa nie powiodła się: %1$s</string>
+    <string name="notif_webhook_validation_error">Podaj poprawny adres http(s) (oraz Chat ID dla Telegrama).</string>
+
+    <!-- API Tokens -->
+    <string name="tokens_empty">Brak aktywnych tokenów API.</string>
+    <string name="tokens_create_button">Utwórz token</string>
+    <string name="tokens_create_title">Nowy token API</string>
+    <string name="tokens_name_label">Nazwa tokenu</string>
+    <string name="tokens_scope_label">Zakres uprawnień</string>
+    <string name="tokens_scope_readonly">Tylko odczyt</string>
+    <string name="tokens_scope_readwrite">Odczyt i zapis</string>
+    <string name="tokens_expires_days_label">Wygasa za dni (opcjonalnie, 1–3650)</string>
+    <string name="tokens_one_time_warning">Skopiuj token teraz — nie zostanie pokazany ponownie.</string>
+    <string name="tokens_copied">Skopiowano token do schowka.</string>
+    <string name="tokens_revoke">Unieważnij</string>
+    <string name="tokens_validation_error">Podaj nazwę tokenu (i opcjonalnie wygaśnięcie 1–3650 dni).</string>
+
+    <!-- OIDC Admin -->
+    <string name="oidc_admin_empty">Brak skonfigurowanych providerów OIDC.</string>
+    <string name="oidc_add_provider">Dodaj providera OIDC</string>
+    <string name="oidc_edit_provider">Edytuj providera OIDC</string>
+    <string name="oidc_slug_label">Slug (małe litery, np. authentik)</string>
+    <string name="oidc_display_name_label">Nazwa wyświetlana</string>
+    <string name="oidc_issuer_label">Adres Issuer URL</string>
+    <string name="oidc_client_id_label">Client ID</string>
+    <string name="oidc_client_secret_label">Client Secret (opcjonalnie)</string>
+    <string name="oidc_secret_saved_hint">Sekret jest zapisany na serwerze — zostaw puste, aby zachować.</string>
+    <string name="oidc_clear_secret">Wyczyść zapisany sekret</string>
+    <string name="oidc_scopes_label">Zakresy / scopes (wymaga openid)</string>
+    <string name="oidc_auto_register">Automatycznie rejestruj nowych użytkowników</string>
+    <string name="oidc_callback_label">Callback URL</string>
+    <string name="oidc_callback_copied">Skopiowano Callback URL.</string>
+    <string name="oidc_validation_error">Sprawdź slug, nazwę, adres HTTPS issuer, Client ID i zakres openid.</string>
+
+    <!-- Import & Export -->
+    <string name="data_export_section">Eksport</string>
+    <string name="data_export_json">Eksportuj pełny backup JSON</string>
+    <string name="data_export_csv_subs">Eksportuj subskrypcje (CSV)</string>
+    <string name="data_export_csv_payments">Eksportuj historię płatności (CSV)</string>
+    <string name="data_export_saved">Plik został zapisany.</string>
+    <string name="data_export_write_failed">Nie udało się zapisać pliku.</string>
+    <string name="data_import_section">Import backupu JSON</string>
+    <string name="data_import_mode_merge">Połącz (bezpieczne)</string>
+    <string name="data_import_mode_replace">Zastąp wszystko</string>
+    <string name="data_import_pick_file">Wybierz plik backupu JSON</string>
+    <string name="data_import_invalid_json">Wybrany plik nie jest poprawnym backupem JSON Recura.</string>
+    <string name="data_import_summary_format">Zaimportowano — kategorie: %1$d, metody płatności: %2$d, subskrypcje: %3$d, płatności: %4$d.</string>
 </resources>

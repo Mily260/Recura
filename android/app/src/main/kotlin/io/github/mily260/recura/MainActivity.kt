@@ -24,6 +24,7 @@ import io.github.mily260.recura.ui.auth.SessionRoute
 import io.github.mily260.recura.ui.auth.SessionViewModel
 import io.github.mily260.recura.ui.calendar.CalendarViewModel
 import io.github.mily260.recura.ui.ledger.LedgerViewModel
+import io.github.mily260.recura.ui.settings.SettingsViewModel
 import io.github.mily260.recura.ui.shell.RecuraApp
 import io.github.mily260.recura.ui.theme.RecuraTheme
 
@@ -40,6 +41,10 @@ class MainActivity : FragmentActivity() {
         CalendarViewModel.factory((application as RecuraApplication).container)
     }
 
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        SettingsViewModel.factory((application as RecuraApplication).container)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -51,6 +56,7 @@ class MainActivity : FragmentActivity() {
             val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
             val ledgerState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
             val calendarState by calendarViewModel.uiState.collectAsStateWithLifecycle()
+            val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
             RecuraTheme(themeMode = uiState.themeMode) {
                 when (val route = uiState.route) {
@@ -105,8 +111,7 @@ class MainActivity : FragmentActivity() {
                             }
 
                             RecuraApp(
-                                userEmail = route.user.email,
-                                baseCurrency = route.user.baseCurrency,
+                                user = route.user,
                                 serverUrl = route.serverConfig.baseUrl,
                                 themeMode = uiState.themeMode,
                                 privacyMode = uiState.privacyMode,
@@ -114,6 +119,7 @@ class MainActivity : FragmentActivity() {
                                 biometricLockEnabled = uiState.biometricLockEnabled,
                                 ledgerState = ledgerState,
                                 calendarState = calendarState,
+                                settingsState = settingsState,
                                 onRefreshLedger = ledgerViewModel::refresh,
                                 onSearchQueryChange = ledgerViewModel::setSearchQuery,
                                 onStatusFilterChange = ledgerViewModel::setStatusFilter,
@@ -141,6 +147,39 @@ class MainActivity : FragmentActivity() {
                                 onCloseFeedDialog = calendarViewModel::closeFeedDialog,
                                 onCreateOrRotateFeed = calendarViewModel::createOrRotateFeed,
                                 onDisableFeed = calendarViewModel::disableFeed,
+                                onOpenSettingsDestination = settingsViewModel::open,
+                                onBackToSettingsHub = settingsViewModel::goBackToHub,
+                                onSaveProfile = settingsViewModel::saveProfile,
+                                onUserUpdated = sessionViewModel::updateCurrentUser,
+                                onSaveCategory = settingsViewModel::saveCategory,
+                                onDeleteCategory = settingsViewModel::deleteCategory,
+                                onSavePaymentMethod = settingsViewModel::savePaymentMethod,
+                                onDeletePaymentMethod = settingsViewModel::deletePaymentMethod,
+                                onUpsertNotificationChannel = settingsViewModel::upsertNotificationChannel,
+                                onUpdateNotificationChannel = settingsViewModel::updateNotificationChannel,
+                                onDeleteNotificationChannel = settingsViewModel::deleteNotificationChannel,
+                                onTestNotificationChannel = settingsViewModel::testNotificationChannel,
+                                onCreateApiToken = settingsViewModel::createApiToken,
+                                onRevokeApiToken = settingsViewModel::revokeApiToken,
+                                onSaveOidcProvider = settingsViewModel::saveOidcProvider,
+                                onDeleteOidcProvider = settingsViewModel::deleteOidcProvider,
+                                onExportJsonToUri = { write, okMsg, failMsg ->
+                                    settingsViewModel.exportBytes(
+                                        fetch = settingsViewModel::fetchJsonBackup,
+                                        writeToUri = write,
+                                        successMessage = okMsg,
+                                        writeErrorMessage = failMsg,
+                                    )
+                                },
+                                onExportCsvToUri = { dataset, write, okMsg, failMsg ->
+                                    settingsViewModel.exportBytes(
+                                        fetch = { settingsViewModel.fetchCsvExport(dataset) },
+                                        writeToUri = write,
+                                        successMessage = okMsg,
+                                        writeErrorMessage = failMsg,
+                                    )
+                                },
+                                onImportJson = settingsViewModel::importJsonBackup,
                                 onThemeModeChange = sessionViewModel::setThemeMode,
                                 onPrivacyModeChange = sessionViewModel::setPrivacyMode,
                                 onBiometricLockChange = sessionViewModel::setBiometricLockEnabled,
@@ -148,12 +187,14 @@ class MainActivity : FragmentActivity() {
                                     ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
                                     calendarViewModel.resetSessionState()
+                                    settingsViewModel.resetSessionState()
                                     sessionViewModel.logout()
                                 },
                                 onChangeServer = {
                                     ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
                                     calendarViewModel.resetSessionState()
+                                    settingsViewModel.resetSessionState()
                                     sessionViewModel.changeServer()
                                 },
                             )

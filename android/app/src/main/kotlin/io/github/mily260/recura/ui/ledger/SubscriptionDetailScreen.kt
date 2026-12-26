@@ -294,13 +294,14 @@ fun SubscriptionDetailScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedButton(
                         onClick = onEdit,
                         enabled = !detailState.isMutating,
                         border = BorderStroke(1.dp, colors.accent),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -308,6 +309,8 @@ fun SubscriptionDetailScreen(
                         Text(
                             text = stringResource(R.string.detail_action_edit),
                             color = colors.accent,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                     OutlinedButton(
@@ -315,6 +318,7 @@ fun SubscriptionDetailScreen(
                         enabled = !detailState.isMutating,
                         border = BorderStroke(1.dp, colors.borderStrong),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -324,22 +328,27 @@ fun SubscriptionDetailScreen(
                                 if (isPaused) R.string.detail_action_resume else R.string.detail_action_pause,
                             ),
                             color = colors.text,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
-                    OutlinedButton(
-                        onClick = { showDeleteConfirm = true },
-                        enabled = !detailState.isMutating,
-                        border = BorderStroke(1.dp, colors.danger),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.detail_action_delete),
-                            color = colors.danger,
-                        )
-                    }
+                }
+
+                OutlinedButton(
+                    onClick = { showDeleteConfirm = true },
+                    enabled = !detailState.isMutating,
+                    border = BorderStroke(1.dp, colors.danger),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.detail_action_delete),
+                        color = colors.danger,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }

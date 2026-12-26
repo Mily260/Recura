@@ -424,6 +424,11 @@ class SessionViewModel(
         }
     }
 
+    fun updateCurrentUser(user: UserProfileDto) {
+        val current = _uiState.value.route as? SessionRoute.Authenticated ?: return
+        _uiState.update { it.copy(route = current.copy(user = user)) }
+    }
+
     fun unlockBiometric() {
         val current = _uiState.value.route as? SessionRoute.Authenticated ?: return
         _uiState.update { it.copy(route = current.copy(isBiometricLocked = false)) }

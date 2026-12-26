@@ -224,6 +224,7 @@ class TokenRefreshAuthenticator(
 data class RecuraApis(
     val auth: AuthApi,
     val ledger: LedgerApi,
+    val settings: SettingsApi,
     val okHttpClient: OkHttpClient,
 )
 
@@ -268,6 +269,7 @@ object RecuraNetworkFactory {
         return RecuraApis(
             auth = retrofit.create(AuthApi::class.java),
             ledger = retrofit.create(LedgerApi::class.java),
+            settings = retrofit.create(SettingsApi::class.java),
             okHttpClient = apiClient,
         )
     }

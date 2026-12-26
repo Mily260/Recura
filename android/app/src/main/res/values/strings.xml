@@ -17,7 +17,6 @@
     <string name="calendar_empty_body">No scheduled or paid charges in this month.</string>
 
     <string name="settings_empty_title">Settings</string>
-    <string name="settings_empty_body">Profile, categories, payment methods, notifications, API tokens, OIDC admin, and data export arrive in Steps 8.4–8.5.</string>
     <string name="settings_account_section">Account &amp; instance</string>
     <string name="settings_signed_in_as">Signed in as</string>
     <string name="settings_server_url_label">Server</string>
@@ -246,4 +245,113 @@
     <string name="ical_copied_notice">Feed URL copied to clipboard.</string>
     <string name="ical_one_time_warning">Copy this URL now — for security it will not be shown again.</string>
     <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_add">Add</string>
+    <string name="action_copy">Copy</string>
+
+    <!-- Settings Hub -->
+    <string name="settings_manage_section">Workspace &amp; data</string>
+    <string name="settings_item_profile">Profile &amp; preferences</string>
+    <string name="settings_item_profile_sub">Base currency, timezone, alert hour, language</string>
+    <string name="settings_item_categories">Categories</string>
+    <string name="settings_item_payment_methods">Payment methods</string>
+    <string name="settings_item_notifications">Server notifications</string>
+    <string name="settings_item_notifications_sub">Email &amp; webhooks (Discord, ntfy, Gotify, Telegram, HA)</string>
+    <string name="settings_item_api_tokens">API tokens (PAT)</string>
+    <string name="settings_item_api_tokens_sub">Read-only and read-write keys for scripts &amp; Home Assistant</string>
+    <string name="settings_item_oidc_admin">SSO / OIDC providers (Admin)</string>
+    <string name="settings_item_oidc_admin_sub">Configure Authentik, Authelia, Pocket ID</string>
+    <string name="settings_item_data">Import &amp; export data</string>
+    <string name="settings_item_data_sub">JSON backup &amp; restore, CSV exports</string>
+
+    <!-- Profile -->
+    <string name="profile_currency_label">Base currency (ISO 4217)</string>
+    <string name="profile_timezone_label">Timezone (IANA)</string>
+    <string name="profile_notify_time_label">Daily alert time (HH:mm)</string>
+    <string name="profile_locale_label">Preferred language</string>
+    <string name="profile_saved">Profile updated.</string>
+    <string name="profile_validation_error">Enter a valid 3-letter currency, IANA timezone (e.g. Europe/Warsaw), and time (HH:mm).</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="categories_empty">No categories yet.</string>
+    <string name="category_add_title">New category</string>
+    <string name="category_edit_title">Edit category</string>
+    <string name="category_color_label">Color</string>
+    <string name="category_validation_error">Enter a name and a valid #RRGGBB hex color.</string>
+    <string name="payment_methods_empty">No payment methods yet.</string>
+    <string name="pm_add_title">New payment method</string>
+    <string name="pm_edit_title">Edit payment method</string>
+    <string name="pm_type_label">Type</string>
+    <string name="pm_type_card">Card</string>
+    <string name="pm_type_bank">Bank account</string>
+    <string name="pm_type_paypal">PayPal</string>
+    <string name="pm_type_other">Other</string>
+    <string name="pm_expiry_month_label">Expiry month (1–12)</string>
+    <string name="pm_expiry_year_label">Expiry year (YYYY)</string>
+    <string name="pm_expiry_format">Expires %1$02d/%2$d</string>
+    <string name="pm_validation_error">Enter a name; if setting card expiry, provide both month (1–12) and year (2000–2100).</string>
+
+    <!-- Server Notifications -->
+    <string name="notif_email_title">Email (SMTP)</string>
+    <string name="notif_smtp_not_configured">SMTP is not configured on the server.</string>
+    <string name="notif_email_override_label">Override email (optional)</string>
+    <string name="notif_webhooks_title">Webhook channels</string>
+    <string name="notif_webhooks_empty">No webhooks configured yet.</string>
+    <string name="notif_add_webhook">Add webhook</string>
+    <string name="notif_edit_webhook">Edit webhook</string>
+    <string name="notif_preset_label">Preset</string>
+    <string name="notif_url_label">Endpoint URL</string>
+    <string name="notif_chat_id_label">Telegram Chat ID</string>
+    <string name="notif_token_label">Auth token / key (optional)</string>
+    <string name="notif_token_saved_hint">A token is already stored; leave blank to keep it.</string>
+    <string name="notif_enabled_label">Enabled</string>
+    <string name="notif_test_button">Send test</string>
+    <string name="notif_test_success">Test notification delivered.</string>
+    <string name="notif_test_failed_format">Test delivery failed: %1$s</string>
+    <string name="notif_webhook_validation_error">Enter a valid http(s) URL (and Chat ID for Telegram).</string>
+
+    <!-- API Tokens -->
+    <string name="tokens_empty">No active API tokens.</string>
+    <string name="tokens_create_button">Create token</string>
+    <string name="tokens_create_title">New API token</string>
+    <string name="tokens_name_label">Token name</string>
+    <string name="tokens_scope_label">Scope</string>
+    <string name="tokens_scope_readonly">Read-only</string>
+    <string name="tokens_scope_readwrite">Read &amp; write</string>
+    <string name="tokens_expires_days_label">Expires in days (optional, 1–3650)</string>
+    <string name="tokens_one_time_warning">Copy this token now — it will not be shown again.</string>
+    <string name="tokens_copied">Token copied to clipboard.</string>
+    <string name="tokens_revoke">Revoke</string>
+    <string name="tokens_validation_error">Enter a token name (and optional expiry between 1 and 3650 days).</string>
+
+    <!-- OIDC Admin -->
+    <string name="oidc_admin_empty">No OIDC providers configured yet.</string>
+    <string name="oidc_add_provider">Add OIDC provider</string>
+    <string name="oidc_edit_provider">Edit OIDC provider</string>
+    <string name="oidc_slug_label">Slug (lowercase, e.g. authentik)</string>
+    <string name="oidc_display_name_label">Display name</string>
+    <string name="oidc_issuer_label">Issuer URL</string>
+    <string name="oidc_client_id_label">Client ID</string>
+    <string name="oidc_client_secret_label">Client secret (optional)</string>
+    <string name="oidc_secret_saved_hint">Secret stored on server; leave blank to keep.</string>
+    <string name="oidc_clear_secret">Clear stored secret</string>
+    <string name="oidc_scopes_label">Scopes (must include openid)</string>
+    <string name="oidc_auto_register">Auto-register new users</string>
+    <string name="oidc_callback_label">Callback URL</string>
+    <string name="oidc_callback_copied">Callback URL copied.</string>
+    <string name="oidc_validation_error">Check slug, display name, HTTPS issuer URL, client ID, and openid scope.</string>
+
+    <!-- Import & Export -->
+    <string name="data_export_section">Export</string>
+    <string name="data_export_json">Export full JSON backup</string>
+    <string name="data_export_csv_subs">Export subscriptions (CSV)</string>
+    <string name="data_export_csv_payments">Export payment history (CSV)</string>
+    <string name="data_export_saved">File exported successfully.</string>
+    <string name="data_export_write_failed">Could not write the exported file.</string>
+    <string name="data_import_section">Import JSON backup</string>
+    <string name="data_import_mode_merge">Merge (safe)</string>
+    <string name="data_import_mode_replace">Replace all</string>
+    <string name="data_import_pick_file">Choose JSON backup file</string>
+    <string name="data_import_invalid_json">The selected file is not a valid Recura JSON backup.</string>
+    <string name="data_import_summary_format">Imported — categories: %1$d, payment methods: %2$d, subscriptions: %3$d, payments: %4$d.</string>
 </resources>

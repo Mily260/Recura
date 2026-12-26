@@ -4,23 +4,17 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -31,13 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,7 +42,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
+import io.github.mily260.recura.data.remote.CategoryRequestDto
+import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
+import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
+import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
+import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
+import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
+import io.github.mily260.recura.data.remote.UserProfileDto
 import io.github.mily260.recura.domain.SubscriptionSort
 import io.github.mily260.recura.ui.calendar.CalendarScreen
 import io.github.mily260.recura.ui.calendar.CalendarUiState
@@ -63,7 +59,16 @@ import io.github.mily260.recura.ui.ledger.LedgerUiState
 import io.github.mily260.recura.ui.ledger.SubscriptionDetailScreen
 import io.github.mily260.recura.ui.ledger.SubscriptionFormScreen
 import io.github.mily260.recura.ui.ledger.SubscriptionsScreen
-import io.github.mily260.recura.ui.theme.RecuraMonoFont
+import io.github.mily260.recura.ui.settings.ApiTokensSettingsScreen
+import io.github.mily260.recura.ui.settings.CategoriesSettingsScreen
+import io.github.mily260.recura.ui.settings.DataPortabilitySettingsScreen
+import io.github.mily260.recura.ui.settings.NotificationsSettingsScreen
+import io.github.mily260.recura.ui.settings.OidcAdminSettingsScreen
+import io.github.mily260.recura.ui.settings.PaymentMethodsSettingsScreen
+import io.github.mily260.recura.ui.settings.ProfileSettingsScreen
+import io.github.mily260.recura.ui.settings.SettingsDestination
+import io.github.mily260.recura.ui.settings.SettingsHubScreen
+import io.github.mily260.recura.ui.settings.SettingsUiState
 import io.github.mily260.recura.ui.theme.RecuraTheme
 import io.github.mily260.recura.ui.theme.ThemeMode
 import java.time.LocalDate
@@ -81,8 +86,7 @@ enum class RecuraTab(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecuraApp(
-    userEmail: String,
-    baseCurrency: String,
+    user: UserProfileDto,
     serverUrl: String,
     themeMode: ThemeMode,
     privacyMode: Boolean,
@@ -90,6 +94,7 @@ fun RecuraApp(
     biometricLockEnabled: Boolean,
     ledgerState: LedgerUiState,
     calendarState: CalendarUiState,
+    settingsState: SettingsUiState,
     onRefreshLedger: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onStatusFilterChange: (String?) -> Unit,
@@ -113,6 +118,25 @@ fun RecuraApp(
     onCloseFeedDialog: () -> Unit,
     onCreateOrRotateFeed: () -> Unit,
     onDisableFeed: () -> Unit,
+    onOpenSettingsDestination: (SettingsDestination) -> Unit,
+    onBackToSettingsHub: () -> Unit,
+    onSaveProfile: (UpdateProfileRequestDto, String, (UserProfileDto) -> Unit) -> Unit,
+    onUserUpdated: (UserProfileDto) -> Unit,
+    onSaveCategory: (String?, CategoryRequestDto) -> Unit,
+    onDeleteCategory: (String) -> Unit,
+    onSavePaymentMethod: (String?, PaymentMethodRequestDto) -> Unit,
+    onDeletePaymentMethod: (String) -> Unit,
+    onUpsertNotificationChannel: (UpsertNotificationChannelRequestDto) -> Unit,
+    onUpdateNotificationChannel: (String, UpdateNotificationChannelRequestDto) -> Unit,
+    onDeleteNotificationChannel: (String) -> Unit,
+    onTestNotificationChannel: (String) -> Unit,
+    onCreateApiToken: (CreateApiTokenRequestDto) -> Unit,
+    onRevokeApiToken: (String) -> Unit,
+    onSaveOidcProvider: (String?, UpsertOidcProviderRequestDto) -> Unit,
+    onDeleteOidcProvider: (String) -> Unit,
+    onExportJsonToUri: ((ByteArray) -> Boolean, String, String) -> Unit,
+    onExportCsvToUri: (String, (ByteArray) -> Boolean, String, String) -> Unit,
+    onImportJson: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onPrivacyModeChange: (Boolean) -> Unit,
     onBiometricLockChange: (Boolean) -> Unit,
@@ -127,12 +151,14 @@ fun RecuraApp(
     val detailState = ledgerState.detail
     val showingEditor = editorState != null
     val showingDetail = !showingEditor && selectedSubscription != null && detailState != null
-    val showingSubScreen = showingEditor || showingDetail
+    val showingSettingsSub = !showingEditor && !showingDetail &&
+        currentTab == RecuraTab.Settings && settingsState.destination != SettingsDestination.Hub
+    val showingSubScreen = showingEditor || showingDetail || showingSettingsSub
 
-    if (showingEditor) {
-        BackHandler(onBack = onCloseEditor)
-    } else if (showingDetail) {
-        BackHandler(onBack = onCloseSubscription)
+    when {
+        showingEditor -> BackHandler(onBack = onCloseEditor)
+        showingDetail -> BackHandler(onBack = onCloseSubscription)
+        showingSettingsSub -> BackHandler(onBack = onBackToSettingsHub)
     }
 
     Scaffold(
@@ -151,7 +177,11 @@ fun RecuraApp(
                         if (showingSubScreen) {
                             IconButton(
                                 onClick = {
-                                    if (showingEditor) onCloseEditor() else onCloseSubscription()
+                                    when {
+                                        showingEditor -> onCloseEditor()
+                                        showingDetail -> onCloseSubscription()
+                                        showingSettingsSub -> onBackToSettingsHub()
+                                    }
                                 },
                             ) {
                                 Icon(
@@ -181,6 +211,15 @@ fun RecuraApp(
                             selectedSubscription != null && detailState != null -> {
                                 Text(
                                     text = selectedSubscription.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            showingSettingsSub -> {
+                                Text(
+                                    text = settingsDestinationTitle(settingsState.destination),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.text,
                                     maxLines = 1,
@@ -221,7 +260,7 @@ fun RecuraApp(
                         }
                     },
                     actions = {
-                        if (!showingEditor) {
+                        if (!showingEditor && !showingSettingsSub) {
                             IconButton(onClick = { onPrivacyModeChange(!privacyMode) }) {
                                 Icon(
                                     painter = painterResource(
@@ -310,7 +349,7 @@ fun RecuraApp(
                 editorState != null -> {
                     SubscriptionFormScreen(
                         editorState = editorState,
-                        defaultCurrency = baseCurrency,
+                        defaultCurrency = user.baseCurrency,
                         categories = ledgerState.categories,
                         paymentMethods = ledgerState.paymentMethods,
                         serverUrl = serverUrl,
@@ -332,7 +371,7 @@ fun RecuraApp(
                     when (currentTab) {
                         RecuraTab.Dashboard -> DashboardScreen(
                             state = ledgerState,
-                            baseCurrencyFallback = baseCurrency,
+                            baseCurrencyFallback = user.baseCurrency,
                             serverUrl = serverUrl,
                             privacyMode = privacyMode,
                             onRefresh = onRefreshLedger,
@@ -353,7 +392,7 @@ fun RecuraApp(
                         )
                         RecuraTab.Calendar -> CalendarScreen(
                             state = calendarState,
-                            baseCurrencyFallback = baseCurrency,
+                            baseCurrencyFallback = user.baseCurrency,
                             serverUrl = serverUrl,
                             privacyMode = privacyMode,
                             onRefreshAll = onRefreshCalendar,
@@ -366,18 +405,65 @@ fun RecuraApp(
                             onCreateOrRotateFeed = onCreateOrRotateFeed,
                             onDisableFeed = onDisableFeed,
                         )
-                        RecuraTab.Settings -> SettingsShell(
-                            userEmail = userEmail,
-                            serverUrl = serverUrl,
-                            themeMode = themeMode,
-                            biometricAvailable = biometricAvailable,
-                            biometricLockEnabled = biometricLockEnabled,
-                            onThemeModeChange = onThemeModeChange,
-                            onBiometricLockChange = onBiometricLockChange,
-                            onSignOut = onSignOut,
-                            onChangeServer = onChangeServer,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                        )
+                        RecuraTab.Settings -> when (settingsState.destination) {
+                            SettingsDestination.Hub -> SettingsHubScreen(
+                                userEmail = user.email,
+                                isAdmin = user.isAdmin,
+                                serverUrl = serverUrl,
+                                categoriesCount = ledgerState.categories.size,
+                                paymentMethodsCount = ledgerState.paymentMethods.size,
+                                themeMode = themeMode,
+                                biometricAvailable = biometricAvailable,
+                                biometricLockEnabled = biometricLockEnabled,
+                                onOpenDestination = onOpenSettingsDestination,
+                                onThemeModeChange = onThemeModeChange,
+                                onBiometricLockChange = onBiometricLockChange,
+                                onSignOut = onSignOut,
+                                onChangeServer = onChangeServer,
+                            )
+                            SettingsDestination.Profile -> ProfileSettingsScreen(
+                                user = user,
+                                state = settingsState,
+                                onSave = onSaveProfile,
+                                onUserUpdated = onUserUpdated,
+                            )
+                            SettingsDestination.Categories -> CategoriesSettingsScreen(
+                                categories = ledgerState.categories,
+                                state = settingsState,
+                                onSave = onSaveCategory,
+                                onDelete = onDeleteCategory,
+                            )
+                            SettingsDestination.PaymentMethods -> PaymentMethodsSettingsScreen(
+                                paymentMethods = ledgerState.paymentMethods,
+                                state = settingsState,
+                                onSave = onSavePaymentMethod,
+                                onDelete = onDeletePaymentMethod,
+                            )
+                            SettingsDestination.Notifications -> NotificationsSettingsScreen(
+                                state = settingsState,
+                                onUpsertChannel = onUpsertNotificationChannel,
+                                onUpdateChannel = onUpdateNotificationChannel,
+                                onDeleteChannel = onDeleteNotificationChannel,
+                                onTestChannel = onTestNotificationChannel,
+                            )
+                            SettingsDestination.ApiTokens -> ApiTokensSettingsScreen(
+                                state = settingsState,
+                                onCreateToken = onCreateApiToken,
+                                onRevokeToken = onRevokeApiToken,
+                            )
+                            SettingsDestination.OidcAdmin -> OidcAdminSettingsScreen(
+                                serverUrl = serverUrl,
+                                state = settingsState,
+                                onSaveProvider = onSaveOidcProvider,
+                                onDeleteProvider = onDeleteOidcProvider,
+                            )
+                            SettingsDestination.DataPortability -> DataPortabilitySettingsScreen(
+                                state = settingsState,
+                                onExportJsonToUri = onExportJsonToUri,
+                                onExportCsvToUri = onExportCsvToUri,
+                                onImportJson = onImportJson,
+                            )
+                        }
                     }
                 }
             }
@@ -386,184 +472,35 @@ fun RecuraApp(
 }
 
 @Composable
-private fun SettingsShell(
-    userEmail: String,
-    serverUrl: String,
-    themeMode: ThemeMode,
-    biometricAvailable: Boolean,
-    biometricLockEnabled: Boolean,
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onBiometricLockChange: (Boolean) -> Unit,
-    onSignOut: () -> Unit,
-    onChangeServer: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = RecuraTheme.colors
-    val options = listOf(
-        ThemeMode.System to R.string.theme_system,
-        ThemeMode.Light to R.string.theme_light,
-        ThemeMode.Dark to R.string.theme_dark,
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_empty_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.text,
-        )
-        HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-        Text(
-            text = stringResource(R.string.settings_account_section),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.text,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.settings_signed_in_as),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textMuted,
-            )
-            Text(
-                text = userEmail,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.text,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_server_url_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textMuted,
-            )
-            Text(
-                text = serverUrl,
-                fontFamily = RecuraMonoFont,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textSecondary,
-            )
-        }
-
-        HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-        Text(
-            text = stringResource(R.string.settings_theme_label),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.text,
-        )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, (mode, labelRes) ->
-                SegmentedButton(
-                    selected = themeMode == mode,
-                    onClick = { onThemeModeChange(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    border = BorderStroke(1.dp, colors.borderStrong),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = colors.accentSoft,
-                        activeContentColor = colors.accent,
-                        inactiveContainerColor = colors.surface,
-                        inactiveContentColor = colors.textSecondary,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-
-        HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-        Text(
-            text = stringResource(R.string.settings_security_section),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.text,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_biometric_lock_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.text,
-                )
-                Text(
-                    text = stringResource(
-                        if (biometricAvailable) {
-                            R.string.settings_biometric_lock_subtitle
-                        } else {
-                            R.string.settings_biometric_unavailable
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                )
-            }
-            Switch(
-                checked = biometricLockEnabled && biometricAvailable,
-                onCheckedChange = onBiometricLockChange,
-                enabled = biometricAvailable,
-                colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
-            )
-        }
-
-        HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlinedButton(
-                onClick = onSignOut,
-                border = BorderStroke(1.dp, colors.danger),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.action_sign_out),
-                    color = colors.danger,
-                )
-            }
-            OutlinedButton(
-                onClick = onChangeServer,
-                border = BorderStroke(1.dp, colors.borderStrong),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.action_change_server),
-                    color = colors.text,
-                )
-            }
-        }
-
-        Text(
-            text = stringResource(R.string.settings_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-        )
-    }
+private fun settingsDestinationTitle(destination: SettingsDestination): String = when (destination) {
+    SettingsDestination.Hub -> stringResource(R.string.settings_empty_title)
+    SettingsDestination.Profile -> stringResource(R.string.settings_item_profile)
+    SettingsDestination.Categories -> stringResource(R.string.settings_item_categories)
+    SettingsDestination.PaymentMethods -> stringResource(R.string.settings_item_payment_methods)
+    SettingsDestination.Notifications -> stringResource(R.string.settings_item_notifications)
+    SettingsDestination.ApiTokens -> stringResource(R.string.settings_item_api_tokens)
+    SettingsDestination.OidcAdmin -> stringResource(R.string.settings_item_oidc_admin)
+    SettingsDestination.DataPortability -> stringResource(R.string.settings_item_data)
 }
+
+private val PreviewUser = UserProfileDto(
+    id = "preview-user",
+    email = "user@example.com",
+    baseCurrency = "PLN",
+    timezone = "Europe/Warsaw",
+    locale = "pl",
+    notifyTimeLocal = "09:00:00",
+    createdAt = "2026-01-01T00:00:00Z",
+    updatedAt = "2026-01-01T00:00:00Z",
+    isAdmin = true,
+)
 
 @Preview(name = "Warm Ledger Light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun RecuraAppLightPreview() {
     RecuraTheme(themeMode = ThemeMode.Light) {
         RecuraApp(
-            userEmail = "user@example.com",
-            baseCurrency = "PLN",
+            user = PreviewUser,
             serverUrl = "https://recura.mojdom.pl",
             themeMode = ThemeMode.Light,
             privacyMode = false,
@@ -571,6 +508,7 @@ private fun RecuraAppLightPreview() {
             biometricLockEnabled = false,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
+            settingsState = SettingsUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
             onStatusFilterChange = {},
@@ -594,6 +532,25 @@ private fun RecuraAppLightPreview() {
             onCloseFeedDialog = {},
             onCreateOrRotateFeed = {},
             onDisableFeed = {},
+            onOpenSettingsDestination = {},
+            onBackToSettingsHub = {},
+            onSaveProfile = { _, _, _ -> },
+            onUserUpdated = {},
+            onSaveCategory = { _, _ -> },
+            onDeleteCategory = {},
+            onSavePaymentMethod = { _, _ -> },
+            onDeletePaymentMethod = {},
+            onUpsertNotificationChannel = {},
+            onUpdateNotificationChannel = { _, _ -> },
+            onDeleteNotificationChannel = {},
+            onTestNotificationChannel = {},
+            onCreateApiToken = {},
+            onRevokeApiToken = {},
+            onSaveOidcProvider = { _, _ -> },
+            onDeleteOidcProvider = {},
+            onExportJsonToUri = { _, _, _ -> },
+            onExportCsvToUri = { _, _, _, _ -> },
+            onImportJson = {},
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},
@@ -614,8 +571,7 @@ private fun RecuraAppLightPreview() {
 private fun RecuraAppDarkPreview() {
     RecuraTheme(themeMode = ThemeMode.Dark) {
         RecuraApp(
-            userEmail = "user@example.com",
-            baseCurrency = "PLN",
+            user = PreviewUser,
             serverUrl = "https://recura.mojdom.pl",
             themeMode = ThemeMode.Dark,
             privacyMode = false,
@@ -623,6 +579,7 @@ private fun RecuraAppDarkPreview() {
             biometricLockEnabled = true,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
+            settingsState = SettingsUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
             onStatusFilterChange = {},
@@ -646,6 +603,25 @@ private fun RecuraAppDarkPreview() {
             onCloseFeedDialog = {},
             onCreateOrRotateFeed = {},
             onDisableFeed = {},
+            onOpenSettingsDestination = {},
+            onBackToSettingsHub = {},
+            onSaveProfile = { _, _, _ -> },
+            onUserUpdated = {},
+            onSaveCategory = { _, _ -> },
+            onDeleteCategory = {},
+            onSavePaymentMethod = { _, _ -> },
+            onDeletePaymentMethod = {},
+            onUpsertNotificationChannel = {},
+            onUpdateNotificationChannel = { _, _ -> },
+            onDeleteNotificationChannel = {},
+            onTestNotificationChannel = {},
+            onCreateApiToken = {},
+            onRevokeApiToken = {},
+            onSaveOidcProvider = { _, _ -> },
+            onDeleteOidcProvider = {},
+            onExportJsonToUri = { _, _, _ -> },
+            onExportCsvToUri = { _, _, _, _ -> },
+            onImportJson = {},
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},

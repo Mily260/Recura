@@ -8,6 +8,7 @@ import io.github.mily260.recura.data.local.AppPreferences
 import io.github.mily260.recura.data.local.db.RecuraDatabase
 import io.github.mily260.recura.data.remote.RecuraNetworkFactory
 import io.github.mily260.recura.data.security.AndroidKeystoreCipher
+import io.github.mily260.recura.data.settings.SettingsRepository
 import io.github.mily260.recura.domain.OidcCallbackResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,11 +47,17 @@ class AppContainer(context: Context) {
 
     val authApi = apis.auth
     val ledgerApi = apis.ledger
+    val settingsApi = apis.settings
     val okHttpClient = apis.okHttpClient
 
     val ledgerRepository = LedgerRepository(
         api = ledgerApi,
         cacheDao = database.cacheDao(),
+    )
+
+    val settingsRepository = SettingsRepository(
+        api = settingsApi,
+        ledgerRepository = ledgerRepository,
     )
 
     val authRepository = AuthRepository(

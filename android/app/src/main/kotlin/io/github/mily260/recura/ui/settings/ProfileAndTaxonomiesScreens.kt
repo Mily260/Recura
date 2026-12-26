@@ -1,0 +1,681 @@
+package io.github.mily260.recura.ui.settings
+
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import io.github.mily260.recura.R
+import io.github.mily260.recura.data.remote.CategoryDto
+import io.github.mily260.recura.data.remote.CategoryRequestDto
+import io.github.mily260.recura.data.remote.PaymentMethodDto
+import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
+import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
+import io.github.mily260.recura.data.remote.UserProfileDto
+import io.github.mily260.recura.domain.SettingsValidators
+import io.github.mily260.recura.ui.ledger.parseHexColor
+import io.github.mily260.recura.ui.theme.RecuraMonoFont
+import io.github.mily260.recura.ui.theme.RecuraTheme
+
+@Composable
+internal fun SettingsStatusBanners(state: SettingsUiState) {
+    val colors = RecuraTheme.colors
+    if (state.isOffline) {
+        Text(
+            text = stringResource(R.string.action_requires_network),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.warning,
+        )
+    }
+    if (state.errorMessage != null) {
+        Text(
+            text = state.errorMessage,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.danger,
+        )
+    }
+    if (state.successMessage != null) {
+        Text(
+            text = state.successMessage,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.accent,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.accentSoft, RoundedCornerShape(10.dp))
+                .padding(12.dp),
+        )
+    }
+}
+
+@Composable
+fun ProfileSettingsScreen(
+    user: UserProfileDto,
+    state: SettingsUiState,
+    onSave: (UpdateProfileRequestDto, String, (UserProfileDto) -> Unit) -> Unit,
+    onUserUpdated: (UserProfileDto) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = RecuraTheme.colors
+    val context = LocalContext.current
+    var currency by rememberSaveable(user.id) { mutableStateOf(user.baseCurrency) }
+    var timezone by rememberSaveable(user.id) { mutableStateOf(user.timezone) }
+    var notifyTime by rememberSaveable(user.id) {
+        mutableStateOf(SettingsValidators.formatTimeShort(user.notifyTimeLocal))
+    }
+    var locale by rememberSaveable(user.id) { mutableStateOf(user.locale) }
+    var validationFailed by rememberSaveable { mutableStateOf(false) }
+
+    val savedText = stringResource(R.string.profile_saved)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.borderStrong,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
+        cursorColor = colors.accent,
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SettingsStatusBanners(state)
+
+        OutlinedTextField(
+            value = currency,
+            onValueChange = {
+                if (it.length <= 3) {
+                    currency = it.uppercase()
+                    validationFailed = false
+                }
+            },
+            label = { Text(stringResource(R.string.profile_currency_label)) },
+            singleLine = true,
+            enabled = !state.isBusy,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            colors = fieldColors,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = timezone,
+            onValueChange = {
+                timezone = it
+                validationFailed = false
+            },
+            label = { Text(stringResource(R.string.profile_timezone_label)) },
+            singleLine = true,
+            enabled = !state.isBusy,
+            colors = fieldColors,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = notifyTime,
+            onValueChange = {
+                notifyTime = it.take(5)
+                validationFailed = false
+            },
+            label = { Text(stringResource(R.string.profile_notify_time_label)) },
+            singleLine = true,
+            enabled = !state.isBusy,
+            colors = fieldColors,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text(
+            text = stringResource(R.string.profile_locale_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+        )
+        val locales = listOf("pl" to "Polski", "en" to "English")
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            locales.forEachIndexed { idx, (code, label) ->
+                SegmentedButton(
+                    selected = locale.equals(code, ignoreCase = true),
+                    onClick = { locale = code },
+                    enabled = !state.isBusy,
+                    shape = SegmentedButtonDefaults.itemShape(idx, locales.size),
+                    border = BorderStroke(1.dp, colors.borderStrong),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = colors.accentSoft,
+                        activeContentColor = colors.accent,
+                        inactiveContainerColor = colors.surface,
+                        inactiveContentColor = colors.textSecondary,
+                    ),
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+
+        if (validationFailed) {
+            Text(
+                text = stringResource(R.string.profile_validation_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.danger,
+            )
+        }
+
+        Button(
+            onClick = {
+                val request = SettingsValidators.buildProfileRequest(currency, timezone, locale, notifyTime)
+                if (request == null) {
+                    validationFailed = true
+                    return@Button
+                }
+                validationFailed = false
+                onSave(request, savedText) { updated ->
+                    onUserUpdated(updated)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        context.getSystemService(LocaleManager::class.java)?.applicationLocales =
+                            LocaleList.forLanguageTags(updated.locale)
+                    }
+                }
+            },
+            enabled = !state.isBusy,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.accent,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+        ) {
+            if (state.isBusy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            } else {
+                Text(stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoriesSettingsScreen(
+    categories: List<CategoryDto>,
+    state: SettingsUiState,
+    onSave: (editingId: String?, CategoryRequestDto) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = RecuraTheme.colors
+    var showDialog by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<CategoryDto?>(null) }
+
+    if (showDialog) {
+        CategoryEditorDialog(
+            initial = editing,
+            onDismiss = { showDialog = false },
+            onSave = { req ->
+                showDialog = false
+                onSave(editing?.id, req)
+            },
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "cat_banners") { SettingsStatusBanners(state) }
+
+        item(key = "cat_add") {
+            Button(
+                onClick = {
+                    editing = null
+                    showDialog = true
+                },
+                enabled = !state.isBusy,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accent,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text(stringResource(R.string.category_add_title))
+            }
+        }
+
+        if (categories.isEmpty()) {
+            item(key = "cat_empty") {
+                Text(
+                    text = stringResource(R.string.categories_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textMuted,
+                )
+            }
+        } else {
+            items(categories, key = { it.id }) { cat ->
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .background(parseHexColor(cat.colorHex, colors.accent), CircleShape),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(cat.name, style = MaterialTheme.typography.bodyLarge, color = colors.text)
+                            Text(
+                                text = cat.colorHex,
+                                fontFamily = RecuraMonoFont,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textMuted,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                editing = cat
+                                showDialog = true
+                            },
+                            enabled = !state.isBusy,
+                        ) {
+                            Text(stringResource(R.string.detail_action_edit), color = colors.accent)
+                        }
+                        TextButton(
+                            onClick = { onDelete(cat.id) },
+                            enabled = !state.isBusy,
+                        ) {
+                            Text(stringResource(R.string.detail_action_delete), color = colors.danger)
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryEditorDialog(
+    initial: CategoryDto?,
+    onDismiss: () -> Unit,
+    onSave: (CategoryRequestDto) -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    var colorHex by remember { mutableStateOf(initial?.colorHex ?: SettingsValidators.PRESET_CATEGORY_COLORS.first()) }
+    var invalid by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = stringResource(if (initial == null) R.string.category_add_title else R.string.category_edit_title),
+                color = colors.text,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.form_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.category_color_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textMuted,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsValidators.PRESET_CATEGORY_COLORS.forEach { preset ->
+                        val selected = colorHex.equals(preset, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .background(parseHexColor(preset, colors.accent), CircleShape)
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) colors.text else colors.border,
+                                    shape = CircleShape,
+                                )
+                                .clickable {
+                                    colorHex = preset
+                                    invalid = false
+                                },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = colorHex,
+                    onValueChange = {
+                        colorHex = it.take(7)
+                        invalid = false
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (invalid) {
+                    Text(
+                        text = stringResource(R.string.category_validation_error),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.danger,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val req = SettingsValidators.buildCategoryRequest(name, colorHex)
+                    if (req == null) invalid = true else onSave(req)
+                },
+            ) {
+                Text(stringResource(R.string.action_save), color = colors.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+fun PaymentMethodsSettingsScreen(
+    paymentMethods: List<PaymentMethodDto>,
+    state: SettingsUiState,
+    onSave: (editingId: String?, PaymentMethodRequestDto) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = RecuraTheme.colors
+    var showDialog by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<PaymentMethodDto?>(null) }
+
+    if (showDialog) {
+        PaymentMethodEditorDialog(
+            initial = editing,
+            onDismiss = { showDialog = false },
+            onSave = { req ->
+                showDialog = false
+                onSave(editing?.id, req)
+            },
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "pm_banners") { SettingsStatusBanners(state) }
+
+        item(key = "pm_add") {
+            Button(
+                onClick = {
+                    editing = null
+                    showDialog = true
+                },
+                enabled = !state.isBusy,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accent,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text(stringResource(R.string.pm_add_title))
+            }
+        }
+
+        if (paymentMethods.isEmpty()) {
+            item(key = "pm_empty") {
+                Text(
+                    text = stringResource(R.string.payment_methods_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textMuted,
+                )
+            }
+        } else {
+            items(paymentMethods, key = { it.id }) { pm ->
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(pm.name, style = MaterialTheme.typography.bodyLarge, color = colors.text)
+                            val typeText = paymentMethodTypeLabel(pm.type)
+                            val expiryText = if (pm.expiryMonth != null && pm.expiryYear != null) {
+                                " • ${stringResource(R.string.pm_expiry_format, pm.expiryMonth, pm.expiryYear)}"
+                            } else {
+                                ""
+                            }
+                            Text(
+                                text = "$typeText$expiryText",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textMuted,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                editing = pm
+                                showDialog = true
+                            },
+                            enabled = !state.isBusy,
+                        ) {
+                            Text(stringResource(R.string.detail_action_edit), color = colors.accent)
+                        }
+                        TextButton(
+                            onClick = { onDelete(pm.id) },
+                            enabled = !state.isBusy,
+                        ) {
+                            Text(stringResource(R.string.detail_action_delete), color = colors.danger)
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentMethodEditorDialog(
+    initial: PaymentMethodDto?,
+    onDismiss: () -> Unit,
+    onSave: (PaymentMethodRequestDto) -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    var type by remember { mutableStateOf(initial?.type ?: "Card") }
+    var expiryMonth by remember { mutableStateOf(initial?.expiryMonth?.toString().orEmpty()) }
+    var expiryYear by remember { mutableStateOf(initial?.expiryYear?.toString().orEmpty()) }
+    var invalid by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = stringResource(if (initial == null) R.string.pm_add_title else R.string.pm_edit_title),
+                color = colors.text,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.form_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.pm_type_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textMuted,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SettingsValidators.PAYMENT_METHOD_TYPES.forEach { option ->
+                        val selected = type == option
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                type = option
+                                invalid = false
+                            },
+                            label = { Text(paymentMethodTypeLabel(option), style = MaterialTheme.typography.labelSmall) },
+                            border = BorderStroke(1.dp, if (selected) colors.accent else colors.borderStrong),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colors.accentSoft,
+                                selectedLabelColor = colors.accent,
+                            ),
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = expiryMonth,
+                        onValueChange = {
+                            expiryMonth = it.filter(Char::isDigit).take(2)
+                            invalid = false
+                        },
+                        label = { Text(stringResource(R.string.pm_expiry_month_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = expiryYear,
+                        onValueChange = {
+                            expiryYear = it.filter(Char::isDigit).take(4)
+                            invalid = false
+                        },
+                        label = { Text(stringResource(R.string.pm_expiry_year_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (invalid) {
+                    Text(
+                        text = stringResource(R.string.pm_validation_error),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.danger,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val req = SettingsValidators.buildPaymentMethodRequest(name, type, expiryMonth, expiryYear)
+                    if (req == null) invalid = true else onSave(req)
+                },
+            ) {
+                Text(stringResource(R.string.action_save), color = colors.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+private fun paymentMethodTypeLabel(type: String): String = when (type) {
+    "Card" -> stringResource(R.string.pm_type_card)
+    "BankAccount" -> stringResource(R.string.pm_type_bank)
+    "PayPal" -> stringResource(R.string.pm_type_paypal)
+    else -> stringResource(R.string.pm_type_other)
+}
