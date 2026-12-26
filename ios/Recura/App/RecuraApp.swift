@@ -5,7 +5,21 @@ struct RecuraApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("recura.themeMode") private var themeModeRaw: String = ThemeMode.system.rawValue
     @AppStorage("recura.privacyMode") private var privacyMode: Bool = false
-    @State private var session = SessionController()
+
+    @State private var cacheStore: RecuraCacheStore
+    @State private var session: SessionController
+
+    init() {
+        let cache = RecuraCacheStore()
+        _cacheStore = State(initialValue: cache)
+        _session = State(
+            initialValue: SessionController(
+                onClearUserCache: {
+                    await MainActor.run { cache.clearAll() }
+                }
+            )
+        )
+    }
 
     private var themeMode: ThemeMode {
         ThemeMode(rawValue: themeModeRaw) ?? .system
@@ -61,9 +75,11 @@ struct RecuraApp: App {
                             onSignOut: { Task { await session.logout() } }
                         )
                     } else {
-                        AppRootView(
+                        AuthenticatedRootHost(
                             user: user,
                             serverConfig: serverConfig,
+                            apiClient: session.apiClient,
+                            cacheStore: cacheStore,
                             themeMode: Binding(
                                 get: { themeMode },
                                 set: { themeModeRaw = $0.rawValue }
@@ -77,6 +93,7 @@ struct RecuraApp: App {
                             onSignOut: { Task { await session.logout() } },
                             onChangeServer: { Task { await session.changeServer() } }
                         )
+                        .id(user.id)
                     }
                 }
             }

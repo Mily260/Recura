@@ -1,402 +1,2166 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "accessibility_amount_hidden" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount hidden" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kwota ukryta" } }
-      }
-    },
-    "action_add_subscription" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add subscription" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Dodaj subskrypcję" } }
-      }
-    },
-    "action_change_server" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change server" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zmień serwer" } }
-      }
-    },
-    "action_close" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zamknij" } }
-      }
-    },
-    "action_privacy_mode_hide" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide amounts" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ukryj kwoty" } }
-      }
-    },
-    "action_privacy_mode_show" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show amounts" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pokaż kwoty" } }
-      }
-    },
-    "action_sign_out" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign out" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wyloguj się" } }
-      }
-    },
-    "app_name" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Recura" } }
-      }
-    },
-    "auth_email_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Email" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "E-mail" } }
-      }
-    },
-    "auth_email_placeholder" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "you@example.com" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "jan@mojdom.pl" } }
-      }
-    },
-    "auth_error_email_exists" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "An account with this email already exists." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Konto z tym adresem e-mail już istnieje." } }
-      }
-    },
-    "auth_error_invalid_credentials" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid email or password." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieprawidłowy e-mail lub hasło." } }
-      }
-    },
-    "auth_error_oidc_format" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Single sign-on failed (%@)." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Logowanie OIDC nie powiodło się (%@)." } }
-      }
-    },
-    "auth_error_rate_limited" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Too many attempts. Please wait a moment and try again." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie." } }
-      }
-    },
-    "auth_error_registration_disabled" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Registration is disabled on this server." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Rejestracja na tym serwerze jest wyłączona." } }
-      }
-    },
-    "auth_error_session_expired" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your session expired. Sign in again." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Twoja sesja wygasła. Zaloguj się ponownie." } }
-      }
-    },
-    "auth_forgot_password" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Forgot password?" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie pamiętasz hasła?" } }
-      }
-    },
-    "auth_hide_password" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide password" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ukryj hasło" } }
-      }
-    },
-    "auth_mode_picker" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication mode" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tryb logowania" } }
-      }
-    },
-    "auth_oidc_continue_format" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Continue with %@" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kontynuuj przez %@" } }
-      }
-    },
-    "auth_or_divider" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "or" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "lub" } }
-      }
-    },
-    "auth_password_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Password" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Hasło" } }
-      }
-    },
-    "auth_register" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create account" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Załóż konto" } }
-      }
-    },
-    "auth_reset_sent" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "If an account exists for that email, a password reset link has been sent." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Jeśli konto istnieje, link do resetu hasła został wysłany na podany adres." } }
-      }
-    },
-    "auth_reset_submit" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Send reset link" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wyślij link resetujący" } }
-      }
-    },
-    "auth_reset_subtitle" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter your account email. If it exists, the server will send a one-time reset link." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj adres e-mail konta. Jeśli istnieje, serwer wyśle jednorazowy link do ustawienia nowego hasła." } }
-      }
-    },
-    "auth_reset_title" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset password" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Reset hasła" } }
-      }
-    },
-    "auth_show_password" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show password" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pokaż hasło" } }
-      }
-    },
-    "auth_sign_in" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zaloguj się" } }
-      }
-    },
-    "biometric_lock_failed" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication was not completed. Try again." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się potwierdzić tożsamości. Spróbuj ponownie." } }
-      }
-    },
-    "biometric_lock_title" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura is locked" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Recura jest zablokowana" } }
-      }
-    },
-    "biometric_prompt_reason" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock your subscription ledger." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Odblokuj swój rejestr subskrypcji." } }
-      }
-    },
-    "biometric_unlock_button" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Odblokuj" } }
-      }
-    },
-    "calendar_empty_body" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "No scheduled or paid charges in this month." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu." } }
-      }
-    },
-    "cd_brand_logo" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recura logo" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Logo Recura" } }
-      }
-    },
-    "dashboard_monthly_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monthly spend (normalized)" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wydatki miesięczne (znormalizowane)" } }
-      }
-    },
-    "nav_calendar" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Calendar" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Kalendarz" } }
-      }
-    },
-    "nav_dashboard" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dashboard" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Pulpit" } }
-      }
-    },
-    "nav_settings" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ustawienia" } }
-      }
-    },
-    "nav_subscriptions" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Subscriptions" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Subskrypcje" } }
-      }
-    },
-    "server_connect_button" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify & continue" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zweryfikuj i kontynuuj" } }
-      }
-    },
-    "server_error_invalid_url" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a valid URL starting with https:// (or http:// for a local network)." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj poprawny adres zaczynający się od https:// (lub http:// w sieci lokalnej)." } }
-      }
-    },
-    "server_error_not_recura" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The server responded, but it does not look like a healthy Recura API instance." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Serwer odpowiedział, ale nie wygląda na działające API Recura." } }
-      }
-    },
-    "server_error_public_http" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unencrypted HTTP is blocked for public addresses. Use https:// instead." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieszyfrowane HTTP jest zablokowane dla publicznych adresów. Użyj https://." } }
-      }
-    },
-    "server_error_unreachable" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not reach the server. Check the address and your connection." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie można połączyć się z serwerem. Sprawdź adres i połączenie." } }
-      }
-    },
-    "server_lan_http_consent" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "I understand — allow HTTP on this local network" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Rozumiem — zezwól na HTTP w tej sieci lokalnej" } }
-      }
-    },
-    "server_lan_http_warning" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unencrypted HTTP is allowed only on a private local network (LAN / localhost). Traffic on this network will not be TLS-encrypted." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nieszyfrowane HTTP jest dozwolone wyłącznie w prywatnej sieci lokalnej (LAN / localhost). Ruch w tej sieci nie będzie szyfrowany TLS." } }
-      }
-    },
-    "server_setup_subtitle" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the address of your self-hosted Recura instance." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Podaj adres swojej self-hosted instancji Recura." } }
-      }
-    },
-    "server_setup_title" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect to Recura" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Połącz z Recura" } }
-      }
-    },
-    "server_url_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Server URL" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Adres serwera" } }
-      }
-    },
-    "server_url_placeholder" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "https://recura.example.com" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "https://recura.mojdom.pl" } }
-      }
-    },
-    "settings_account_section" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Account & instance" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Konto i serwer" } }
-      }
-    },
-    "settings_appearance_section" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wygląd" } }
-      }
-    },
-    "settings_biometric_lock_subtitle" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Require Face ID, Touch ID, or device passcode when opening Recura." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wymagaj Face ID, Touch ID lub kodu urządzenia przy otwieraniu Recura." } }
-      }
-    },
-    "settings_biometric_lock_title" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Biometric lock" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Blokada biometrią" } }
-      }
-    },
-    "settings_biometric_unavailable" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Face ID, Touch ID, or passcode is not configured on this device." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Na tym urządzeniu nie skonfigurowano biometrii ani kodu blokady." } }
-      }
-    },
-    "settings_privacy_mode_title" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy mode" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tryb prywatności" } }
-      }
-    },
-    "settings_security_section" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Security" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Bezpieczeństwo" } }
-      }
-    },
-    "settings_server_url_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Server" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Serwer" } }
-      }
-    },
-    "settings_signed_in_as" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Signed in as" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zalogowano jako" } }
-      }
-    },
-    "settings_theme_label" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Theme" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Motyw" } }
-      }
-    },
-    "shell_dashboard_body" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline cache, normalized monthly breakdown, and upcoming charges will load here in Step 9.3." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Cache offline, podział kategorii i najbliższe płatności zostaną podpięte w kroku 9.3." } }
-      }
-    },
-    "subscriptions_empty_body" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your active subscriptions, promotional prices, and price-change badges will appear here." } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen." } }
-      }
-    },
-    "theme_dark" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dark" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ciemny" } }
-      }
-    },
-    "theme_light" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Light" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Jasny" } }
-      }
-    },
-    "theme_system" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "System" } },
-        "pl" : { "stringUnit" : { "state" : "translated", "value" : "System" } }
+  "sourceLanguage": "en",
+  "strings": {
+    "accessibility_amount_hidden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount hidden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota ukryta"
+          }
+        }
+      }
+    },
+    "action_add_subscription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add subscription"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj subskrypcję"
+          }
+        }
+      }
+    },
+    "action_cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anuluj"
+          }
+        }
+      }
+    },
+    "action_change_server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change server"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień serwer"
+          }
+        }
+      }
+    },
+    "action_close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknij"
+          }
+        }
+      }
+    },
+    "action_delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń"
+          }
+        }
+      }
+    },
+    "action_edit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edytuj"
+          }
+        }
+      }
+    },
+    "action_pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wstrzymaj"
+          }
+        }
+      }
+    },
+    "action_privacy_mode_hide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide amounts"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj kwoty"
+          }
+        }
+      }
+    },
+    "action_privacy_mode_show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amounts"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż kwoty"
+          }
+        }
+      }
+    },
+    "action_resume": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wznów"
+          }
+        }
+      }
+    },
+    "action_sign_out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyloguj się"
+          }
+        }
+      }
+    },
+    "app_name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recura"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recura"
+          }
+        }
+      }
+    },
+    "auth_email_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-mail"
+          }
+        }
+      }
+    },
+    "auth_email_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you@example.com"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jan@mojdom.pl"
+          }
+        }
+      }
+    },
+    "auth_error_email_exists": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An account with this email already exists."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto z tym adresem e-mail już istnieje."
+          }
+        }
+      }
+    },
+    "auth_error_invalid_credentials": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid email or password."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieprawidłowy e-mail lub hasło."
+          }
+        }
+      }
+    },
+    "auth_error_oidc_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single sign-on failed (%@)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logowanie OIDC nie powiodło się (%@)."
+          }
+        }
+      }
+    },
+    "auth_error_rate_limited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please wait a moment and try again."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "auth_error_registration_disabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registration is disabled on this server."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejestracja na tym serwerze jest wyłączona."
+          }
+        }
+      }
+    },
+    "auth_error_session_expired": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your session expired. Sign in again."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja sesja wygasła. Zaloguj się ponownie."
+          }
+        }
+      }
+    },
+    "auth_forgot_password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot password?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie pamiętasz hasła?"
+          }
+        }
+      }
+    },
+    "auth_hide_password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide password"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj hasło"
+          }
+        }
+      }
+    },
+    "auth_mode_picker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentication mode"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryb logowania"
+          }
+        }
+      }
+    },
+    "auth_oidc_continue_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontynuuj przez %@"
+          }
+        }
+      }
+    },
+    "auth_or_divider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "or"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lub"
+          }
+        }
+      }
+    },
+    "auth_password_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasło"
+          }
+        }
+      }
+    },
+    "auth_register": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create account"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Załóż konto"
+          }
+        }
+      }
+    },
+    "auth_reset_sent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If an account exists for that email, a password reset link has been sent."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeśli konto istnieje, link do resetu hasła został wysłany na podany adres."
+          }
+        }
+      }
+    },
+    "auth_reset_submit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send reset link"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyślij link resetujący"
+          }
+        }
+      }
+    },
+    "auth_reset_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your account email. If it exists, the server will send a one-time reset link."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj adres e-mail konta. Jeśli istnieje, serwer wyśle jednorazowy link do ustawienia nowego hasła."
+          }
+        }
+      }
+    },
+    "auth_reset_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset password"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset hasła"
+          }
+        }
+      }
+    },
+    "auth_show_password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show password"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż hasło"
+          }
+        }
+      }
+    },
+    "auth_sign_in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaloguj się"
+          }
+        }
+      }
+    },
+    "badge_promo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promo"
+          }
+        }
+      }
+    },
+    "biometric_lock_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentication was not completed. Try again."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się potwierdzić tożsamości. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "biometric_lock_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recura is locked"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recura jest zablokowana"
+          }
+        }
+      }
+    },
+    "biometric_prompt_reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock your subscription ledger."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj swój rejestr subskrypcji."
+          }
+        }
+      }
+    },
+    "biometric_unlock_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj"
+          }
+        }
+      }
+    },
+    "cadence_daily": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codziennie"
+          }
+        }
+      }
+    },
+    "cadence_every_days_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %d days"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co %d dni"
+          }
+        }
+      }
+    },
+    "cadence_every_months_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %d months"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co %d mies."
+          }
+        }
+      }
+    },
+    "cadence_every_weeks_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %d weeks"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co %d tyg."
+          }
+        }
+      }
+    },
+    "cadence_every_years_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %d years"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co %d lata"
+          }
+        }
+      }
+    },
+    "cadence_monthly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co mies."
+          }
+        }
+      }
+    },
+    "cadence_weekly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co tydzień"
+          }
+        }
+      }
+    },
+    "cadence_yearly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rocznie"
+          }
+        }
+      }
+    },
+    "calendar_empty_body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No scheduled or paid charges in this month."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu."
+          }
+        }
+      }
+    },
+    "cd_brand_logo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recura logo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo Recura"
+          }
+        }
+      }
+    },
+    "confirm_delete_subscription_message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" will be removed from your active ledger. Past payment records are kept."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@” zostanie usunięta z listy subskrypcji. Historia wcześniejszych płatności pozostanie zachowana."
+          }
+        }
+      }
+    },
+    "confirm_delete_subscription_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete subscription?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć subskrypcję?"
+          }
+        }
+      }
+    },
+    "dashboard_active_count_suffix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "active"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aktywnych"
+          }
+        }
+      }
+    },
+    "dashboard_categories_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category breakdown"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podział na kategorie"
+          }
+        }
+      }
+    },
+    "dashboard_horizon_30d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 dni"
+          }
+        }
+      }
+    },
+    "dashboard_horizon_7d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dni"
+          }
+        }
+      }
+    },
+    "dashboard_missing_fx_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing exchange rates for: %@. Totals may be incomplete."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak kursów walut dla: %@. Sumy mogą być niepełne."
+          }
+        }
+      }
+    },
+    "dashboard_monthly_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly spend (normalized)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki miesięczne (znormalizowane)"
+          }
+        }
+      }
+    },
+    "dashboard_paid_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid this month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapłacono"
+          }
+        }
+      }
+    },
+    "dashboard_per_month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ mo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ mies."
+          }
+        }
+      }
+    },
+    "dashboard_per_year_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / yr"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / rok"
+          }
+        }
+      }
+    },
+    "dashboard_price_changes_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent price changes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatnie zmiany cen"
+          }
+        }
+      }
+    },
+    "dashboard_remaining_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostało"
+          }
+        }
+      }
+    },
+    "dashboard_this_month_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bieżący miesiąc"
+          }
+        }
+      }
+    },
+    "dashboard_upcoming_empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming charges in this window."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak nadchodzących płatności w tym oknie."
+          }
+        }
+      }
+    },
+    "dashboard_upcoming_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming payments"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najbliższe płatności"
+          }
+        }
+      }
+    },
+    "detail_anchor_date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billing anchor"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzień rozliczenia"
+          }
+        }
+      }
+    },
+    "detail_billing_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billing details"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szczegóły rozliczenia"
+          }
+        }
+      }
+    },
+    "detail_chart_hidden_privacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price chart hidden in Privacy Mode."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wykres cen ukryty w trybie prywatności."
+          }
+        }
+      }
+    },
+    "detail_lifetime_spend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifetime spend"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łączne wydatki"
+          }
+        }
+      }
+    },
+    "detail_next_billing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next charge"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Następna płatność"
+          }
+        }
+      }
+    },
+    "detail_not_found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription not found"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono subskrypcji"
+          }
+        }
+      }
+    },
+    "detail_notes_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatki"
+          }
+        }
+      }
+    },
+    "detail_open_cancel_url": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open cancellation page"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz stronę anulowania"
+          }
+        }
+      }
+    },
+    "detail_payment_records_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment history"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia płatności"
+          }
+        }
+      }
+    },
+    "detail_payments_count_suffix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "payments"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "płatności"
+          }
+        }
+      }
+    },
+    "detail_price_history_empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough billing history yet to chart price changes."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Za mało historii płatności, aby pokazać wykres zmian cen."
+          }
+        }
+      }
+    },
+    "detail_price_history_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price history & lifetime spend"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia cen i łączne wydatki"
+          }
+        }
+      }
+    },
+    "detail_promo_until_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promo until %@ (regular price: %@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promocja do %@ (cena regularna: %@)"
+          }
+        }
+      }
+    },
+    "detail_reminder_days_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d days before"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d dni przed"
+          }
+        }
+      }
+    },
+    "detail_reminder_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnienie"
+          }
+        }
+      }
+    },
+    "detail_trial_end": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ends"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koniec okresu próbnego"
+          }
+        }
+      }
+    },
+    "due_in_days_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d d"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "za %d dni"
+          }
+        }
+      }
+    },
+    "due_today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dziś"
+          }
+        }
+      }
+    },
+    "due_tomorrow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jutro"
+          }
+        }
+      }
+    },
+    "error_generic_load": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not refresh data from server."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odświeżyć danych z serwera."
+          }
+        }
+      }
+    },
+    "filter_all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie"
+          }
+        }
+      }
+    },
+    "filter_category": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoria"
+          }
+        }
+      }
+    },
+    "filter_currency": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currency"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waluta"
+          }
+        }
+      }
+    },
+    "filter_payment_method": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatność"
+          }
+        }
+      }
+    },
+    "filter_reset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear filters"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść filtry"
+          }
+        }
+      }
+    },
+    "filter_sort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortuj"
+          }
+        }
+      }
+    },
+    "filter_status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "nav_calendar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz"
+          }
+        }
+      }
+    },
+    "nav_dashboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashboard"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulpit"
+          }
+        }
+      }
+    },
+    "nav_settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia"
+          }
+        }
+      }
+    },
+    "nav_subscriptions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subskrypcje"
+          }
+        }
+      }
+    },
+    "offline_banner_message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing cached data. Editing requires a network connection."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyświetlane są zapisane dane offline. Edycja wymaga sieci."
+          }
+        }
+      }
+    },
+    "offline_banner_synced_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last synced %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatnia synchronizacja: %@"
+          }
+        }
+      }
+    },
+    "offline_banner_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline mode"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryb offline"
+          }
+        }
+      }
+    },
+    "server_connect_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify & continue"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweryfikuj i kontynuuj"
+          }
+        }
+      }
+    },
+    "server_error_invalid_url": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid URL starting with https:// (or http:// for a local network)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawny adres zaczynający się od https:// (lub http:// w sieci lokalnej)."
+          }
+        }
+      }
+    },
+    "server_error_not_recura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server responded, but it does not look like a healthy Recura API instance."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer odpowiedział, ale nie wygląda na działające API Recura."
+          }
+        }
+      }
+    },
+    "server_error_public_http": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unencrypted HTTP is blocked for public addresses. Use https:// instead."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieszyfrowane HTTP jest zablokowane dla publicznych adresów. Użyj https://."
+          }
+        }
+      }
+    },
+    "server_error_unreachable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach the server. Check the address and your connection."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie można połączyć się z serwerem. Sprawdź adres i połączenie."
+          }
+        }
+      }
+    },
+    "server_lan_http_consent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I understand — allow HTTP on this local network"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozumiem — zezwól na HTTP w tej sieci lokalnej"
+          }
+        }
+      }
+    },
+    "server_lan_http_warning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unencrypted HTTP is allowed only on a private local network (LAN / localhost). Traffic on this network will not be TLS-encrypted."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieszyfrowane HTTP jest dozwolone wyłącznie w prywatnej sieci lokalnej (LAN / localhost). Ruch w tej sieci nie będzie szyfrowany TLS."
+          }
+        }
+      }
+    },
+    "server_setup_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the address of your self-hosted Recura instance."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj adres swojej self-hosted instancji Recura."
+          }
+        }
+      }
+    },
+    "server_setup_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to Recura"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz z Recura"
+          }
+        }
+      }
+    },
+    "server_url_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server URL"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres serwera"
+          }
+        }
+      }
+    },
+    "server_url_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://recura.example.com"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://recura.mojdom.pl"
+          }
+        }
+      }
+    },
+    "settings_account_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account & instance"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto i serwer"
+          }
+        }
+      }
+    },
+    "settings_appearance_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygląd"
+          }
+        }
+      }
+    },
+    "settings_biometric_lock_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Require Face ID, Touch ID, or device passcode when opening Recura."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wymagaj Face ID, Touch ID lub kodu urządzenia przy otwieraniu Recura."
+          }
+        }
+      }
+    },
+    "settings_biometric_lock_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biometric lock"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blokada biometrią"
+          }
+        }
+      }
+    },
+    "settings_biometric_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID, Touch ID, or passcode is not configured on this device."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na tym urządzeniu nie skonfigurowano biometrii ani kodu blokady."
+          }
+        }
+      }
+    },
+    "settings_privacy_mode_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy mode"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryb prywatności"
+          }
+        }
+      }
+    },
+    "settings_security_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bezpieczeństwo"
+          }
+        }
+      }
+    },
+    "settings_server_url_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer"
+          }
+        }
+      }
+    },
+    "settings_signed_in_as": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zalogowano jako"
+          }
+        }
+      }
+    },
+    "settings_theme_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motyw"
+          }
+        }
+      }
+    },
+    "sort_amount_asc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price: low to high"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena: rosnąco"
+          }
+        }
+      }
+    },
+    "sort_amount_desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price: high to low"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cena: malejąco"
+          }
+        }
+      }
+    },
+    "sort_name_asc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name: A–Z"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa: A–Z"
+          }
+        }
+      }
+    },
+    "sort_next_billing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next billing date"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najbliższa płatność"
+          }
+        }
+      }
+    },
+    "status_active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktywna"
+          }
+        }
+      }
+    },
+    "status_cancelled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anulowana"
+          }
+        }
+      }
+    },
+    "status_paused": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wstrzymana"
+          }
+        }
+      }
+    },
+    "status_trial": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres próbny"
+          }
+        }
+      }
+    },
+    "subscriptions_empty_body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your active subscriptions, promotional prices, and price-change badges will appear here."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen."
+          }
+        }
+      }
+    },
+    "subscriptions_empty_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No subscriptions yet"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak subskrypcji"
+          }
+        }
+      }
+    },
+    "subscriptions_no_matches_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching subscriptions"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak pasujących subskrypcji"
+          }
+        }
+      }
+    },
+    "subscriptions_search_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search subscriptions"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj subskrypcji"
+          }
+        }
+      }
+    },
+    "theme_dark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciemny"
+          }
+        }
+      }
+    },
+    "theme_light": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jasny"
+          }
+        }
+      }
+    },
+    "theme_system": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

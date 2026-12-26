@@ -27,7 +27,7 @@ enum RecuraTab: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-struct AppRootView: View {
+struct AuthenticatedRootHost: View {
     let user: UserProfileDTO
     let serverConfig: ServerConfig
     @Binding var themeMode: ThemeMode
@@ -36,26 +36,103 @@ struct AppRootView: View {
     @Binding var biometricLockEnabled: Bool
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
+
+    @State private var ledgerStore: LedgerStore
+
+    init(
+        user: UserProfileDTO,
+        serverConfig: ServerConfig,
+        apiClient: RecuraAPIClient,
+        cacheStore: RecuraCacheStore,
+        themeMode: Binding<ThemeMode>,
+        privacyMode: Binding<Bool>,
+        biometricAvailable: Bool,
+        biometricLockEnabled: Binding<Bool>,
+        onSignOut: @escaping () -> Void,
+        onChangeServer: @escaping () -> Void
+    ) {
+        self.user = user
+        self.serverConfig = serverConfig
+        self._themeMode = themeMode
+        self._privacyMode = privacyMode
+        self.biometricAvailable = biometricAvailable
+        self._biometricLockEnabled = biometricLockEnabled
+        self.onSignOut = onSignOut
+        self.onChangeServer = onChangeServer
+        _ledgerStore = State(initialValue: LedgerStore(apiClient: apiClient, cacheStore: cacheStore))
+    }
+
+    var body: some View {
+        AppRootView(
+            user: user,
+            serverConfig: serverConfig,
+            ledgerStore: ledgerStore,
+            themeMode: $themeMode,
+            privacyMode: $privacyMode,
+            biometricAvailable: biometricAvailable,
+            biometricLockEnabled: $biometricLockEnabled,
+            onSignOut: onSignOut,
+            onChangeServer: onChangeServer
+        )
+        .task {
+            await ledgerStore.loadInitialIfNeeded()
+        }
+    }
+}
+
+struct AppRootView: View {
+    let user: UserProfileDTO
+    let serverConfig: ServerConfig
+    let ledgerStore: LedgerStore
+    @Binding var themeMode: ThemeMode
+    @Binding var privacyMode: Bool
+    let biometricAvailable: Bool
+    @Binding var biometricLockEnabled: Bool
+    let onSignOut: () -> Void
+    let onChangeServer: () -> Void
+
     @State private var selectedTab: RecuraTab = .dashboard
+    @State private var dashboardPath: [String] = []
+    @State private var subscriptionsPath: [String] = []
 
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab(value: RecuraTab.dashboard) {
-                NavigationStack {
-                    DashboardShellView(user: user, privacyMode: privacyMode)
-                        .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
+                NavigationStack(path: $dashboardPath) {
+                    DashboardView(
+                        store: ledgerStore,
+                        baseCurrencyFallback: user.baseCurrency,
+                        privacyMode: privacyMode,
+                        onOpenSubscription: { id in dashboardPath.append(id) }
+                    )
+                    .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
+                    .navigationDestination(for: String.self) { subId in
+                        SubscriptionDetailView(
+                            subscriptionId: subId,
+                            store: ledgerStore,
+                            privacyMode: privacyMode
+                        )
+                    }
                 }
             } label: {
                 Label(RecuraTab.dashboard.titleKey, systemImage: RecuraTab.dashboard.systemImage)
             }
 
             Tab(value: RecuraTab.subscriptions) {
-                NavigationStack {
-                    LedgerPlaceholderView(
-                        titleKey: "nav_subscriptions",
-                        bodyKey: "subscriptions_empty_body"
+                NavigationStack(path: $subscriptionsPath) {
+                    SubscriptionsView(
+                        store: ledgerStore,
+                        privacyMode: privacyMode,
+                        onOpenSubscription: { id in subscriptionsPath.append(id) }
                     )
                     .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
+                    .navigationDestination(for: String.self) { subId in
+                        SubscriptionDetailView(
+                            subscriptionId: subId,
+                            store: ledgerStore,
+                            privacyMode: privacyMode
+                        )
+                    }
                 }
             } label: {
                 Label(RecuraTab.subscriptions.titleKey, systemImage: RecuraTab.subscriptions.systemImage)
@@ -126,44 +203,6 @@ private extension View {
                 }
             }
         }
-    }
-}
-
-private struct DashboardShellView: View {
-    let user: UserProfileDTO
-    let privacyMode: Bool
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("dashboard_monthly_label")
-                        .font(RecuraTypography.sectionHeader)
-                        .foregroundStyle(RecuraColors.textSecondary)
-                        .textCase(.uppercase)
-
-                    MaskedMoneyText(
-                        formattedAmount: MoneyFormatter.format(0, currencyCode: user.baseCurrency),
-                        isPrivate: privacyMode,
-                        font: RecuraTypography.heroAmount
-                    )
-
-                    Text(user.email)
-                        .font(.footnote)
-                        .foregroundStyle(RecuraColors.textMuted)
-                }
-
-                HairlineDivider()
-
-                Text("shell_dashboard_body")
-                    .font(.subheadline)
-                    .foregroundStyle(RecuraColors.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-        }
-        .background(RecuraColors.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -255,29 +294,4 @@ private struct SettingsShellView: View {
         .background(RecuraColors.background.ignoresSafeArea())
         .navigationTitle("nav_settings")
     }
-}
-
-#Preview("Warm Ledger Light") {
-    AppRootView(
-        user: UserProfileDTO(
-            id: "preview",
-            email: "jan@mojdom.pl",
-            baseCurrency: "PLN",
-            timezone: "Europe/Warsaw",
-            locale: "pl",
-            notifyTimeLocal: "09:00:00",
-            createdAt: "2026-01-01T00:00:00Z",
-            updatedAt: "2026-01-01T00:00:00Z",
-            isAdmin: true
-        ),
-        serverConfig: ServerConfig(baseUrl: "https://recura.mojdom.pl", allowLanHttp: false),
-        themeMode: .constant(.light),
-        privacyMode: .constant(false),
-        biometricAvailable: true,
-        biometricLockEnabled: .constant(false),
-        onSignOut: {},
-        onChangeServer: {}
-    )
-    .tint(RecuraColors.accent)
-    .preferredColorScheme(.light)
 }
