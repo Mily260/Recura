@@ -5,6 +5,7 @@ struct RecuraApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("recura.themeMode") private var themeModeRaw: String = ThemeMode.system.rawValue
     @AppStorage("recura.privacyMode") private var privacyMode: Bool = false
+    @AppStorage("recura.localRemindersEnabled") private var localRemindersEnabled: Bool = false
 
     @State private var cacheStore: RecuraCacheStore
     @State private var session: SessionController
@@ -90,6 +91,8 @@ struct RecuraApp: App {
                                 get: { session.biometricLockEnabled },
                                 set: { session.biometricLockEnabled = $0 }
                             ),
+                            localRemindersEnabled: $localRemindersEnabled,
+                            onUserUpdated: { updated in session.updateUser(updated) },
                             onSignOut: { Task { await session.logout() } },
                             onChangeServer: { Task { await session.changeServer() } }
                         )

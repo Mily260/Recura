@@ -179,6 +179,37 @@ final class RecuraAPIClient: Sendable {
         )
     }
 
+    func downloadData(
+        path: String,
+        queryItems: [URLQueryItem] = []
+    ) async throws -> Data {
+        try await sendRaw(
+            method: "GET",
+            path: path,
+            queryItems: queryItems,
+            body: nil,
+            authenticated: true
+        )
+    }
+
+    func postRawJSON<Response: Decodable>(
+        path: String,
+        rawJSONData: Data
+    ) async throws -> Response {
+        let data = try await sendRawData(
+            method: "POST",
+            path: path,
+            queryItems: [],
+            rawBody: rawJSONData,
+            authenticated: true
+        )
+        do {
+            return try JSONDecoder().decode(Response.self, from: data)
+        } catch {
+            throw APIError.serverMessage("Unexpected server response")
+        }
+    }
+
     private func sendRaw(
         method: String,
         path: String,
@@ -186,7 +217,24 @@ final class RecuraAPIClient: Sendable {
         body: (any Encodable)?,
         authenticated: Bool
     ) async throws -> Data {
-        let baseRequest = try buildRequest(method: method, path: path, queryItems: queryItems, body: body)
+        let encodedBody = try body.map { try JSONEncoder().encode(AnyEncodable($0)) }
+        return try await sendRawData(
+            method: method,
+            path: path,
+            queryItems: queryItems,
+            rawBody: encodedBody,
+            authenticated: authenticated
+        )
+    }
+
+    private func sendRawData(
+        method: String,
+        path: String,
+        queryItems: [URLQueryItem],
+        rawBody: Data?,
+        authenticated: Bool
+    ) async throws -> Data {
+        let baseRequest = try buildRequest(method: method, path: path, queryItems: queryItems, rawBody: rawBody)
         var firstRequest = baseRequest
         let initialToken = authenticated ? sessionStore.currentTokens()?.accessToken : nil
         if let initialToken, !initialToken.isEmpty {
@@ -217,7 +265,7 @@ final class RecuraAPIClient: Sendable {
         method: String,
         path: String,
         queryItems: [URLQueryItem],
-        body: (any Encodable)?
+        rawBody: Data?
     ) throws -> URLRequest {
         guard let config = sessionStore.currentServerConfig(),
               case .valid(let validBase, _) = ServerUrlValidator.validate(config.baseUrl, allowLanHttp: config.allowLanHttp)
@@ -239,9 +287,9 @@ final class RecuraAPIClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let body {
+        if let rawBody {
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(AnyEncodable(body))
+            request.httpBody = rawBody
         }
         return request
     }
