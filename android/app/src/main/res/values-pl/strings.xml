@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Recura</string>
+    <string name="nav_dashboard">Pulpit</string>
+    <string name="nav_subscriptions">Subskrypcje</string>
+    <string name="nav_calendar">Kalendarz</string>
+    <string name="nav_settings">Ustawienia</string>
+    <string name="action_add_subscription">Dodaj subskrypcję</string>
+    <string name="action_privacy_mode_hide">Ukryj kwoty</string>
+    <string name="action_privacy_mode_show">Pokaż kwoty</string>
+    <string name="cd_brand_logo">Logo Recura</string>
+
+    <string name="dashboard_monthly_label">Wydatki miesięczne (znormalizowane)</string>
+    <string name="dashboard_per_month">/ mies.</string>
+    <string name="dashboard_per_year_format">%1$s / rok</string>
+    <string name="subscriptions_empty_body">Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen.</string>
+    <string name="calendar_empty_body">Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu.</string>
+
+    <string name="settings_empty_title">Ustawienia</string>
+    <string name="settings_account_section">Konto i serwer</string>
+    <string name="settings_signed_in_as">Zalogowano jako</string>
+    <string name="settings_server_url_label">Serwer</string>
+    <string name="settings_theme_label">Wygląd</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="settings_security_section">Bezpieczeństwo</string>
+    <string name="settings_biometric_lock_title">Blokada biometrią</string>
+    <string name="settings_biometric_lock_subtitle">Wymagaj odcisku palca, twarzy lub PIN-u przy otwieraniu Recura.</string>
+    <string name="settings_biometric_unavailable">Na tym urządzeniu nie skonfigurowano biometrii ani blokady ekranu.</string>
+    <string name="action_sign_out">Wyloguj się</string>
+    <string name="action_change_server">Zmień serwer</string>
+
+    <!-- Server setup -->
+    <string name="server_setup_title">Połącz z Recura</string>
+    <string name="server_setup_subtitle">Podaj adres swojej self-hosted instancji Recura.</string>
+    <string name="server_url_label">Adres serwera</string>
+    <string name="server_url_placeholder">https://recura.mojdom.pl</string>
+    <string name="server_connect_button">Zweryfikuj i kontynuuj</string>
+    <string name="server_lan_http_warning">Nieszyfrowane HTTP jest dozwolone wyłącznie w prywatnej sieci lokalnej (LAN / localhost / emulator). Ruch w tej sieci nie będzie szyfrowany TLS.</string>
+    <string name="server_lan_http_consent">Rozumiem — zezwól na HTTP w tej sieci lokalnej</string>
+    <string name="server_error_invalid_url">Podaj poprawny adres zaczynający się od https:// (lub http:// w sieci lokalnej).</string>
+    <string name="server_error_public_http">Nieszyfrowane HTTP jest zablokowane dla publicznych adresów. Użyj https://.</string>
+    <string name="server_error_unreachable">Nie można połączyć się z serwerem. Sprawdź adres i połączenie.</string>
+    <string name="server_error_not_recura">Serwer odpowiedział, ale nie wygląda na działające API Recura.</string>
+
+    <!-- Auth -->
+    <string name="auth_sign_in">Zaloguj się</string>
+    <string name="auth_register">Załóż konto</string>
+    <string name="auth_email_label">E-mail</string>
+    <string name="auth_password_label">Hasło</string>
+    <string name="auth_show_password">Pokaż hasło</string>
+    <string name="auth_hide_password">Ukryj hasło</string>
+    <string name="auth_forgot_password">Nie pamiętasz hasła?</string>
+    <string name="auth_back_to_sign_in">Wróć do logowania</string>
+    <string name="auth_reset_title">Reset hasła</string>
+    <string name="auth_reset_subtitle">Podaj adres e-mail konta. Jeśli istnieje, serwer wyśle jednorazowy link do ustawienia nowego hasła.</string>
+    <string name="auth_reset_submit">Wyślij link resetujący</string>
+    <string name="auth_reset_sent">Jeśli konto istnieje, link do resetu hasła został wysłany na podany adres.</string>
+    <string name="auth_or_divider">lub</string>
+    <string name="auth_oidc_button_format">Zaloguj przez %1$s</string>
+    <string name="auth_validation_email">Podaj poprawny adres e-mail.</string>
+    <string name="auth_validation_password_required">Podaj hasło.</string>
+    <string name="auth_validation_password_min">Hasło musi mieć co najmniej 8 znaków.</string>
+
+    <!-- Auth errors -->
+    <string name="auth_error_invalid_credentials">Nieprawidłowy e-mail lub hasło.</string>
+    <string name="auth_error_email_exists">Konto z tym adresem e-mail już istnieje.</string>
+    <string name="auth_error_registration_disabled">Otwarta rejestracja jest wyłączona na tym serwerze.</string>
+    <string name="auth_error_rate_limited">Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.</string>
+    <string name="auth_error_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
+    <string name="auth_error_server_unreachable">Brak połączenia z serwerem. Sprawdź sieć.</string>
+    <string name="auth_error_oidc_denied">Logowanie zostało anulowane u dostawcy tożsamości.</string>
+    <string name="auth_error_oidc_email_unverified">Adres e-mail u dostawcy OIDC nie jest zweryfikowany — nie można połączyć z istniejącym kontem.</string>
+    <string name="auth_error_oidc_registration_disabled">Automatyczne zakładanie kont jest wyłączone dla tego dostawcy SSO.</string>
+    <string name="auth_error_oidc_generic">Logowanie SSO nie powiodło się. Spróbuj ponownie.</string>
+
+    <!-- Biometric lock -->
+    <string name="biometric_lock_title">Recura jest zablokowana</string>
+    <string name="biometric_lock_subtitle">Potwierdź tożsamość, aby wyświetlić swoje subskrypcje.</string>
+    <string name="biometric_prompt_title">Odblokuj Recura</string>
+    <string name="biometric_prompt_subtitle">Potwierdź tożsamość, aby kontynuować</string>
+    <string name="biometric_prompt_cancel">Anuluj</string>
+    <string name="biometric_unlock_button">Odblokuj</string>
+
+    <!-- Offline & Sync -->
+    <string name="offline_banner_with_time">Tryb offline — dane z %1$s</string>
+    <string name="offline_banner_no_cache">Tryb offline — połącz się, aby pobrać subskrypcje.</string>
+    <string name="sync_error_format">Nie udało się odświeżyć danych (%1$s).</string>
+    <string name="action_requires_network">Ta akcja wymaga połączenia z internetem.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_month_progress_format">Zapłacono %1$s • Pozostało %2$s</string>
+    <string name="dashboard_missing_rates_format">Brak kursów walut dla: %1$s</string>
+    <string name="dashboard_categories_title">Kategorie</string>
+    <plurals name="dashboard_categories_count">
+        <item quantity="one">%1$d kategoria</item>
+        <item quantity="few">%1$d kategorie</item>
+        <item quantity="many">%1$d kategorii</item>
+        <item quantity="other">%1$d kategorii</item>
+    </plurals>
+    <string name="dashboard_categories_empty">Brak aktywnych skategoryzowanych wydatków.</string>
+    <string name="dashboard_upcoming_title">Nadchodzące płatności</string>
+    <string name="dashboard_horizon_7d">7 dni</string>
+    <string name="dashboard_horizon_30d">30 dni</string>
+    <string name="dashboard_upcoming_empty">Brak nadchodzących obciążeń w tym okresie.</string>
+    <string name="dashboard_due_today">Dziś</string>
+    <string name="dashboard_due_in_days_format">za %1$d dni</string>
+    <string name="dashboard_trial_ending">Koniec okresu próbnego</string>
+    <string name="dashboard_price_changes_title">Ostatnie zmiany cen</string>
+    <string name="dashboard_price_change_from_to_format">%1$s → %2$s</string>
+
+    <!-- Subscriptions list & filters -->
+    <string name="subscriptions_search_placeholder">Szukaj subskrypcji…</string>
+    <string name="subscriptions_filter_all">Wszystkie</string>
+    <string name="status_active">Aktywne</string>
+    <string name="status_trial">Okres próbny</string>
+    <string name="status_paused">Wstrzymane</string>
+    <string name="status_cancelled">Anulowane</string>
+    <string name="filter_category">Kategoria</string>
+    <string name="filter_payment_method">Płatność</string>
+    <string name="filter_currency">Waluta</string>
+    <string name="filter_sort">Sortuj</string>
+    <string name="sort_next_billing">Najbliższe</string>
+    <string name="sort_amount_desc">Cena malejąco</string>
+    <string name="sort_amount_asc">Cena rosnąco</string>
+    <string name="sort_name_asc">Nazwa A–Z</string>
+    <string name="promo_until_format">Promocja do %1$s</string>
+    <string name="subscriptions_no_matches">Brak subskrypcji spełniających filtry.</string>
+
+    <!-- Cycles -->
+    <string name="cycle_daily">Codziennie</string>
+    <plurals name="cycle_every_n_days">
+        <item quantity="one">Codziennie</item>
+        <item quantity="few">Co %1$d dni</item>
+        <item quantity="many">Co %1$d dni</item>
+        <item quantity="other">Co %1$d dni</item>
+    </plurals>
+    <string name="cycle_weekly">Tygodniowo</string>
+    <plurals name="cycle_every_n_weeks">
+        <item quantity="one">Tygodniowo</item>
+        <item quantity="few">Co %1$d tyg.</item>
+        <item quantity="many">Co %1$d tyg.</item>
+        <item quantity="other">Co %1$d tyg.</item>
+    </plurals>
+    <string name="cycle_monthly">Miesięcznie</string>
+    <plurals name="cycle_every_n_months">
+        <item quantity="one">Miesięcznie</item>
+        <item quantity="few">Co %1$d mies.</item>
+        <item quantity="many">Co %1$d mies.</item>
+        <item quantity="other">Co %1$d mies.</item>
+    </plurals>
+    <string name="cycle_yearly">Rocznie</string>
+    <plurals name="cycle_every_n_years">
+        <item quantity="one">Rocznie</item>
+        <item quantity="few">Co %1$d lata</item>
+        <item quantity="many">Co %1$d lat</item>
+        <item quantity="other">Co %1$d lat</item>
+    </plurals>
+
+    <!-- Subscription Detail -->
+    <string name="detail_back">Wróć</string>
+    <string name="detail_next_billing_label">Następna płatność</string>
+    <string name="detail_trial_ends_label">Koniec okresu próbnego</string>
+    <string name="detail_reminder_label">Przypomnienie</string>
+    <plurals name="detail_reminder_days">
+        <item quantity="one">%1$d dzień przed</item>
+        <item quantity="few">%1$d dni przed</item>
+        <item quantity="many">%1$d dni przed</item>
+        <item quantity="other">%1$d dni przed</item>
+    </plurals>
+    <string name="detail_payment_method_label">Metoda płatności</string>
+    <string name="detail_notes_label">Notatki</string>
+    <string name="detail_promo_active_format">Cena promocyjna do %1$s • Regularnie: %2$s</string>
+    <string name="detail_price_history_title">Historia cen i wydatki łącznie</string>
+    <string name="detail_lifetime_spend_label">Wydano łącznie</string>
+    <plurals name="detail_payments_count">
+        <item quantity="one">%1$d zaksięgowana płatność</item>
+        <item quantity="few">%1$d zaksięgowane płatności</item>
+        <item quantity="many">%1$d zaksięgowanych płatności</item>
+        <item quantity="other">%1$d zaksięgowanych płatności</item>
+    </plurals>
+    <string name="detail_price_history_offline">Połącz się z serwerem, aby wyświetlić historię cen i płatności.</string>
+    <string name="detail_price_history_empty">Brak zaksięgowanych płatności.</string>
+    <string name="detail_payment_records_title">Historia płatności</string>
+    <string name="detail_open_cancel_url">Otwórz stronę anulowania</string>
+    <string name="detail_action_edit">Edytuj</string>
+    <string name="detail_action_pause">Wstrzymaj</string>
+    <string name="detail_action_resume">Wznów</string>
+    <string name="detail_action_delete">Usuń</string>
+    <string name="detail_delete_confirm_title">Usunąć subskrypcję?</string>
+    <string name="detail_delete_confirm_body">Czy na pewno chcesz usunąć %1$s? Dotychczasowe rekordy płatności zostaną zarchiwizowane.</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_confirm_delete">Usuń</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Add / Edit Subscription Form & Catalog -->
+    <string name="form_add_title">Dodaj subskrypcję</string>
+    <string name="form_edit_title">Edytuj subskrypcję</string>
+    <string name="form_catalog_title">Szybkie uzupełnienie z katalogu</string>
+    <string name="form_catalog_search_placeholder">Szukaj w 86 usługach (Spotify, Netflix, Hetzner…)</string>
+    <string name="form_catalog_plans_label">Sugerowane plany</string>
+    <string name="form_name_label">Nazwa</string>
+    <string name="form_amount_label">Kwota</string>
+    <string name="form_currency_label">Waluta (ISO)</string>
+    <string name="form_status_label">Status</string>
+    <string name="form_cycle_label">Cykl rozliczeniowy</string>
+    <string name="form_interval_count_label">Co ile</string>
+    <string name="unit_day">Dni</string>
+    <string name="unit_week">Tygodnie</string>
+    <string name="unit_month">Miesiące</string>
+    <string name="unit_year">Lata</string>
+    <string name="form_anchor_date_label">Data zakotwiczenia cyklu</string>
+    <string name="form_trial_end_date_label">Data końca okresu próbnego</string>
+    <string name="form_pick_date">Wybierz datę</string>
+    <string name="form_promo_toggle">Okres promocyjny</string>
+    <string name="form_promo_amount_label">Cena promocyjna</string>
+    <string name="form_promo_ends_on_label">Koniec promocji (włącznie)</string>
+    <string name="form_category_label">Kategoria</string>
+    <string name="form_payment_method_label">Metoda płatności</string>
+    <string name="form_none_option">Brak</string>
+    <string name="form_notify_days_label">Przypomnienie (dni przed)</string>
+    <string name="form_cancel_url_label">Link do anulowania (opcjonalnie)</string>
+    <string name="form_notes_label">Notatki (opcjonalnie)</string>
+    <string name="form_save_button">Zapisz subskrypcję</string>
+    <string name="form_error_name">Podaj nazwę subskrypcji (maks. 150 znaków).</string>
+    <string name="form_error_amount">Podaj poprawną nieujemną kwotę (maks. 2 miejsca po przecinku).</string>
+    <string name="form_error_currency">Użyj 3-literowego kodu waluty ISO (np. PLN, EUR, USD).</string>
+    <string name="form_error_interval">Podaj poprawny dodatni interwał dla wybranej jednostki.</string>
+    <string name="form_error_billing_date">Data zakotwiczenia musi mieścić się w latach 1970–2100.</string>
+    <string name="form_error_trial_end_required">Dla statusu Okres próbny wymagana jest data końca trialu.</string>
+    <string name="form_error_notify_days">Liczba dni przypomnienia musi być w zakresie 0–365.</string>
+    <string name="form_error_cancel_url">Link do anulowania musi zaczynać się od https:// lub http://.</string>
+    <string name="form_error_promo_amount">Podaj poprawną cenę promocyjną.</string>
+    <string name="form_error_promo_end">Wybierz poprawną datę zakończenia promocji.</string>
+
+    <!-- Calendar, Forecast & iCal -->
+    <string name="calendar_tab_calendar">Kalendarz</string>
+    <string name="calendar_tab_forecast">Prognoza 12 mies.</string>
+    <string name="calendar_prev_month">Poprzedni miesiąc</string>
+    <string name="calendar_next_month">Następny miesiąc</string>
+    <string name="calendar_show_all_month">Pokaż cały miesiąc</string>
+    <string name="calendar_day_empty">Brak obciążeń zaplanowanych na ten dzień.</string>
+    <string name="calendar_month_total_label">Suma miesiąca</string>
+    <string name="calendar_kind_paid">Zapłacono</string>
+    <string name="calendar_kind_upcoming">Nadchodzące</string>
+    <string name="calendar_kind_trial_end">Koniec trialu</string>
+    <string name="forecast_total_12m_label">Prognozowana suma (12 mies.)</string>
+    <string name="forecast_offline">Połącz się z serwerem, aby pobrać 12-miesięczną prognozę.</string>
+    <string name="ical_button">iCal</string>
+    <string name="ical_dialog_title">Prywatny kanał iCal</string>
+    <string name="ical_dialog_description">Subskrybuj nadchodzące płatności w Google Calendar, Apple Calendar lub Thunderbirdzie. Tajny link jest pokazywany tylko raz przy wygenerowaniu.</string>
+    <string name="ical_status_enabled">Kanał iCal jest obecnie włączony.</string>
+    <string name="ical_status_disabled">Kanał iCal jest obecnie wyłączony.</string>
+    <string name="ical_action_enable">Włącz i wygeneruj link</string>
+    <string name="ical_action_rotate">Wygeneruj nowy link</string>
+    <string name="ical_action_disable">Wyłącz kanał</string>
+    <string name="ical_action_copy">Kopiuj link</string>
+    <string name="ical_copied_notice">Skopiowano link kanału do schowka.</string>
+    <string name="ical_one_time_warning">Skopiuj link teraz — ze względów bezpieczeństwa nie zostanie pokazany ponownie.</string>
+    <string name="action_close">Zamknij</string>
+    <string name="action_save">Zapisz</string>
+    <string name="action_add">Dodaj</string>
+    <string name="action_copy">Kopiuj</string>
+
+    <!-- Settings Hub -->
+    <string name="settings_manage_section">Konfiguracja i dane</string>
+    <string name="settings_item_profile">Profil i preferencje</string>
+    <string name="settings_item_profile_sub">Waluta bazowa, strefa czasowa, godzina alertów, język</string>
+    <string name="settings_item_categories">Kategorie</string>
+    <string name="settings_item_payment_methods">Metody płatności</string>
+    <string name="settings_item_notifications">Powiadomienia</string>
+    <string name="settings_item_notifications_sub">Przypomnienia na urządzeniu, e-mail i webhooki</string>
+    <string name="settings_item_api_tokens">Tokeny API (PAT)</string>
+    <string name="settings_item_api_tokens_sub">Klucze Read-Only i Read-Write do skryptów i Home Assistant</string>
+    <string name="settings_item_oidc_admin">SSO / OIDC (Admin)</string>
+    <string name="settings_item_oidc_admin_sub">Konfiguracja Authentik, Authelia, Pocket ID</string>
+    <string name="settings_item_data">Import i eksport danych</string>
+    <string name="settings_item_data_sub">Backup i przywracanie JSON, eksporty CSV</string>
+
+    <!-- Profile -->
+    <string name="profile_currency_label">Waluta bazowa (ISO 4217)</string>
+    <string name="profile_timezone_label">Strefa czasowa (IANA)</string>
+    <string name="profile_use_device_timezone">Użyj strefy urządzenia (%1$s)</string>
+    <string name="profile_notify_time_label">Godzina powiadomień (HH:mm)</string>
+    <string name="profile_pick_time_action">Wybierz</string>
+    <string name="profile_locale_label">Preferowany język</string>
+    <string name="profile_saved">Zapisano ustawienia profilu.</string>
+    <string name="profile_validation_error">Podaj 3-literowy kod waluty, poprawną strefę IANA (np. Europe/Warsaw) i godzinę (HH:mm).</string>
+
+    <!-- Categories & Payment Methods -->
+    <string name="categories_empty">Brak kategorii.</string>
+    <string name="category_add_title">Nowa kategoria</string>
+    <string name="category_edit_title">Edytuj kategorię</string>
+    <string name="category_color_label">Kolor</string>
+    <string name="category_validation_error">Podaj nazwę i poprawny kolor #RRGGBB.</string>
+    <string name="payment_methods_empty">Brak metod płatności.</string>
+    <string name="pm_add_title">Nowa metoda płatności</string>
+    <string name="pm_edit_title">Edytuj metodę płatności</string>
+    <string name="pm_type_label">Typ</string>
+    <string name="pm_type_card">Karta</string>
+    <string name="pm_type_bank">Konto bankowe</string>
+    <string name="pm_type_paypal">PayPal</string>
+    <string name="pm_type_other">Inne</string>
+    <string name="pm_expiry_month_label">Miesiąc (1–12)</string>
+    <string name="pm_expiry_year_label">Rok (RRRR)</string>
+    <string name="pm_expiry_format">Wygasa %1$02d/%2$d</string>
+    <string name="pm_validation_error">Podaj nazwę; przy dacie wygaśnięcia podaj jednocześnie miesiąc (1–12) i rok (2000–2100).</string>
+
+    <!-- Server Notifications -->
+    <string name="notif_email_title">E-mail (SMTP)</string>
+    <string name="notif_smtp_not_configured">SMTP nie jest skonfigurowane na serwerze.</string>
+    <string name="notif_email_override_label">Inny adres e-mail (opcjonalnie)</string>
+    <string name="notif_webhooks_title">Kanały Webhook</string>
+    <string name="notif_webhooks_empty">Brak skonfigurowanych webhooków.</string>
+    <string name="notif_add_webhook">Dodaj webhook</string>
+    <string name="notif_edit_webhook">Edytuj webhook</string>
+    <string name="notif_preset_label">Preset</string>
+    <string name="notif_url_label">Adres URL</string>
+    <string name="notif_chat_id_label">Telegram Chat ID</string>
+    <string name="notif_token_label">Token / klucz (opcjonalnie)</string>
+    <string name="notif_token_saved_hint">Token jest już zapisany — zostaw puste, aby go zachować.</string>
+    <string name="notif_enabled_label">Włączony</string>
+    <string name="notif_test_button">Wyślij test</string>
+    <string name="notif_test_success">Wysłano testowe powiadomienie.</string>
+    <string name="notif_test_failed_format">Wysyłka testowa nie powiodła się: %1$s</string>
+    <string name="notif_webhook_validation_error">Podaj poprawny adres http(s) (oraz Chat ID dla Telegrama).</string>
+
+    <!-- API Tokens -->
+    <string name="tokens_empty">Brak aktywnych tokenów API.</string>
+    <string name="tokens_create_button">Utwórz token</string>
+    <string name="tokens_create_title">Nowy token API</string>
+    <string name="tokens_name_label">Nazwa tokenu</string>
+    <string name="tokens_scope_label">Zakres uprawnień</string>
+    <string name="tokens_scope_readonly">Tylko odczyt</string>
+    <string name="tokens_scope_readwrite">Odczyt i zapis</string>
+    <string name="tokens_expires_days_label">Wygasa za dni (1–3650)</string>
+    <string name="tokens_expires_on_format">Wygasa %1$s</string>
+    <string name="tokens_last_used_format">Ostatnio użyty %1$s</string>
+    <string name="tokens_one_time_warning">Skopiuj token teraz — nie zostanie pokazany ponownie.</string>
+    <string name="tokens_copied">Skopiowano token do schowka.</string>
+    <string name="tokens_revoke">Unieważnij</string>
+    <string name="tokens_validation_error">Podaj nazwę tokenu (i opcjonalnie wygaśnięcie 1–3650 dni).</string>
+
+    <!-- OIDC Admin -->
+    <string name="oidc_admin_empty">Brak skonfigurowanych providerów OIDC.</string>
+    <string name="oidc_add_provider">Dodaj providera OIDC</string>
+    <string name="oidc_edit_provider">Edytuj providera OIDC</string>
+    <string name="oidc_slug_label">Slug (małe litery, np. authentik)</string>
+    <string name="oidc_display_name_label">Nazwa wyświetlana</string>
+    <string name="oidc_issuer_label">Adres Issuer URL</string>
+    <string name="oidc_client_id_label">Client ID</string>
+    <string name="oidc_client_secret_label">Client Secret (opcjonalnie)</string>
+    <string name="oidc_secret_saved_hint">Sekret jest zapisany na serwerze — zostaw puste, aby zachować.</string>
+    <string name="oidc_clear_secret">Wyczyść zapisany sekret</string>
+    <string name="oidc_scopes_label">Zakresy / scopes (wymaga openid)</string>
+    <string name="oidc_auto_register">Automatycznie rejestruj nowych użytkowników</string>
+    <string name="oidc_callback_label">Callback URL</string>
+    <string name="oidc_callback_copied">Skopiowano Callback URL.</string>
+    <string name="oidc_status_enabled">Włączony</string>
+    <string name="oidc_status_disabled">Wyłączony</string>
+    <string name="oidc_validation_error">Sprawdź slug, nazwę, adres HTTPS issuer, Client ID i zakres openid.</string>
+
+    <!-- Import & Export -->
+    <string name="data_export_section">Eksport</string>
+    <string name="data_export_json">Eksportuj pełny backup JSON</string>
+    <string name="data_export_csv_subs">Eksportuj subskrypcje (CSV)</string>
+    <string name="data_export_csv_payments">Eksportuj historię płatności (CSV)</string>
+    <string name="data_export_saved">Plik został zapisany.</string>
+    <string name="data_export_write_failed">Nie udało się zapisać pliku.</string>
+    <string name="data_import_section">Import backupu JSON</string>
+    <string name="data_import_mode_merge">Połącz (bezpieczne)</string>
+    <string name="data_import_mode_replace">Zastąp wszystko</string>
+    <string name="data_import_pick_file">Wybierz plik backupu JSON</string>
+    <string name="data_import_invalid_json">Wybrany plik nie jest poprawnym backupem JSON Recura.</string>
+    <string name="data_import_summary_format">Zaimportowano — kategorie: %1$d, metody płatności: %2$d, subskrypcje: %3$d, płatności: %4$d.</string>
+
+    <string name="data_import_replace_confirm_title">Zastąpić wszystkie dane?</string>
+    <string name="data_import_replace_confirm_body">Tryb „Zastąp wszystko” trwale usunie obecne kategorie, metody płatności, subskrypcje i historię płatności przed wczytaniem backupu.</string>
+    <string name="data_import_replace_confirm_action">Zastąp wszystko</string>
+    <string name="confirm_delete_title">Usunąć „%1$s”?</string>
+    <string name="confirm_delete_body">Tej operacji nie można cofnąć.</string>
+    <string name="confirm_revoke_token_title">Unieważnić token „%1$s”?</string>
+    <string name="confirm_revoke_token_body">Skrypty i integracje korzystające z tego tokenu natychmiast stracą dostęp.</string>
+
+    <!-- Local device reminders & Home Widget -->
+    <string name="notif_channel_name">Przypomnienia o subskrypcjach</string>
+    <string name="notif_channel_description">Lokalne alerty przed odnowieniem, końcem okresu próbnego i wygaśnięciem karty.</string>
+    <string name="notif_local_section_title">Przypomnienia na tym urządzeniu</string>
+    <string name="notif_local_section_subtitle">Lokalne alerty w tle dla odnowień, kończących się triali i wygasających kart (bez usług Google).</string>
+    <string name="notif_local_permission_denied">Brak zgody na powiadomienia. Włącz je w ustawieniach systemu Android, aby otrzymywać lokalne alerty.</string>
+    <string name="notif_local_renewal_title">Zbliża się płatność: %1$s</string>
+    <string name="notif_local_renewal_body">%1$s — %2$s</string>
+    <string name="notif_local_trial_title">Koniec okresu próbnego: %1$s</string>
+    <string name="notif_local_trial_body">Kończy się %1$s (później %2$s)</string>
+    <string name="notif_local_card_title">Karta wkrótce wygasa: %1$s</string>
+    <string name="notif_local_card_body">Wygasa %1$s — zaktualizuj podpięte subskrypcje</string>
+    <string name="widget_description">Koszt miesięczny i najbliższe płatności subskrypcji</string>
+    <string name="widget_empty_state">Otwórz Recura, aby zsynchronizować subskrypcje.</string>
+    <string name="widget_no_upcoming">Brak nadchodzących płatności w ciągu 30 dni.</string>
+</resources>

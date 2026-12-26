@@ -47,3 +47,14 @@ Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE7.md`](./PLAN_PHASE7.m
 * **Krok 7.3:** Tokeny API / Personal Access Tokens (`rec_...`, zakresy `ReadOnly`/`ReadWrite`, hash SHA-256 w `api_tokens`, zarządzanie w Ustawieniach).
 * **Krok 7.4:** Wielu providerów OIDC/SSO w bazie danych (PKCE + JWKS, automatyczne linkowanie po `email_verified=true`), rola administratora (`IsAdmin` dla pierwszego konta / `ADMIN_EMAIL`), szyfrowanie `ClientSecret` i panel konfiguracji OIDC w Ustawieniach.
 
+## Faza 8: Natywna aplikacja Android (Kotlin + Jetpack Compose)
+Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE8_ANDROID.md`](./PLAN_PHASE8_ANDROID.md).
+* **Krok 8.0:** Eksploracja kluczowych ekranów mobilnych (Warm Ledger Light/Dark) w Stitch przed kodowaniem Compose.
+* **Krok 8.1:** Szkielet projektu Gradle (`android/`, `io.github.mily260.recura`, `minSdk 26`, `targetSdk 36`), motyw Warm Ledger, nawigacja 4-zakładkowa, i18n EN/PL, środowisko `android-cli`/AVD oraz rozszerzenie callbacku OIDC o `client=mobile` (`recura://auth/callback`) na backendzie.
+* **Krok 8.2:** Połączenie z serwerem self-hosted (`/api/v1/health`, HTTPS/LAN HTTP), logowanie (hasło, reset hasła, OIDC w Chrome Custom Tabs), Keystore + rotacja `RefreshToken` oraz blokada biometrią.
+* **Krok 8.3:** Cache offline-read (Room), Dashboard (Privacy Mode, kategorie, najbliższe płatności), Lista i Szczegóły subskrypcji (historia cen, *Lifetime Spend*, `CancelUrl`).
+* **Krok 8.4:** Pełny CRUD subskrypcji (katalog 86 usług + okresy promocyjne), Kalendarz, Prognoza 12 mies. i kanał iCal.
+* **Krok 8.5:** Pełna parzystość Ustawień: Profil, Kategorie, Metody płatności, Powiadomienia (6 presetów webhooków), Tokeny API (PAT), Panel Admina OIDC i Import/Eksport JSON/CSV.
+* **Krok 8.6:** Funkcje natywne: lokalne powiadomienia (`WorkManager` z idempotencją) i Widget ekranu głównego (`Jetpack Glance` z Privacy Mode).
+* **Krok 8.7:** Testy jednostkowe/UI, weryfikacja E2E w Android Device Hub przeciwko Dockerowi oraz GitHub Actions CI + podpisane APK w GitHub Releases.
+

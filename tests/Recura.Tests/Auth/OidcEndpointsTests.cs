@@ -130,11 +130,39 @@ public sealed class OidcEndpointsTests
         idp.NextEmailVerified = true;
         AuthResponse linkedAuth = await CompleteOidcLoginAsync(anon, idp, "pocket-id");
         Assert.Equal(existing.User.Id, linkedAuth.User.Id);
+
+        // 4. Mobile client flow -> redirects to recura://auth/callback with exchange code and on error.
+        idp.NextSubject = "sub-mobile-user";
+        idp.NextEmail = "mobile-oidc@example.com";
+        idp.NextEmailVerified = true;
+        string mobileRedirect = await StartAndCallbackAsync(anon, idp, "pocket-id", client: "mobile");
+        Assert.StartsWith("recura://auth/callback?oidc_code=", mobileRedirect, StringComparison.Ordinal);
+
+        string mobileCode = QueryHelpers.ParseQuery(mobileRedirect[(mobileRedirect.IndexOf('?', StringComparison.Ordinal) + 1)..])["oidc_code"].ToString();
+        HttpResponseMessage mobileExchanged = await anon.PostAsJsonAsync(
+            "/api/v1/auth/oidc/exchange",
+            new OidcExchangeRequest(mobileCode, "Pixel 9"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.OK, mobileExchanged.StatusCode);
+        AuthResponse? mobileAuth = await mobileExchanged.Content.ReadFromJsonAsync<AuthResponse>(TestAppFactory.JsonOptions);
+        Assert.Equal("mobile-oidc@example.com", mobileAuth!.User.Email);
+
+        // Denied error with mobile state also redirects back to mobile deep-link.
+        HttpResponseMessage mobileErrStart = await anon.GetAsync("/api/v1/auth/oidc/pocket-id/login?client=mobile");
+        Assert.Equal(HttpStatusCode.Redirect, mobileErrStart.StatusCode);
+        string mobileErrState = QueryHelpers.ParseQuery(mobileErrStart.Headers.Location!.Query)["state"].ToString();
+        HttpResponseMessage mobileErrCallback = await anon.GetAsync(
+            $"/api/v1/auth/oidc/pocket-id/callback?error=access_denied&state={Uri.EscapeDataString(mobileErrState)}");
+        Assert.Equal(HttpStatusCode.Redirect, mobileErrCallback.StatusCode);
+        Assert.Equal("recura://auth/callback?oidc_error=denied", mobileErrCallback.Headers.Location!.ToString());
     }
 
-    private static async Task<string> StartAndCallbackAsync(HttpClient anon, FakeIdpHandler idp, string slug)
+    private static async Task<string> StartAndCallbackAsync(HttpClient anon, FakeIdpHandler idp, string slug, string? client = null)
     {
-        HttpResponseMessage start = await anon.GetAsync($"/api/v1/auth/oidc/{slug}/login");
+        string loginUrl = string.IsNullOrEmpty(client)
+            ? $"/api/v1/auth/oidc/{slug}/login"
+            : $"/api/v1/auth/oidc/{slug}/login?client={Uri.EscapeDataString(client)}";
+        HttpResponseMessage start = await anon.GetAsync(loginUrl);
         Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
         Uri authorizeUri = start.Headers.Location!;
         Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query = QueryHelpers.ParseQuery(authorizeUri.Query);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Recura.Application.Auth;
 using Recura.Application.Notifications;
@@ -240,5 +241,47 @@ public sealed class NotificationEndpointsTests
             new Uri($"/api/v1/notifications/channels/{created.Id}/test", UriKind.Relative),
             content: null);
         Assert.Equal(HttpStatusCode.TooManyRequests, secondTest.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateWebhookChannelPreservesStoredTokenWhenOmitted()
+    {
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create();
+        using HttpClient anon = factory.CreateClient();
+
+        AuthResponse auth = await TestAppFactory.RegisterUserAsync(anon, "webhook-token@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+
+        HttpResponseMessage createResp = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.Webhook,
+                true,
+                "{\"url\":\"https://ntfy.sh/recura-topic\",\"preset\":\"Ntfy\",\"token\":\"tk_keep_me\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
+        NotificationChannelResponse? created = await createResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(
+            TestAppFactory.JsonOptions);
+        Assert.NotNull(created);
+        Assert.Contains("\"hasToken\":true", created.ConfigJson, StringComparison.Ordinal);
+
+        // Update URL/state without re-sending the token -> stored token must remain intact.
+        HttpResponseMessage updateResp = await client.PutAsJsonAsync(
+            $"/api/v1/notifications/channels/{created.Id}",
+            new UpdateNotificationChannelRequest(
+                true,
+                "{\"url\":\"https://ntfy.sh/recura-topic-2\",\"preset\":\"Ntfy\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.OK, updateResp.StatusCode);
+        NotificationChannelResponse? updated = await updateResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(
+            TestAppFactory.JsonOptions);
+        Assert.NotNull(updated);
+        Assert.Contains("\"hasToken\":true", updated.ConfigJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("tk_keep_me", updated.ConfigJson, StringComparison.Ordinal);
+
+        using IServiceScope scope = factory.Services.CreateScope();
+        RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+        NotificationChannel stored = await db.NotificationChannels.SingleAsync(c => c.Id == created.Id);
+        Assert.Contains("tk_keep_me", stored.ConfigJson, StringComparison.Ordinal);
     }
 }
