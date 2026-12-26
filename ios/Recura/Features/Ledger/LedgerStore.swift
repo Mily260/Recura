@@ -185,4 +185,60 @@ final class LedgerStore {
             String(localized: "error_generic_load")
         }
     }
+
+    func publishWidgetSnapshot(privacyMode: Bool) {
+        guard let dashboard else { return }
+        let spent = dashboard.currentMonthSpent.value
+        let remaining = dashboard.currentMonthRemaining.value
+        let total = spent + remaining
+        let progress: Double
+        if total > 0 {
+            let ratio = NSDecimalNumber(decimal: spent).dividing(by: NSDecimalNumber(decimal: total)).doubleValue
+            progress = min(max(ratio, 0), 1)
+        } else {
+            progress = 0
+        }
+
+        let upcomingItems = dashboard.upcoming30Days.prefix(3).map { item in
+            let dueLabel: String
+            if item.isTrialEnding {
+                dueLabel = String(localized: "status_trial")
+            } else if item.daysUntilDue <= 0 {
+                dueLabel = String(localized: "due_today")
+            } else if item.daysUntilDue == 1 {
+                dueLabel = String(localized: "due_tomorrow")
+            } else {
+                dueLabel = BillingFormatters.shortDate(item.dueDate)
+            }
+
+            return WidgetUpcomingItem(
+                subscriptionId: item.subscriptionId,
+                name: item.name,
+                dueLabel: dueLabel,
+                formattedAmount: MoneyFormatter.format(
+                    item.amountOriginal.value,
+                    currencyCode: item.currencyOriginal
+                ),
+                isUrgent: item.daysUntilDue <= 0 || item.isTrialEnding
+            )
+        }
+
+        let snapshot = WidgetSnapshot(
+            monthlyFormatted: MoneyFormatter.format(
+                dashboard.normalizedMonthlyTotal.value,
+                currencyCode: dashboard.baseCurrency
+            ),
+            yearlyFormatted: MoneyFormatter.format(
+                dashboard.normalizedYearlyTotal.value,
+                currencyCode: dashboard.baseCurrency
+            ),
+            paidFormatted: MoneyFormatter.format(spent, currencyCode: dashboard.baseCurrency),
+            remainingFormatted: MoneyFormatter.format(remaining, currencyCode: dashboard.baseCurrency),
+            paidProgress: progress,
+            privacyMode: privacyMode,
+            upcoming: upcomingItems,
+            updatedAt: lastSyncedAt ?? Date()
+        )
+        WidgetSnapshotStore.save(snapshot)
+    }
 }

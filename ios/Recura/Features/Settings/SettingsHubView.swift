@@ -66,7 +66,6 @@ struct SettingsHubView: View {
                         .tint(RecuraColors.accent)
                 }
 
-                // shortcut: local reminder scheduling via UNUserNotificationCenter wires in Step 9.6.
                 Toggle("settings_local_reminders_title", isOn: $localRemindersEnabled)
                     .tint(RecuraColors.accent)
             }
