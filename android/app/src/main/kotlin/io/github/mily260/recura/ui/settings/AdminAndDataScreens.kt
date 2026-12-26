@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,15 +50,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
 import io.github.mily260.recura.data.remote.AdminOidcProviderDto
+import io.github.mily260.recura.data.remote.ApiTokenDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
 import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
 import io.github.mily260.recura.domain.SettingsValidators
+import io.github.mily260.recura.ui.ledger.formatShortDate
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
+import java.time.LocalDate
 
 private fun copyText(context: Context, label: String, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -74,6 +82,7 @@ fun ApiTokensSettingsScreen(
     val colors = RecuraTheme.colors
     val context = LocalContext.current
     var showCreateDialog by remember { mutableStateOf(false) }
+    var revokingToken by remember { mutableStateOf<ApiTokenDto?>(null) }
     var copiedToken by remember(state.newlyCreatedTokenPlaintext) { mutableStateOf(false) }
 
     if (showCreateDialog) {
@@ -82,6 +91,19 @@ fun ApiTokensSettingsScreen(
             onCreate = { req ->
                 showCreateDialog = false
                 onCreateToken(req)
+            },
+        )
+    }
+
+    revokingToken?.let { target ->
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.confirm_revoke_token_title, target.name),
+            body = stringResource(R.string.confirm_revoke_token_body),
+            confirmLabel = stringResource(R.string.tokens_revoke),
+            onDismiss = { revokingToken = null },
+            onConfirm = {
+                revokingToken = null
+                onRevokeToken(target.id)
             },
         )
     }
@@ -171,15 +193,37 @@ fun ApiTokensSettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(token.name, style = MaterialTheme.typography.bodyLarge, color = colors.text)
+                            val scopeLabel = stringResource(
+                                if (token.scope.equals("ReadWrite", ignoreCase = true)) {
+                                    R.string.tokens_scope_readwrite
+                                } else {
+                                    R.string.tokens_scope_readonly
+                                },
+                            )
                             Text(
-                                text = "${token.tokenPrefix}… • ${token.scope}",
+                                text = "${token.tokenPrefix}… • $scopeLabel",
                                 fontFamily = RecuraMonoFont,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textMuted,
                             )
+                            val metaParts = buildList {
+                                token.expiresAt?.let(::formatIsoDateShort)?.let {
+                                    add(stringResource(R.string.tokens_expires_on_format, it))
+                                }
+                                token.lastUsedAt?.let(::formatIsoDateShort)?.let {
+                                    add(stringResource(R.string.tokens_last_used_format, it))
+                                }
+                            }
+                            if (metaParts.isNotEmpty()) {
+                                Text(
+                                    text = metaParts.joinToString(" • "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                            }
                         }
                         TextButton(
-                            onClick = { onRevokeToken(token.id) },
+                            onClick = { revokingToken = token },
                             enabled = !state.isBusy,
                         ) {
                             Text(stringResource(R.string.tokens_revoke), color = colors.danger)
@@ -238,6 +282,8 @@ private fun CreateApiTokenDialog(
                             colors = SegmentedButtonDefaults.colors(
                                 activeContainerColor = colors.accentSoft,
                                 activeContentColor = colors.accent,
+                                inactiveContainerColor = colors.surface,
+                                inactiveContentColor = colors.textSecondary,
                             ),
                         ) {
                             Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall)
@@ -300,6 +346,7 @@ fun OidcAdminSettingsScreen(
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<AdminOidcProviderDto?>(null) }
+    var deleting by remember { mutableStateOf<AdminOidcProviderDto?>(null) }
     var copiedSlug by remember { mutableStateOf<String?>(null) }
 
     if (showDialog) {
@@ -310,6 +357,19 @@ fun OidcAdminSettingsScreen(
                 val id = editing?.id
                 showDialog = false
                 onSaveProvider(id, req)
+            },
+        )
+    }
+
+    deleting?.let { target ->
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.confirm_delete_title, target.displayName),
+            body = stringResource(R.string.confirm_delete_body),
+            confirmLabel = stringResource(R.string.detail_action_delete),
+            onDismiss = { deleting = null },
+            onConfirm = {
+                deleting = null
+                onDeleteProvider(target.id)
             },
         )
     }
@@ -360,7 +420,25 @@ fun OidcAdminSettingsScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(provider.displayName, style = MaterialTheme.typography.titleMedium, color = colors.text)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = provider.displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.text,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (provider.isEnabled) R.string.oidc_status_enabled else R.string.oidc_status_disabled,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (provider.isEnabled) colors.accent else colors.textMuted,
+                        )
+                    }
                     Text(
                         text = provider.issuer,
                         fontFamily = RecuraMonoFont,
@@ -402,7 +480,7 @@ fun OidcAdminSettingsScreen(
                             Text(stringResource(R.string.detail_action_edit), color = colors.text)
                         }
                         TextButton(
-                            onClick = { onDeleteProvider(provider.id) },
+                            onClick = { deleting = provider },
                             enabled = !state.isBusy,
                         ) {
                             Text(stringResource(R.string.detail_action_delete), color = colors.danger)
@@ -491,6 +569,8 @@ private fun OidcProviderEditorDialog(
                     onValueChange = { clientSecret = it },
                     label = { Text(stringResource(R.string.oidc_client_secret_label)) },
                     singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (initial?.hasClientSecret == true) {
@@ -523,7 +603,13 @@ private fun OidcProviderEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.notif_enabled_label), color = colors.text)
+                    Text(
+                        text = stringResource(R.string.notif_enabled_label),
+                        color = colors.text,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                    )
                     Switch(
                         checked = isEnabled,
                         onCheckedChange = { isEnabled = it },
@@ -535,7 +621,13 @@ private fun OidcProviderEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.oidc_auto_register), color = colors.text)
+                    Text(
+                        text = stringResource(R.string.oidc_auto_register),
+                        color = colors.text,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                    )
                     Switch(
                         checked = autoRegister,
                         onCheckedChange = { autoRegister = it },
@@ -589,8 +681,23 @@ fun DataPortabilitySettingsScreen(
 ) {
     val colors = RecuraTheme.colors
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var importMode by rememberSaveable { mutableStateOf("Merge") }
     var invalidFileError by remember { mutableStateOf(false) }
+    var pendingReplacePayload by remember { mutableStateOf<String?>(null) }
+
+    pendingReplacePayload?.let { payload ->
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.data_import_replace_confirm_title),
+            body = stringResource(R.string.data_import_replace_confirm_body),
+            confirmLabel = stringResource(R.string.data_import_replace_confirm_action),
+            onDismiss = { pendingReplacePayload = null },
+            onConfirm = {
+                pendingReplacePayload = null
+                onImportJson(payload)
+            },
+        )
+    }
 
     val exportedMsg = stringResource(R.string.data_export_saved)
     val writeFailedMsg = stringResource(R.string.data_export_write_failed)
@@ -634,17 +741,26 @@ fun DataPortabilitySettingsScreen(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val raw = runCatching {
-                context.contentResolver.openInputStream(uri)?.use {
-                    it.readBytes().toString(StandardCharsets.UTF_8)
+            val selectedMode = importMode
+            scope.launch {
+                val raw = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use {
+                            it.readBytes().toString(StandardCharsets.UTF_8)
+                        }
+                    }.getOrNull()
                 }
-            }.getOrNull()
-            val wrapped = raw?.let { SettingsValidators.wrapImportBackupJson(it, importMode) }
-            if (wrapped == null) {
-                invalidFileError = true
-            } else {
-                invalidFileError = false
-                onImportJson(wrapped)
+                val wrapped = raw?.let { SettingsValidators.wrapImportBackupJson(it, selectedMode) }
+                if (wrapped == null) {
+                    invalidFileError = true
+                } else {
+                    invalidFileError = false
+                    if (selectedMode == "Replace") {
+                        pendingReplacePayload = wrapped
+                    } else {
+                        onImportJson(wrapped)
+                    }
+                }
             }
         }
     }
@@ -784,3 +900,6 @@ fun DataPortabilitySettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
+
+private fun formatIsoDateShort(iso: String): String? =
+    runCatching { formatShortDate(LocalDate.parse(iso.take(10))) }.getOrNull()

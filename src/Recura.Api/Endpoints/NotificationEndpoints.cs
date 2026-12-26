@@ -253,6 +253,22 @@ public static class NotificationEndpoints
                         ["configJson"] = [urlResult.ErrorMessage ?? "Invalid webhook URL."],
                     });
                 }
+
+                // Preserve existing stored token when editing a webhook with the token field left blank.
+                if (webhookConfig is not null &&
+                    string.IsNullOrWhiteSpace(webhookConfig.Token) &&
+                    webhookConfig.Preset is WebhookPreset.Ntfy or WebhookPreset.Gotify)
+                {
+                    WebhookChannelConfig? existingWebhook =
+                        NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(channel.ConfigJson);
+                    if (!string.IsNullOrWhiteSpace(existingWebhook?.Token))
+                    {
+                        normalizedJson = NotificationChannelConfigParser.NormalizeConfigJson(
+                            NotificationChannelType.Webhook,
+                            System.Text.Json.JsonSerializer.Serialize(
+                                webhookConfig with { Token = existingWebhook.Token }));
+                    }
+                }
             }
             else if (channel.Type == NotificationChannelType.WebPush)
             {

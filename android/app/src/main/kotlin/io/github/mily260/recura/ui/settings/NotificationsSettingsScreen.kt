@@ -8,9 +8,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -98,6 +102,21 @@ fun NotificationsSettingsScreen(
 
     var showWebhookDialog by remember { mutableStateOf(false) }
     var editingWebhook by remember { mutableStateOf<NotificationChannelDto?>(null) }
+    var deletingWebhook by remember { mutableStateOf<NotificationChannelDto?>(null) }
+
+    deletingWebhook?.let { target ->
+        val cfg = SettingsValidators.parseWebhookConfig(target.configJson)
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.confirm_delete_title, cfg.preset),
+            body = stringResource(R.string.confirm_delete_body),
+            confirmLabel = stringResource(R.string.detail_action_delete),
+            onDismiss = { deletingWebhook = null },
+            onConfirm = {
+                deletingWebhook = null
+                onDeleteChannel(target.id)
+            },
+        )
+    }
 
     if (showWebhookDialog) {
         WebhookChannelDialog(
@@ -396,7 +415,7 @@ fun NotificationsSettingsScreen(
                             Text(stringResource(R.string.detail_action_edit), color = colors.text)
                         }
                         TextButton(
-                            onClick = { onDeleteChannel(channel.id) },
+                            onClick = { deletingWebhook = channel },
                             enabled = !state.isBusy,
                         ) {
                             Text(stringResource(R.string.detail_action_delete), color = colors.danger)
@@ -410,6 +429,7 @@ fun NotificationsSettingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WebhookChannelDialog(
     initial: NotificationChannelDto?,
@@ -446,11 +466,10 @@ private fun WebhookChannelDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     SettingsValidators.WEBHOOK_PRESETS.forEach { option ->
                         val selected = preset == option
@@ -476,6 +495,11 @@ private fun WebhookChannelDialog(
                         invalid = false
                     },
                     label = { Text(stringResource(R.string.notif_url_label)) },
+                    placeholder = if (preset == "Telegram") {
+                        { Text("https://api.telegram.org/bot<TOKEN>/sendMessage", style = MaterialTheme.typography.labelSmall) }
+                    } else {
+                        null
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -497,6 +521,8 @@ private fun WebhookChannelDialog(
                         onValueChange = { token = it },
                         label = { Text(stringResource(R.string.notif_token_label)) },
                         singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (parsed?.hasToken == true) {

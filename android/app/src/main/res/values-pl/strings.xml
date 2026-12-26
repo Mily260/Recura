@@ -269,8 +269,8 @@
     <string name="settings_item_profile_sub">Waluta bazowa, strefa czasowa, godzina alertów, język</string>
     <string name="settings_item_categories">Kategorie</string>
     <string name="settings_item_payment_methods">Metody płatności</string>
-    <string name="settings_item_notifications">Powiadomienia serwerowe</string>
-    <string name="settings_item_notifications_sub">E-mail i webhooki (Discord, ntfy, Gotify, Telegram, HA)</string>
+    <string name="settings_item_notifications">Powiadomienia</string>
+    <string name="settings_item_notifications_sub">Przypomnienia na urządzeniu, e-mail i webhooki</string>
     <string name="settings_item_api_tokens">Tokeny API (PAT)</string>
     <string name="settings_item_api_tokens_sub">Klucze Read-Only i Read-Write do skryptów i Home Assistant</string>
     <string name="settings_item_oidc_admin">SSO / OIDC (Admin)</string>
@@ -281,7 +281,9 @@
     <!-- Profile -->
     <string name="profile_currency_label">Waluta bazowa (ISO 4217)</string>
     <string name="profile_timezone_label">Strefa czasowa (IANA)</string>
+    <string name="profile_use_device_timezone">Użyj strefy urządzenia (%1$s)</string>
     <string name="profile_notify_time_label">Godzina powiadomień (HH:mm)</string>
+    <string name="profile_pick_time_action">Wybierz</string>
     <string name="profile_locale_label">Preferowany język</string>
     <string name="profile_saved">Zapisano ustawienia profilu.</string>
     <string name="profile_validation_error">Podaj 3-literowy kod waluty, poprawną strefę IANA (np. Europe/Warsaw) i godzinę (HH:mm).</string>
@@ -300,8 +302,8 @@
     <string name="pm_type_bank">Konto bankowe</string>
     <string name="pm_type_paypal">PayPal</string>
     <string name="pm_type_other">Inne</string>
-    <string name="pm_expiry_month_label">Miesiąc wygaśnięcia (1–12)</string>
-    <string name="pm_expiry_year_label">Rok wygaśnięcia (RRRR)</string>
+    <string name="pm_expiry_month_label">Miesiąc (1–12)</string>
+    <string name="pm_expiry_year_label">Rok (RRRR)</string>
     <string name="pm_expiry_format">Wygasa %1$02d/%2$d</string>
     <string name="pm_validation_error">Podaj nazwę; przy dacie wygaśnięcia podaj jednocześnie miesiąc (1–12) i rok (2000–2100).</string>
 
@@ -332,7 +334,9 @@
     <string name="tokens_scope_label">Zakres uprawnień</string>
     <string name="tokens_scope_readonly">Tylko odczyt</string>
     <string name="tokens_scope_readwrite">Odczyt i zapis</string>
-    <string name="tokens_expires_days_label">Wygasa za dni (opcjonalnie, 1–3650)</string>
+    <string name="tokens_expires_days_label">Wygasa za dni (1–3650)</string>
+    <string name="tokens_expires_on_format">Wygasa %1$s</string>
+    <string name="tokens_last_used_format">Ostatnio użyty %1$s</string>
     <string name="tokens_one_time_warning">Skopiuj token teraz — nie zostanie pokazany ponownie.</string>
     <string name="tokens_copied">Skopiowano token do schowka.</string>
     <string name="tokens_revoke">Unieważnij</string>
@@ -353,6 +357,8 @@
     <string name="oidc_auto_register">Automatycznie rejestruj nowych użytkowników</string>
     <string name="oidc_callback_label">Callback URL</string>
     <string name="oidc_callback_copied">Skopiowano Callback URL.</string>
+    <string name="oidc_status_enabled">Włączony</string>
+    <string name="oidc_status_disabled">Wyłączony</string>
     <string name="oidc_validation_error">Sprawdź slug, nazwę, adres HTTPS issuer, Client ID i zakres openid.</string>
 
     <!-- Import & Export -->
@@ -369,11 +375,19 @@
     <string name="data_import_invalid_json">Wybrany plik nie jest poprawnym backupem JSON Recura.</string>
     <string name="data_import_summary_format">Zaimportowano — kategorie: %1$d, metody płatności: %2$d, subskrypcje: %3$d, płatności: %4$d.</string>
 
+    <string name="data_import_replace_confirm_title">Zastąpić wszystkie dane?</string>
+    <string name="data_import_replace_confirm_body">Tryb „Zastąp wszystko” trwale usunie obecne kategorie, metody płatności, subskrypcje i historię płatności przed wczytaniem backupu.</string>
+    <string name="data_import_replace_confirm_action">Zastąp wszystko</string>
+    <string name="confirm_delete_title">Usunąć „%1$s”?</string>
+    <string name="confirm_delete_body">Tej operacji nie można cofnąć.</string>
+    <string name="confirm_revoke_token_title">Unieważnić token „%1$s”?</string>
+    <string name="confirm_revoke_token_body">Skrypty i integracje korzystające z tego tokenu natychmiast stracą dostęp.</string>
+
     <!-- Local device reminders & Home Widget -->
     <string name="notif_channel_name">Przypomnienia o subskrypcjach</string>
     <string name="notif_channel_description">Lokalne alerty przed odnowieniem, końcem okresu próbnego i wygaśnięciem karty.</string>
     <string name="notif_local_section_title">Przypomnienia na tym urządzeniu</string>
-    <string name="notif_local_section_subtitle">Lokalne powiadomienia WorkManager dla odnowień, kończących się triali i wygasających kart (bez usług Google).</string>
+    <string name="notif_local_section_subtitle">Lokalne alerty w tle dla odnowień, kończących się triali i wygasających kart (bez usług Google).</string>
     <string name="notif_local_permission_denied">Brak zgody na powiadomienia. Włącz je w ustawieniach systemu Android, aby otrzymywać lokalne alerty.</string>
     <string name="notif_local_renewal_title">Zbliża się płatność: %1$s</string>
     <string name="notif_local_renewal_body">%1$s — %2$s</string>

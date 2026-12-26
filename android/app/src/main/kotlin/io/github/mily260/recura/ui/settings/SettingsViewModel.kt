@@ -19,11 +19,13 @@ import io.github.mily260.recura.data.remote.UserProfileDto
 import io.github.mily260.recura.data.settings.SettingsRepository
 import io.github.mily260.recura.data.settings.SettingsResult
 import io.github.mily260.recura.di.AppContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class SettingsDestination {
     Hub,
@@ -342,7 +344,8 @@ class SettingsViewModel(
             startBusy()
             when (val res = fetch()) {
                 is SettingsResult.Success -> {
-                    if (writeToUri(res.data)) {
+                    val written = withContext(Dispatchers.IO) { writeToUri(res.data) }
+                    if (written) {
                         _uiState.update { it.copy(isBusy = false, successMessage = successMessage) }
                     } else {
                         setError(writeErrorMessage)

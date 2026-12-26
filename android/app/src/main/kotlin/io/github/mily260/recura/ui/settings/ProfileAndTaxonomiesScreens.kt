@@ -7,10 +7,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +45,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +71,36 @@ import io.github.mily260.recura.domain.SettingsValidators
 import io.github.mily260.recura.ui.ledger.parseHexColor
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Locale
+
+@Composable
+internal fun ConfirmDestructiveDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.text) },
+        text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmLabel, color = colors.danger)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+            }
+        },
+    )
+}
 
 @Composable
 internal fun SettingsStatusBanners(state: SettingsUiState) {
@@ -98,6 +132,7 @@ internal fun SettingsStatusBanners(state: SettingsUiState) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSettingsScreen(
     user: UserProfileDto,
@@ -108,6 +143,7 @@ fun ProfileSettingsScreen(
 ) {
     val colors = RecuraTheme.colors
     val context = LocalContext.current
+    val deviceTimezone = remember { ZoneId.systemDefault().id }
     var currency by rememberSaveable(user.id) { mutableStateOf(user.baseCurrency) }
     var timezone by rememberSaveable(user.id) { mutableStateOf(user.timezone) }
     var notifyTime by rememberSaveable(user.id) {
@@ -115,6 +151,38 @@ fun ProfileSettingsScreen(
     }
     var locale by rememberSaveable(user.id) { mutableStateOf(user.locale) }
     var validationFailed by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    if (showTimePicker) {
+        val initialTime = runCatching { LocalTime.parse(notifyTime.trim()) }.getOrElse { LocalTime.of(9, 0) }
+        val pickerState = rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            containerColor = colors.surface,
+            title = { Text(stringResource(R.string.profile_notify_time_label), color = colors.text) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        notifyTime = String.format(Locale.ROOT, "%02d:%02d", pickerState.hour, pickerState.minute)
+                        validationFailed = false
+                        showTimePicker = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_save), color = colors.accent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+                }
+            },
+        )
+    }
 
     val savedText = stringResource(R.string.profile_saved)
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -165,6 +233,22 @@ fun ProfileSettingsScreen(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!timezone.trim().equals(deviceTimezone, ignoreCase = true)) {
+            TextButton(
+                onClick = {
+                    timezone = deviceTimezone
+                    validationFailed = false
+                },
+                enabled = !state.isBusy,
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_use_device_timezone, deviceTimezone),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.accent,
+                )
+            }
+        }
 
         OutlinedTextField(
             value = notifyTime,
@@ -173,6 +257,14 @@ fun ProfileSettingsScreen(
                 validationFailed = false
             },
             label = { Text(stringResource(R.string.profile_notify_time_label)) },
+            trailingIcon = {
+                TextButton(
+                    onClick = { showTimePicker = true },
+                    enabled = !state.isBusy,
+                ) {
+                    Text(stringResource(R.string.profile_pick_time_action), color = colors.accent)
+                }
+            },
             singleLine = true,
             enabled = !state.isBusy,
             colors = fieldColors,
@@ -264,6 +356,7 @@ fun CategoriesSettingsScreen(
     val colors = RecuraTheme.colors
     var showDialog by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CategoryDto?>(null) }
+    var deleting by remember { mutableStateOf<CategoryDto?>(null) }
 
     if (showDialog) {
         CategoryEditorDialog(
@@ -272,6 +365,19 @@ fun CategoriesSettingsScreen(
             onSave = { req ->
                 showDialog = false
                 onSave(editing?.id, req)
+            },
+        )
+    }
+
+    deleting?.let { target ->
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.confirm_delete_title, target.name),
+            body = stringResource(R.string.confirm_delete_body),
+            confirmLabel = stringResource(R.string.detail_action_delete),
+            onDismiss = { deleting = null },
+            onConfirm = {
+                deleting = null
+                onDelete(target.id)
             },
         )
     }
@@ -345,7 +451,7 @@ fun CategoriesSettingsScreen(
                             Text(stringResource(R.string.detail_action_edit), color = colors.accent)
                         }
                         TextButton(
-                            onClick = { onDelete(cat.id) },
+                            onClick = { deleting = cat },
                             enabled = !state.isBusy,
                         ) {
                             Text(stringResource(R.string.detail_action_delete), color = colors.danger)
@@ -358,6 +464,7 @@ fun CategoriesSettingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryEditorDialog(
     initial: CategoryDto?,
@@ -395,11 +502,10 @@ private fun CategoryEditorDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     SettingsValidators.PRESET_CATEGORY_COLORS.forEach { preset ->
                         val selected = colorHex.equals(preset, ignoreCase = true)
@@ -466,6 +572,7 @@ fun PaymentMethodsSettingsScreen(
     val colors = RecuraTheme.colors
     var showDialog by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PaymentMethodDto?>(null) }
+    var deleting by remember { mutableStateOf<PaymentMethodDto?>(null) }
 
     if (showDialog) {
         PaymentMethodEditorDialog(
@@ -474,6 +581,19 @@ fun PaymentMethodsSettingsScreen(
             onSave = { req ->
                 showDialog = false
                 onSave(editing?.id, req)
+            },
+        )
+    }
+
+    deleting?.let { target ->
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.confirm_delete_title, target.name),
+            body = stringResource(R.string.confirm_delete_body),
+            confirmLabel = stringResource(R.string.detail_action_delete),
+            onDismiss = { deleting = null },
+            onConfirm = {
+                deleting = null
+                onDelete(target.id)
             },
         )
     }
@@ -546,7 +666,7 @@ fun PaymentMethodsSettingsScreen(
                             Text(stringResource(R.string.detail_action_edit), color = colors.accent)
                         }
                         TextButton(
-                            onClick = { onDelete(pm.id) },
+                            onClick = { deleting = pm },
                             enabled = !state.isBusy,
                         ) {
                             Text(stringResource(R.string.detail_action_delete), color = colors.danger)
@@ -559,6 +679,7 @@ fun PaymentMethodsSettingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaymentMethodEditorDialog(
     initial: PaymentMethodDto?,
@@ -598,11 +719,10 @@ private fun PaymentMethodEditorDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     SettingsValidators.PAYMENT_METHOD_TYPES.forEach { option ->
                         val selected = type == option
@@ -621,29 +741,31 @@ private fun PaymentMethodEditorDialog(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = expiryMonth,
-                        onValueChange = {
-                            expiryMonth = it.filter(Char::isDigit).take(2)
-                            invalid = false
-                        },
-                        label = { Text(stringResource(R.string.pm_expiry_month_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = expiryYear,
-                        onValueChange = {
-                            expiryYear = it.filter(Char::isDigit).take(4)
-                            invalid = false
-                        },
-                        label = { Text(stringResource(R.string.pm_expiry_year_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
+                if (type == "Card") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = expiryMonth,
+                            onValueChange = {
+                                expiryMonth = it.filter(Char::isDigit).take(2)
+                                invalid = false
+                            },
+                            label = { Text(stringResource(R.string.pm_expiry_month_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = expiryYear,
+                            onValueChange = {
+                                expiryYear = it.filter(Char::isDigit).take(4)
+                                invalid = false
+                            },
+                            label = { Text(stringResource(R.string.pm_expiry_year_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
                 if (invalid) {
                     Text(
@@ -657,7 +779,9 @@ private fun PaymentMethodEditorDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val req = SettingsValidators.buildPaymentMethodRequest(name, type, expiryMonth, expiryYear)
+                    val monthVal = if (type == "Card") expiryMonth else ""
+                    val yearVal = if (type == "Card") expiryYear else ""
+                    val req = SettingsValidators.buildPaymentMethodRequest(name, type, monthVal, yearVal)
                     if (req == null) invalid = true else onSave(req)
                 },
             ) {

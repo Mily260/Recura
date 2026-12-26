@@ -1,15 +1,19 @@
 package io.github.mily260.recura
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +32,7 @@ import io.github.mily260.recura.ui.ledger.LedgerViewModel
 import io.github.mily260.recura.ui.settings.SettingsViewModel
 import io.github.mily260.recura.ui.shell.RecuraApp
 import io.github.mily260.recura.ui.theme.RecuraTheme
+import io.github.mily260.recura.ui.theme.ThemeMode
 
 class MainActivity : FragmentActivity() {
     private val sessionViewModel: SessionViewModel by viewModels {
@@ -60,6 +65,20 @@ class MainActivity : FragmentActivity() {
             val calendarState by calendarViewModel.uiState.collectAsStateWithLifecycle()
             val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val pendingSubscriptionId by appContainer.pendingSubscriptionId.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val useDarkBars = when (uiState.themeMode) {
+                ThemeMode.System -> systemDark
+                ThemeMode.Light -> false
+                ThemeMode.Dark -> true
+            }
+            SideEffect {
+                val barStyle = if (useDarkBars) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
 
             RecuraTheme(themeMode = uiState.themeMode) {
                 when (val route = uiState.route) {

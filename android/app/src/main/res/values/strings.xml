@@ -255,8 +255,8 @@
     <string name="settings_item_profile_sub">Base currency, timezone, alert hour, language</string>
     <string name="settings_item_categories">Categories</string>
     <string name="settings_item_payment_methods">Payment methods</string>
-    <string name="settings_item_notifications">Server notifications</string>
-    <string name="settings_item_notifications_sub">Email &amp; webhooks (Discord, ntfy, Gotify, Telegram, HA)</string>
+    <string name="settings_item_notifications">Notifications</string>
+    <string name="settings_item_notifications_sub">On-device reminders, email &amp; webhooks</string>
     <string name="settings_item_api_tokens">API tokens (PAT)</string>
     <string name="settings_item_api_tokens_sub">Read-only and read-write keys for scripts &amp; Home Assistant</string>
     <string name="settings_item_oidc_admin">SSO / OIDC providers (Admin)</string>
@@ -267,7 +267,9 @@
     <!-- Profile -->
     <string name="profile_currency_label">Base currency (ISO 4217)</string>
     <string name="profile_timezone_label">Timezone (IANA)</string>
+    <string name="profile_use_device_timezone">Use device timezone (%1$s)</string>
     <string name="profile_notify_time_label">Daily alert time (HH:mm)</string>
+    <string name="profile_pick_time_action">Pick time</string>
     <string name="profile_locale_label">Preferred language</string>
     <string name="profile_saved">Profile updated.</string>
     <string name="profile_validation_error">Enter a valid 3-letter currency, IANA timezone (e.g. Europe/Warsaw), and time (HH:mm).</string>
@@ -286,8 +288,8 @@
     <string name="pm_type_bank">Bank account</string>
     <string name="pm_type_paypal">PayPal</string>
     <string name="pm_type_other">Other</string>
-    <string name="pm_expiry_month_label">Expiry month (1–12)</string>
-    <string name="pm_expiry_year_label">Expiry year (YYYY)</string>
+    <string name="pm_expiry_month_label">Month (1–12)</string>
+    <string name="pm_expiry_year_label">Year (YYYY)</string>
     <string name="pm_expiry_format">Expires %1$02d/%2$d</string>
     <string name="pm_validation_error">Enter a name; if setting card expiry, provide both month (1–12) and year (2000–2100).</string>
 
@@ -318,7 +320,9 @@
     <string name="tokens_scope_label">Scope</string>
     <string name="tokens_scope_readonly">Read-only</string>
     <string name="tokens_scope_readwrite">Read &amp; write</string>
-    <string name="tokens_expires_days_label">Expires in days (optional, 1–3650)</string>
+    <string name="tokens_expires_days_label">Expires in days (1–3650)</string>
+    <string name="tokens_expires_on_format">Expires %1$s</string>
+    <string name="tokens_last_used_format">Last used %1$s</string>
     <string name="tokens_one_time_warning">Copy this token now — it will not be shown again.</string>
     <string name="tokens_copied">Token copied to clipboard.</string>
     <string name="tokens_revoke">Revoke</string>
@@ -339,6 +343,8 @@
     <string name="oidc_auto_register">Auto-register new users</string>
     <string name="oidc_callback_label">Callback URL</string>
     <string name="oidc_callback_copied">Callback URL copied.</string>
+    <string name="oidc_status_enabled">Enabled</string>
+    <string name="oidc_status_disabled">Disabled</string>
     <string name="oidc_validation_error">Check slug, display name, HTTPS issuer URL, client ID, and openid scope.</string>
 
     <!-- Import & Export -->
@@ -355,11 +361,19 @@
     <string name="data_import_invalid_json">The selected file is not a valid Recura JSON backup.</string>
     <string name="data_import_summary_format">Imported — categories: %1$d, payment methods: %2$d, subscriptions: %3$d, payments: %4$d.</string>
 
+    <string name="data_import_replace_confirm_title">Replace all existing data?</string>
+    <string name="data_import_replace_confirm_body">Replace mode permanently deletes your current categories, payment methods, subscriptions, and payment records before importing this backup.</string>
+    <string name="data_import_replace_confirm_action">Replace all</string>
+    <string name="confirm_delete_title">Delete %1$s?</string>
+    <string name="confirm_delete_body">This action cannot be undone.</string>
+    <string name="confirm_revoke_token_title">Revoke token %1$s?</string>
+    <string name="confirm_revoke_token_body">Any script or integration using this token will immediately lose access.</string>
+
     <!-- Local device reminders & Home Widget -->
     <string name="notif_channel_name">Subscription reminders</string>
     <string name="notif_channel_description">Local alerts for upcoming renewals, ending trials, and expiring cards.</string>
     <string name="notif_local_section_title">On-device reminders</string>
-    <string name="notif_local_section_subtitle">Local WorkManager alerts for renewals, ending trials, and expiring cards (no Google services needed).</string>
+    <string name="notif_local_section_subtitle">Local background alerts for renewals, ending trials, and expiring cards (no Google services needed).</string>
     <string name="notif_local_permission_denied">Notification permission was denied. Enable it in Android system settings to receive local alerts.</string>
     <string name="notif_local_renewal_title">Upcoming renewal: %1$s</string>
     <string name="notif_local_renewal_body">%1$s due %2$s</string>

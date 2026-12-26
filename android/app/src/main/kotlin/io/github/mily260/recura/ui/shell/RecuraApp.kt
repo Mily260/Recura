@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -147,6 +148,7 @@ fun RecuraApp(
     modifier: Modifier = Modifier,
 ) {
     var currentTab by rememberSaveable { mutableStateOf(RecuraTab.Dashboard) }
+    val settingsHubScrollState = rememberScrollState()
     val colors = RecuraTheme.colors
     val editorState = ledgerState.editor
     val selectedSubscription = ledgerState.selectedSubscription
@@ -422,6 +424,7 @@ fun RecuraApp(
                                 onBiometricLockChange = onBiometricLockChange,
                                 onSignOut = onSignOut,
                                 onChangeServer = onChangeServer,
+                                scrollState = settingsHubScrollState,
                             )
                             SettingsDestination.Profile -> ProfileSettingsScreen(
                                 user = user,
