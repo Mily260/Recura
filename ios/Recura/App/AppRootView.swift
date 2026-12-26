@@ -34,11 +34,14 @@ struct AuthenticatedRootHost: View {
     @Binding var privacyMode: Bool
     let biometricAvailable: Bool
     @Binding var biometricLockEnabled: Bool
+    @Binding var localRemindersEnabled: Bool
+    let onUserUpdated: (UserProfileDTO) -> Void
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
 
     @State private var ledgerStore: LedgerStore
     @State private var calendarStore: CalendarStore
+    @State private var settingsStore: SettingsStore
 
     init(
         user: UserProfileDTO,
@@ -49,6 +52,8 @@ struct AuthenticatedRootHost: View {
         privacyMode: Binding<Bool>,
         biometricAvailable: Bool,
         biometricLockEnabled: Binding<Bool>,
+        localRemindersEnabled: Binding<Bool>,
+        onUserUpdated: @escaping (UserProfileDTO) -> Void,
         onSignOut: @escaping () -> Void,
         onChangeServer: @escaping () -> Void
     ) {
@@ -58,10 +63,14 @@ struct AuthenticatedRootHost: View {
         self._privacyMode = privacyMode
         self.biometricAvailable = biometricAvailable
         self._biometricLockEnabled = biometricLockEnabled
+        self._localRemindersEnabled = localRemindersEnabled
+        self.onUserUpdated = onUserUpdated
         self.onSignOut = onSignOut
         self.onChangeServer = onChangeServer
-        _ledgerStore = State(initialValue: LedgerStore(apiClient: apiClient, cacheStore: cacheStore))
+        let ledger = LedgerStore(apiClient: apiClient, cacheStore: cacheStore)
+        _ledgerStore = State(initialValue: ledger)
         _calendarStore = State(initialValue: CalendarStore(apiClient: apiClient, cacheStore: cacheStore))
+        _settingsStore = State(initialValue: SettingsStore(apiClient: apiClient, ledgerStore: ledger))
     }
 
     var body: some View {
@@ -70,10 +79,13 @@ struct AuthenticatedRootHost: View {
             serverConfig: serverConfig,
             ledgerStore: ledgerStore,
             calendarStore: calendarStore,
+            settingsStore: settingsStore,
             themeMode: $themeMode,
             privacyMode: $privacyMode,
             biometricAvailable: biometricAvailable,
             biometricLockEnabled: $biometricLockEnabled,
+            localRemindersEnabled: $localRemindersEnabled,
+            onUserUpdated: onUserUpdated,
             onSignOut: onSignOut,
             onChangeServer: onChangeServer
         )
@@ -88,10 +100,13 @@ struct AppRootView: View {
     let serverConfig: ServerConfig
     let ledgerStore: LedgerStore
     let calendarStore: CalendarStore
+    let settingsStore: SettingsStore
     @Binding var themeMode: ThemeMode
     @Binding var privacyMode: Bool
     let biometricAvailable: Bool
     @Binding var biometricLockEnabled: Bool
+    @Binding var localRemindersEnabled: Bool
+    let onUserUpdated: (UserProfileDTO) -> Void
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
 
@@ -174,13 +189,17 @@ struct AppRootView: View {
 
             Tab(value: RecuraTab.settings) {
                 NavigationStack {
-                    SettingsShellView(
+                    SettingsHubView(
                         user: user,
                         serverConfig: serverConfig,
+                        ledgerStore: ledgerStore,
+                        settingsStore: settingsStore,
                         themeMode: $themeMode,
                         privacyMode: $privacyMode,
                         biometricAvailable: biometricAvailable,
                         biometricLockEnabled: $biometricLockEnabled,
+                        localRemindersEnabled: $localRemindersEnabled,
+                        onUserUpdated: onUserUpdated,
                         onSignOut: onSignOut,
                         onChangeServer: onChangeServer
                     )
@@ -230,70 +249,5 @@ private extension View {
                 }
             }
         }
-    }
-}
-
-private struct SettingsShellView: View {
-    let user: UserProfileDTO
-    let serverConfig: ServerConfig
-    @Binding var themeMode: ThemeMode
-    @Binding var privacyMode: Bool
-    let biometricAvailable: Bool
-    @Binding var biometricLockEnabled: Bool
-    let onSignOut: () -> Void
-    let onChangeServer: () -> Void
-
-    var body: some View {
-        List {
-            Section("settings_account_section") {
-                LabeledContent("settings_signed_in_as", value: user.email)
-                LabeledContent("settings_server_url_label") {
-                    Text(serverConfig.baseUrl)
-                        .font(RecuraTypography.monoTechnical)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-            }
-            .listRowBackground(RecuraColors.surface)
-
-            Section("settings_appearance_section") {
-                Picker("settings_theme_label", selection: $themeMode) {
-                    ForEach(ThemeMode.allCases) { mode in
-                        Text(mode.localizationKey).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Toggle("settings_privacy_mode_title", isOn: $privacyMode)
-            }
-            .listRowBackground(RecuraColors.surface)
-
-            Section("settings_security_section") {
-                if biometricAvailable {
-                    Toggle(isOn: $biometricLockEnabled) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("settings_biometric_lock_title")
-                            Text("settings_biometric_lock_subtitle")
-                                .font(.caption)
-                                .foregroundStyle(RecuraColors.textSecondary)
-                        }
-                    }
-                } else {
-                    Text("settings_biometric_unavailable")
-                        .font(.footnote)
-                        .foregroundStyle(RecuraColors.textSecondary)
-                }
-            }
-            .listRowBackground(RecuraColors.surface)
-
-            Section {
-                Button("action_change_server", action: onChangeServer)
-                Button("action_sign_out", role: .destructive, action: onSignOut)
-            }
-            .listRowBackground(RecuraColors.surface)
-        }
-        .scrollContentBackground(.hidden)
-        .background(RecuraColors.background.ignoresSafeArea())
-        .navigationTitle("nav_settings")
     }
 }

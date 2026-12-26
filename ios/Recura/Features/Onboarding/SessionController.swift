@@ -292,6 +292,11 @@ final class SessionController {
         route = .authenticated(serverConfig: serverConfig, user: user, isBiometricLocked: true)
     }
 
+    func updateUser(_ updatedUser: UserProfileDTO) {
+        guard case .authenticated(let serverConfig, _, let isLocked) = route else { return }
+        route = .authenticated(serverConfig: serverConfig, user: updatedUser, isBiometricLocked: isLocked)
+    }
+
     private func handleSessionExpired() async {
         await authRepository.clearLocalSession()
         if let server = authRepository.currentServerConfig() {
