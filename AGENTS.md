@@ -11,6 +11,7 @@ Ten plik zawiera bezwzględne zasady architektoniczne, domenowe i jakościowe dl
 * **Zadania w tle:** Wbudowane `BackgroundService` / `IHostedService` (bez zewnętrznych brokerów typu Redis w MVP).
 * **Frontend:** React + TypeScript + Vite + Tailwind CSS + `vite-plugin-pwa` + `i18next`.
 * **Klient API na frontendzie:** Generowany automatycznie ze specyfikacji OpenAPI backendu (`openapi-typescript`).
+* **Aplikacja mobilna (Android):** Kotlin + Jetpack Compose + Material 3 (`android/`, `io.github.mily260.recura`, `minSdk 26`, `targetSdk 36`), Room (offline-read), `WorkManager`, `Jetpack Glance`, `BiometricPrompt`, Retrofit + `kotlinx.serialization`, Coil 3 SVG.
 * **Infrastruktura:** Docker + Docker Compose (jeden kontener aplikacji serwujący API i zbudowane SPA + kontener PostgreSQL).
 
 ---
@@ -19,12 +20,13 @@ Ten plik zawiera bezwzględne zasady architektoniczne, domenowe i jakościowe dl
 
 1. **Finanse i waluty — ZAKAZ `float` i `double`:**
    * W C# do kwot i kursów walut używaj **wyłącznie** typu `decimal`.
+   * W Kotlinie/Androidzie do kwot używaj **wyłącznie** `java.math.BigDecimal`.
    * W bazie danych używaj `NUMERIC(12, 2)` dla kwot oraz `NUMERIC(12, 6)` dla kursów walut.
    * Na frontendzie nie wykonuj krytycznych obliczeń finansowych — polegaj na wartościach z API lub formatuj przez `Intl.NumberFormat`.
 2. **Arytmetyka dat (Pułapka 31. dnia miesiąca):**
    * **NIGDY** nie obliczaj kolejnej daty płatności przez proste dodanie miesiąca do `NextBillingDate`.
    * Zawsze wyliczaj daty względem `BillingAnchorDate` (dnia zakotwiczenia), przycinając dzień do ostatniego dnia krótszego miesiąca (np. 31 sty -> 28/29 lut -> 31 mar).
-   * Wszystkie daty rozliczeniowe (bez godziny) zapisuj jako `DateOnly`. Znaczniki czasu (audit, logi, powiadomienia) zapisuj jako `DateTimeOffset` w strefie **UTC**.
+   * Wszystkie daty rozliczeniowe (bez godziny) zapisuj jako `DateOnly` (C#) / `java.time.LocalDate` (Android). Znaczniki czasu (audit, logi, powiadomienia) zapisuj jako `DateTimeOffset` / `Instant` w strefie **UTC**.
 3. **Niezmienność historii płatności:**
    * Zmiana ceny w encji `Subscription` **nie może** modyfikować historycznych rekordów w `PaymentRecords`. Każdy rekord płatności jest niezmienną migawką (snapshotem) z kwotą i kursem z dnia obciążenia.
 4. **Idempotentność powiadomień:**
@@ -33,12 +35,14 @@ Ten plik zawiera bezwzględne zasady architektoniczne, domenowe i jakościowe dl
    * Każda zmiana w kontraktach API musi być odzwierciedlona w schemacie OpenAPI.
    * Główne encje domenowe muszą posiadać pola `UpdatedAt` (UTC) oraz `DeletedAt` (Soft Delete) na potrzeby przyszłej synchronizacji mobilnej.
 6. **Internacjonalizacja (i18n):**
-   * Na frontendzie **nie wpisuj** tekstów UI na sztywno w komponentach. Każdy tekst musi trafiać do plików tłumaczeń (`en.json` oraz `pl.json`).
+   * Na frontendzie i w Androidzie **nie wpisuj** tekstów UI na sztywno w komponentach. Każdy tekst musi trafiać do plików tłumaczeń (`en.json` / `pl.json` na webie oraz `android/app/src/main/res/values/strings.xml` / `values-pl/strings.xml` na Androidzie).
 7. **Bezpieczeństwo wychodzących Webhooków:**
    * `https://` jest dozwolone wszędzie z wyjątkiem adresów link-local / metadanych chmury (`169.254.0.0/16`, `fe80::/10`, `fd00:ec2::254`).
    * Zwykłe `http://` jest domyślnie zablokowane i dozwolone **wyłącznie** dla prywatnych sieci LAN/Docker/loopback przy `ALLOW_LAN_HTTP_WEBHOOKS=true` (z `AllowAutoRedirect = false`).
 8. **Zasoby marki:**
-   * Nie nadpisuj gotowych zasobów marki w `src/Recura.Web/public/` (`favicon*`, `pwa*`, `apple-touch-icon.png`, `site.webmanifest`) ani `src/Recura.Web/src/styles/theme.css`.
+   * Nie nadpisuj gotowych zasobów marki w `src/Recura.Web/public/` (`favicon*`, `pwa*`, `apple-touch-icon.png`, `site.webmanifest`), `src/Recura.Web/src/styles/theme.css` ani adaptacyjnych ikon w `android/app/src/main/res/mipmap-*`.
+9. **Zachowanie sekretów przy edycji `PUT`:**
+   * Jeśli formularz edycji (np. webhook Ntfy/Gotify, provider OIDC) pozwala zostawić pole sekretu/tokena puste, aby go zachować, backendowy endpoint `PUT` musi jawnie zachować istniejącą wartość zamiast nadpisywać ją `null`.
 
 ---
 
@@ -53,6 +57,11 @@ Ten plik zawiera bezwzględne zasady architektoniczne, domenowe i jakościowe dl
 * **TypeScript / React:**
   * Ścisły tryb TypeScript (`"strict": true`), zakaz używania typu `any`.
   * Komponenty funkcyjne, wydzielone custom hooki do komunikacji z API (TanStack Query).
+* **Kotlin / Jetpack Compose (Android):**
+  * Ścisły Lint (`warningsAsErrors = true`, `abortOnError = true`): używaj `String.toUri()`, `<plurals>` zamiast `%d <słowo>` w `<string>`, usuwaj nieużywane zasoby i utrzymuj `OldTargetApi` w `lint.disable` dla stabilności CI.
+  * Dynamiczny `enableEdgeToEdge(statusBarStyle, navigationBarStyle)` musi reagować na zmianę `ThemeMode` w aplikacji (w tym tryb Jasny na ciemnym systemie), a `MaterialColorScheme` musi definiować ciepłe tokeny `surfaceContainer*`.
+  * W `AlertDialog` i na wąskich ekranach: dla chipów/presetów/kolorów używaj `FlowRow` (nie poziomego `Row` ucinającego opcje), przy etykietach obok `Switch` stosuj `Modifier.weight(1f)`, unikaj 3 przycisków w jednym rzędzie i stosuj krótkie jednoliniowe etykiety dla pól 2-kolumnowych.
+  * Każda akcja destrukcyjna (Usuń, Unieważnij, Import *Replace*) wymaga dialogu potwierdzenia; operacje SAF (`ContentResolver`) wykonuj na `Dispatchers.IO`; `android:windowSoftInputMode="adjustResize"` umieszczaj na `<activity>`.
 
 ---
 
@@ -73,6 +82,11 @@ npm run format:check
 npm run typecheck
 npm run test
 npm run build
+
+# Android (gdy zmieniasz pliki w android/)
+make check-android
+# dodatkowo przy zmianach DTO / ProGuard / zależności release:
+cd android && ./gradlew assembleRelease --console=plain
 ```
 
 ## 5. Zasady pracy z repozytorium
