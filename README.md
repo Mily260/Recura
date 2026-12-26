@@ -8,7 +8,7 @@
 
 <p align="center">
   <strong>Self-hosted, privacy-first subscription and recurring expense tracker.</strong><br />
-  Built with .NET 10, React PWA, and PostgreSQL — designed for Web today and native Android tomorrow.
+  Built with .NET 10, React PWA, PostgreSQL, and a native Android app (Kotlin + Jetpack Compose).
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@
 
 - **Backend:** C# / ASP.NET Core (.NET 10 LTS), Modular Monolith, Entity Framework Core, Built-in `BackgroundService` workers
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, `vite-plugin-pwa`, `i18next` (`en`, `pl`)
+- **Mobile (Android):** Native Kotlin + Jetpack Compose + Material 3 (`android/`, `minSdk 26`), Room offline-read cache, `WorkManager` local reminders, `Jetpack Glance` home widget, `BiometricPrompt`
 - **Database:** PostgreSQL 17
 - **Deployment:** Single multi-stage Docker image serving both the API and PWA + PostgreSQL via Docker Compose
 
@@ -120,6 +121,35 @@ With `AUTO_MIGRATE=true`, pending PostgreSQL schema migrations run automatically
 
 ---
 
+## Android App
+
+The native Android client (`io.github.mily260.recura`, Android 8.0+) lives in [`android/`](./android) and mirrors the web UI in the **Warm Ledger** theme with offline-read caching, Chrome Custom Tabs OIDC sign-in (`recura://auth/callback`), biometric lock, local `WorkManager` reminders (no Google Play Services required), and a `Jetpack Glance` home-screen widget with Privacy Mode.
+
+### Installing via GitHub Releases / Obtainium
+
+Signed APKs (`recura-android-<version>.apk` + `SHA256SUMS.txt`) are published automatically by [`.github/workflows/android-release.yml`](./.github/workflows/android-release.yml) whenever an `android-v*` tag (e.g. `android-v1.0.0`) is pushed. You can track updates directly in [Obtainium](https://github.com/ImranR98/Obtainium) by pointing it at this repository.
+
+To enable signed releases on your fork, configure these GitHub Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks` signing keystore
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password
+- `ANDROID_KEY_ALIAS` — signing key alias
+- `ANDROID_KEY_PASSWORD` — key password
+
+### Building Locally
+
+Prerequisites: **JDK 21** and **Android SDK** (`platforms;android-36`, `build-tools;36.0.0`).
+
+```bash
+# Run unit tests, Android Lint, and build Debug APK
+make check-android
+
+# Build R8-minified Release APK (unsigned unless ANDROID_KEYSTORE_* env vars are set)
+cd android && ./gradlew assembleRelease
+```
+
+---
+
 ## Local Development
 
 Prerequisites: **.NET 10 SDK**, **Node.js 22+**, and **Docker** (for PostgreSQL).
@@ -142,6 +172,7 @@ All architectural decisions, domain rules, and implementation plans are versione
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — System architecture, background workers, and Docker strategy
 - [`docs/DATABASE.md`](./docs/DATABASE.md) — PostgreSQL ERD and table definitions
 - [`docs/ROADMAP.md`](./docs/ROADMAP.md) — Phased implementation plan (Vertical Slices)
+- [`docs/PLAN_PHASE8_ANDROID.md`](./docs/PLAN_PHASE8_ANDROID.md) — Native Android architecture and delivery plan
 - [`docs/BRAND.md`](./docs/BRAND.md) — Brand guidelines, color tokens, and asset map
 - [`AGENTS.md`](./AGENTS.md) — Strict coding standards and AI agent workflow rules
 
