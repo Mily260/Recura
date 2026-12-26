@@ -217,3 +217,121 @@ struct SubscriptionPriceHistoryDTO: Codable, Equatable, Sendable {
         latestChange = try c.decodeIfPresent(PriceChangeSummaryDTO.self, forKey: .latestChange)
     }
 }
+
+struct CatalogPlanDTO: Codable, Equatable, Identifiable, Sendable {
+    let name: String
+    let price: DecimalNumber
+    let intervalUnit: String
+    let intervalCount: Int
+
+    var id: String { "\(name)-\(intervalUnit)-\(intervalCount)-\(price.value)" }
+}
+
+struct CatalogServiceDTO: Codable, Equatable, Identifiable, Sendable {
+    let slug: String
+    let name: String
+    let aliases: [String]
+    let category: String
+    let icon: String
+    let websiteUrl: String
+    let cancelUrl: String
+    let defaultCurrency: String
+    let plans: [CatalogPlanDTO]
+
+    var id: String { slug }
+
+    init(
+        slug: String,
+        name: String,
+        aliases: [String] = [],
+        category: String,
+        icon: String,
+        websiteUrl: String,
+        cancelUrl: String,
+        defaultCurrency: String,
+        plans: [CatalogPlanDTO] = []
+    ) {
+        self.slug = slug
+        self.name = name
+        self.aliases = aliases
+        self.category = category
+        self.icon = icon
+        self.websiteUrl = websiteUrl
+        self.cancelUrl = cancelUrl
+        self.defaultCurrency = defaultCurrency
+        self.plans = plans
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = try c.decode(String.self, forKey: .slug)
+        name = try c.decode(String.self, forKey: .name)
+        aliases = try c.decodeIfPresent([String].self, forKey: .aliases) ?? []
+        category = try c.decode(String.self, forKey: .category)
+        icon = try c.decode(String.self, forKey: .icon)
+        websiteUrl = try c.decodeIfPresent(String.self, forKey: .websiteUrl) ?? ""
+        cancelUrl = try c.decodeIfPresent(String.self, forKey: .cancelUrl) ?? ""
+        defaultCurrency = try c.decodeIfPresent(String.self, forKey: .defaultCurrency) ?? "PLN"
+        plans = try c.decodeIfPresent([CatalogPlanDTO].self, forKey: .plans) ?? []
+    }
+}
+
+struct CalendarItemDTO: Codable, Equatable, Identifiable, Sendable {
+    let subscriptionId: String
+    let name: String
+    let icon: String?
+    let date: CalendarDate
+    let amountOriginal: DecimalNumber
+    let currencyOriginal: String
+    let amountBase: DecimalNumber?
+    let kind: String
+
+    var id: String { "\(subscriptionId)-\(date.isoString)-\(kind)" }
+}
+
+struct CalendarDTO: Codable, Equatable, Sendable {
+    let baseCurrency: String
+    let from: CalendarDate
+    let to: CalendarDate
+    let missingCurrencies: [String]
+    let items: [CalendarItemDTO]
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        baseCurrency = try c.decode(String.self, forKey: .baseCurrency)
+        from = try c.decode(CalendarDate.self, forKey: .from)
+        to = try c.decode(CalendarDate.self, forKey: .to)
+        missingCurrencies = try c.decodeIfPresent([String].self, forKey: .missingCurrencies) ?? []
+        items = try c.decodeIfPresent([CalendarItemDTO].self, forKey: .items) ?? []
+    }
+}
+
+struct ForecastMonthDTO: Codable, Equatable, Identifiable, Sendable {
+    let month: String
+    let totalBase: DecimalNumber
+
+    var id: String { month }
+}
+
+struct ForecastDTO: Codable, Equatable, Sendable {
+    let baseCurrency: String
+    let exchangeRateDate: CalendarDate?
+    let missingCurrencies: [String]
+    let months: [ForecastMonthDTO]
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        baseCurrency = try c.decode(String.self, forKey: .baseCurrency)
+        exchangeRateDate = try c.decodeIfPresent(CalendarDate.self, forKey: .exchangeRateDate)
+        missingCurrencies = try c.decodeIfPresent([String].self, forKey: .missingCurrencies) ?? []
+        months = try c.decodeIfPresent([ForecastMonthDTO].self, forKey: .months) ?? []
+    }
+}
+
+struct CalendarFeedStatusDTO: Codable, Equatable, Sendable {
+    let enabled: Bool
+}
+
+struct CalendarFeedCreatedDTO: Codable, Equatable, Sendable {
+    let url: String
+}

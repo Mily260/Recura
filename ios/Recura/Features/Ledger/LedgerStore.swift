@@ -9,6 +9,7 @@ final class LedgerStore {
     private(set) var subscriptions: [SubscriptionDTO] = []
     private(set) var categories: [CategoryDTO] = []
     private(set) var paymentMethods: [PaymentMethodDTO] = []
+    private(set) var catalogServices: [CatalogServiceDTO] = []
     private(set) var lastSyncedAt: Date?
 
     private(set) var isLoading = false
@@ -86,6 +87,35 @@ final class LedgerStore {
 
     func loadSubscriptionDetail(subscriptionId: String) async -> SubscriptionDetailBundle {
         await repository.fetchSubscriptionDetail(subscriptionId: subscriptionId)
+    }
+
+    func loadCatalogIfNeeded() async {
+        guard catalogServices.isEmpty else { return }
+        if let loaded = try? await repository.fetchCatalog() {
+            catalogServices = loaded
+        }
+    }
+
+    func saveSubscription(editingId: String?, request: SubscriptionRequestDTO) async -> String? {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            if let editingId {
+                _ = try await repository.updateSubscription(id: editingId, request: request)
+            } else {
+                _ = try await repository.createSubscription(request)
+            }
+            await refreshAll()
+            return nil
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            return mapErrorMessage(error)
+        } catch {
+            isOffline = true
+            return String(localized: "offline_banner_message")
+        }
     }
 
     func togglePauseResume(_ sub: SubscriptionDTO) async -> Bool {
