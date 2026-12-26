@@ -28,15 +28,21 @@ enum RecuraTab: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct AppRootView: View {
+    let user: UserProfileDTO
+    let serverConfig: ServerConfig
     @Binding var themeMode: ThemeMode
     @Binding var privacyMode: Bool
+    let biometricAvailable: Bool
+    @Binding var biometricLockEnabled: Bool
+    let onSignOut: () -> Void
+    let onChangeServer: () -> Void
     @State private var selectedTab: RecuraTab = .dashboard
 
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab(value: RecuraTab.dashboard) {
                 NavigationStack {
-                    DashboardShellView(privacyMode: privacyMode)
+                    DashboardShellView(user: user, privacyMode: privacyMode)
                         .ledgerToolbar(privacyMode: $privacyMode, showAddButton: true)
                 }
             } label: {
@@ -69,7 +75,16 @@ struct AppRootView: View {
 
             Tab(value: RecuraTab.settings) {
                 NavigationStack {
-                    SettingsShellView(themeMode: $themeMode, privacyMode: $privacyMode)
+                    SettingsShellView(
+                        user: user,
+                        serverConfig: serverConfig,
+                        themeMode: $themeMode,
+                        privacyMode: $privacyMode,
+                        biometricAvailable: biometricAvailable,
+                        biometricLockEnabled: $biometricLockEnabled,
+                        onSignOut: onSignOut,
+                        onChangeServer: onChangeServer
+                    )
                 }
             } label: {
                 Label(RecuraTab.settings.titleKey, systemImage: RecuraTab.settings.systemImage)
@@ -102,7 +117,7 @@ private extension View {
                 )
 
                 if showAddButton {
-                    // shortcut: add-subscription sheet wires in Step 9.4; disabled in Step 9.1 shell.
+                    // shortcut: add-subscription sheet wires in Step 9.4; disabled until CRUD lands.
                     Button {} label: {
                         Image(systemName: "plus")
                     }
@@ -115,6 +130,7 @@ private extension View {
 }
 
 private struct DashboardShellView: View {
+    let user: UserProfileDTO
     let privacyMode: Bool
 
     var body: some View {
@@ -127,12 +143,14 @@ private struct DashboardShellView: View {
                         .textCase(.uppercase)
 
                     MaskedMoneyText(
-                        formattedAmount: "—",
+                        formattedAmount: MoneyFormatter.format(0, currencyCode: user.baseCurrency),
                         isPrivate: privacyMode,
                         font: RecuraTypography.heroAmount
                     )
 
-                    StatusPill(text: "shell_connect_pending_badge", tone: .accent)
+                    Text(user.email)
+                        .font(.footnote)
+                        .foregroundStyle(RecuraColors.textMuted)
                 }
 
                 HairlineDivider()
@@ -175,11 +193,28 @@ private struct LedgerPlaceholderView: View {
 }
 
 private struct SettingsShellView: View {
+    let user: UserProfileDTO
+    let serverConfig: ServerConfig
     @Binding var themeMode: ThemeMode
     @Binding var privacyMode: Bool
+    let biometricAvailable: Bool
+    @Binding var biometricLockEnabled: Bool
+    let onSignOut: () -> Void
+    let onChangeServer: () -> Void
 
     var body: some View {
         List {
+            Section("settings_account_section") {
+                LabeledContent("settings_signed_in_as", value: user.email)
+                LabeledContent("settings_server_url_label") {
+                    Text(serverConfig.baseUrl)
+                        .font(RecuraTypography.monoTechnical)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            .listRowBackground(RecuraColors.surface)
+
             Section("settings_appearance_section") {
                 Picker("settings_theme_label", selection: $themeMode) {
                     ForEach(ThemeMode.allCases) { mode in
@@ -192,10 +227,27 @@ private struct SettingsShellView: View {
             }
             .listRowBackground(RecuraColors.surface)
 
-            Section("settings_account_section") {
-                Text("shell_settings_next_steps")
-                    .font(.footnote)
-                    .foregroundStyle(RecuraColors.textSecondary)
+            Section("settings_security_section") {
+                if biometricAvailable {
+                    Toggle(isOn: $biometricLockEnabled) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings_biometric_lock_title")
+                            Text("settings_biometric_lock_subtitle")
+                                .font(.caption)
+                                .foregroundStyle(RecuraColors.textSecondary)
+                        }
+                    }
+                } else {
+                    Text("settings_biometric_unavailable")
+                        .font(.footnote)
+                        .foregroundStyle(RecuraColors.textSecondary)
+                }
+            }
+            .listRowBackground(RecuraColors.surface)
+
+            Section {
+                Button("action_change_server", action: onChangeServer)
+                Button("action_sign_out", role: .destructive, action: onSignOut)
             }
             .listRowBackground(RecuraColors.surface)
         }
@@ -206,13 +258,26 @@ private struct SettingsShellView: View {
 }
 
 #Preview("Warm Ledger Light") {
-    AppRootView(themeMode: .constant(.light), privacyMode: .constant(false))
-        .tint(RecuraColors.accent)
-        .preferredColorScheme(.light)
-}
-
-#Preview("Warm Ledger Dark") {
-    AppRootView(themeMode: .constant(.dark), privacyMode: .constant(false))
-        .tint(RecuraColors.accent)
-        .preferredColorScheme(.dark)
+    AppRootView(
+        user: UserProfileDTO(
+            id: "preview",
+            email: "jan@mojdom.pl",
+            baseCurrency: "PLN",
+            timezone: "Europe/Warsaw",
+            locale: "pl",
+            notifyTimeLocal: "09:00:00",
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            isAdmin: true
+        ),
+        serverConfig: ServerConfig(baseUrl: "https://recura.mojdom.pl", allowLanHttp: false),
+        themeMode: .constant(.light),
+        privacyMode: .constant(false),
+        biometricAvailable: true,
+        biometricLockEnabled: .constant(false),
+        onSignOut: {},
+        onChangeServer: {}
+    )
+    .tint(RecuraColors.accent)
+    .preferredColorScheme(.light)
 }
