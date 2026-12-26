@@ -54,14 +54,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
+import io.github.mily260.recura.data.remote.SubscriptionRequestDto
 import io.github.mily260.recura.domain.SubscriptionSort
+import io.github.mily260.recura.ui.calendar.CalendarScreen
+import io.github.mily260.recura.ui.calendar.CalendarUiState
 import io.github.mily260.recura.ui.ledger.DashboardScreen
 import io.github.mily260.recura.ui.ledger.LedgerUiState
 import io.github.mily260.recura.ui.ledger.SubscriptionDetailScreen
+import io.github.mily260.recura.ui.ledger.SubscriptionFormScreen
 import io.github.mily260.recura.ui.ledger.SubscriptionsScreen
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
 import io.github.mily260.recura.ui.theme.ThemeMode
+import java.time.LocalDate
 
 enum class RecuraTab(
     @StringRes val labelRes: Int,
@@ -84,6 +89,7 @@ fun RecuraApp(
     biometricAvailable: Boolean,
     biometricLockEnabled: Boolean,
     ledgerState: LedgerUiState,
+    calendarState: CalendarUiState,
     onRefreshLedger: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onStatusFilterChange: (String?) -> Unit,
@@ -93,8 +99,20 @@ fun RecuraApp(
     onSortChange: (SubscriptionSort) -> Unit,
     onOpenSubscription: (String) -> Unit,
     onCloseSubscription: () -> Unit,
+    onOpenCreateSubscription: () -> Unit,
+    onOpenEditSubscription: () -> Unit,
+    onCloseEditor: () -> Unit,
+    onSaveSubscription: (SubscriptionRequestDto) -> Unit,
     onTogglePauseResume: () -> Unit,
     onDeleteSubscription: (String) -> Unit,
+    onRefreshCalendar: () -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onSelectCalendarDate: (LocalDate?) -> Unit,
+    onOpenFeedDialog: () -> Unit,
+    onCloseFeedDialog: () -> Unit,
+    onCreateOrRotateFeed: () -> Unit,
+    onDisableFeed: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onPrivacyModeChange: (Boolean) -> Unit,
     onBiometricLockChange: (Boolean) -> Unit,
@@ -104,11 +122,16 @@ fun RecuraApp(
 ) {
     var currentTab by rememberSaveable { mutableStateOf(RecuraTab.Dashboard) }
     val colors = RecuraTheme.colors
+    val editorState = ledgerState.editor
     val selectedSubscription = ledgerState.selectedSubscription
     val detailState = ledgerState.detail
-    val showingDetail = selectedSubscription != null && detailState != null
+    val showingEditor = editorState != null
+    val showingDetail = !showingEditor && selectedSubscription != null && detailState != null
+    val showingSubScreen = showingEditor || showingDetail
 
-    if (showingDetail) {
+    if (showingEditor) {
+        BackHandler(onBack = onCloseEditor)
+    } else if (showingDetail) {
         BackHandler(onBack = onCloseSubscription)
     }
 
@@ -125,8 +148,12 @@ fun RecuraApp(
                         navigationIconContentColor = colors.text,
                     ),
                     navigationIcon = {
-                        if (showingDetail) {
-                            IconButton(onClick = onCloseSubscription) {
+                        if (showingSubScreen) {
+                            IconButton(
+                                onClick = {
+                                    if (showingEditor) onCloseEditor() else onCloseSubscription()
+                                },
+                            ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_back),
                                     contentDescription = stringResource(R.string.detail_back),
@@ -135,60 +162,80 @@ fun RecuraApp(
                         }
                     },
                     title = {
-                        if (selectedSubscription != null && detailState != null) {
-                            Text(
-                                text = selectedSubscription.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .border(
-                                            width = 1.dp,
-                                            color = colors.accent.copy(alpha = 0.55f),
-                                            shape = RoundedCornerShape(8.dp),
+                        when {
+                            editorState != null -> {
+                                Text(
+                                    text = stringResource(
+                                        if (editorState.editingSubscription == null) {
+                                            R.string.form_add_title
+                                        } else {
+                                            R.string.form_edit_title
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            selectedSubscription != null && detailState != null -> {
+                                Text(
+                                    text = selectedSubscription.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            else -> {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .border(
+                                                width = 1.dp,
+                                                color = colors.accent.copy(alpha = 0.55f),
+                                                shape = RoundedCornerShape(8.dp),
+                                            )
+                                            .background(
+                                                color = colors.accentSoft,
+                                                shape = RoundedCornerShape(8.dp),
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_recura_monogram),
+                                            contentDescription = stringResource(R.string.cd_brand_logo),
+                                            tint = colors.accent,
+                                            modifier = Modifier.size(18.dp),
                                         )
-                                        .background(
-                                            color = colors.accentSoft,
-                                            shape = RoundedCornerShape(8.dp),
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_recura_monogram),
-                                        contentDescription = stringResource(R.string.cd_brand_logo),
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(18.dp),
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = stringResource(R.string.app_name),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = colors.text,
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = colors.text,
-                                )
                             }
                         }
                     },
                     actions = {
-                        IconButton(onClick = { onPrivacyModeChange(!privacyMode) }) {
-                            Icon(
-                                painter = painterResource(
-                                    if (privacyMode) R.drawable.ic_eye_off else R.drawable.ic_eye,
-                                ),
-                                contentDescription = stringResource(
-                                    if (privacyMode) {
-                                        R.string.action_privacy_mode_show
-                                    } else {
-                                        R.string.action_privacy_mode_hide
-                                    },
-                                ),
-                            )
+                        if (!showingEditor) {
+                            IconButton(onClick = { onPrivacyModeChange(!privacyMode) }) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (privacyMode) R.drawable.ic_eye_off else R.drawable.ic_eye,
+                                    ),
+                                    contentDescription = stringResource(
+                                        if (privacyMode) {
+                                            R.string.action_privacy_mode_show
+                                        } else {
+                                            R.string.action_privacy_mode_hide
+                                        },
+                                    ),
+                                )
+                            }
                         }
                     },
                 )
@@ -196,9 +243,9 @@ fun RecuraApp(
             }
         },
         floatingActionButton = {
-            if (!showingDetail && (currentTab == RecuraTab.Dashboard || currentTab == RecuraTab.Subscriptions)) {
+            if (!showingSubScreen && (currentTab == RecuraTab.Dashboard || currentTab == RecuraTab.Subscriptions)) {
                 FloatingActionButton(
-                    onClick = { /* Wired to add-subscription flow in Step 8.4 */ },
+                    onClick = onOpenCreateSubscription,
                     containerColor = colors.accent,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = RoundedCornerShape(16.dp),
@@ -215,7 +262,7 @@ fun RecuraApp(
             }
         },
         bottomBar = {
-            if (!showingDetail) {
+            if (!showingSubScreen) {
                 Column {
                     HorizontalDivider(thickness = 1.dp, color = colors.border)
                     NavigationBar(
@@ -259,82 +306,82 @@ fun RecuraApp(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (selectedSubscription != null && detailState != null) {
-                SubscriptionDetailScreen(
-                    subscription = selectedSubscription,
-                    detailState = detailState,
-                    serverUrl = serverUrl,
-                    privacyMode = privacyMode,
-                    onTogglePauseResume = onTogglePauseResume,
-                    onDeleteConfirmed = { onDeleteSubscription(selectedSubscription.id) },
-                )
-            } else {
-                when (currentTab) {
-                    RecuraTab.Dashboard -> DashboardScreen(
-                        state = ledgerState,
-                        baseCurrencyFallback = baseCurrency,
+            when {
+                editorState != null -> {
+                    SubscriptionFormScreen(
+                        editorState = editorState,
+                        defaultCurrency = baseCurrency,
+                        categories = ledgerState.categories,
+                        paymentMethods = ledgerState.paymentMethods,
+                        serverUrl = serverUrl,
+                        onSave = onSaveSubscription,
+                    )
+                }
+                selectedSubscription != null && detailState != null -> {
+                    SubscriptionDetailScreen(
+                        subscription = selectedSubscription,
+                        detailState = detailState,
                         serverUrl = serverUrl,
                         privacyMode = privacyMode,
-                        onRefresh = onRefreshLedger,
-                        onOpenSubscription = onOpenSubscription,
+                        onEdit = onOpenEditSubscription,
+                        onTogglePauseResume = onTogglePauseResume,
+                        onDeleteConfirmed = { onDeleteSubscription(selectedSubscription.id) },
                     )
-                    RecuraTab.Subscriptions -> SubscriptionsScreen(
-                        state = ledgerState,
-                        serverUrl = serverUrl,
-                        privacyMode = privacyMode,
-                        onRefresh = onRefreshLedger,
-                        onSearchQueryChange = onSearchQueryChange,
-                        onStatusFilterChange = onStatusFilterChange,
-                        onCategoryFilterChange = onCategoryFilterChange,
-                        onPaymentMethodFilterChange = onPaymentMethodFilterChange,
-                        onCurrencyFilterChange = onCurrencyFilterChange,
-                        onSortChange = onSortChange,
-                        onOpenSubscription = onOpenSubscription,
-                    )
-                    RecuraTab.Calendar -> TabPlaceholder(
-                        title = stringResource(R.string.calendar_empty_title),
-                        body = stringResource(R.string.calendar_empty_body),
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                    )
-                    RecuraTab.Settings -> SettingsShell(
-                        userEmail = userEmail,
-                        serverUrl = serverUrl,
-                        themeMode = themeMode,
-                        biometricAvailable = biometricAvailable,
-                        biometricLockEnabled = biometricLockEnabled,
-                        onThemeModeChange = onThemeModeChange,
-                        onBiometricLockChange = onBiometricLockChange,
-                        onSignOut = onSignOut,
-                        onChangeServer = onChangeServer,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                    )
+                }
+                else -> {
+                    when (currentTab) {
+                        RecuraTab.Dashboard -> DashboardScreen(
+                            state = ledgerState,
+                            baseCurrencyFallback = baseCurrency,
+                            serverUrl = serverUrl,
+                            privacyMode = privacyMode,
+                            onRefresh = onRefreshLedger,
+                            onOpenSubscription = onOpenSubscription,
+                        )
+                        RecuraTab.Subscriptions -> SubscriptionsScreen(
+                            state = ledgerState,
+                            serverUrl = serverUrl,
+                            privacyMode = privacyMode,
+                            onRefresh = onRefreshLedger,
+                            onSearchQueryChange = onSearchQueryChange,
+                            onStatusFilterChange = onStatusFilterChange,
+                            onCategoryFilterChange = onCategoryFilterChange,
+                            onPaymentMethodFilterChange = onPaymentMethodFilterChange,
+                            onCurrencyFilterChange = onCurrencyFilterChange,
+                            onSortChange = onSortChange,
+                            onOpenSubscription = onOpenSubscription,
+                        )
+                        RecuraTab.Calendar -> CalendarScreen(
+                            state = calendarState,
+                            baseCurrencyFallback = baseCurrency,
+                            serverUrl = serverUrl,
+                            privacyMode = privacyMode,
+                            onRefreshAll = onRefreshCalendar,
+                            onPreviousMonth = onPreviousMonth,
+                            onNextMonth = onNextMonth,
+                            onSelectDate = onSelectCalendarDate,
+                            onOpenSubscription = onOpenSubscription,
+                            onOpenFeedDialog = onOpenFeedDialog,
+                            onCloseFeedDialog = onCloseFeedDialog,
+                            onCreateOrRotateFeed = onCreateOrRotateFeed,
+                            onDisableFeed = onDisableFeed,
+                        )
+                        RecuraTab.Settings -> SettingsShell(
+                            userEmail = userEmail,
+                            serverUrl = serverUrl,
+                            themeMode = themeMode,
+                            biometricAvailable = biometricAvailable,
+                            biometricLockEnabled = biometricLockEnabled,
+                            onThemeModeChange = onThemeModeChange,
+                            onBiometricLockChange = onBiometricLockChange,
+                            onSignOut = onSignOut,
+                            onChangeServer = onChangeServer,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                        )
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TabPlaceholder(
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = RecuraTheme.colors
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.text,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(thickness = 1.dp, color = colors.border)
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-        )
     }
 }
 
@@ -523,6 +570,7 @@ private fun RecuraAppLightPreview() {
             biometricAvailable = true,
             biometricLockEnabled = false,
             ledgerState = LedgerUiState(),
+            calendarState = CalendarUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
             onStatusFilterChange = {},
@@ -532,8 +580,20 @@ private fun RecuraAppLightPreview() {
             onSortChange = {},
             onOpenSubscription = {},
             onCloseSubscription = {},
+            onOpenCreateSubscription = {},
+            onOpenEditSubscription = {},
+            onCloseEditor = {},
+            onSaveSubscription = {},
             onTogglePauseResume = {},
             onDeleteSubscription = {},
+            onRefreshCalendar = {},
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onSelectCalendarDate = {},
+            onOpenFeedDialog = {},
+            onCloseFeedDialog = {},
+            onCreateOrRotateFeed = {},
+            onDisableFeed = {},
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},
@@ -562,6 +622,7 @@ private fun RecuraAppDarkPreview() {
             biometricAvailable = true,
             biometricLockEnabled = true,
             ledgerState = LedgerUiState(),
+            calendarState = CalendarUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
             onStatusFilterChange = {},
@@ -571,8 +632,20 @@ private fun RecuraAppDarkPreview() {
             onSortChange = {},
             onOpenSubscription = {},
             onCloseSubscription = {},
+            onOpenCreateSubscription = {},
+            onOpenEditSubscription = {},
+            onCloseEditor = {},
+            onSaveSubscription = {},
             onTogglePauseResume = {},
             onDeleteSubscription = {},
+            onRefreshCalendar = {},
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onSelectCalendarDate = {},
+            onOpenFeedDialog = {},
+            onCloseFeedDialog = {},
+            onCreateOrRotateFeed = {},
+            onDisableFeed = {},
             onThemeModeChange = {},
             onPrivacyModeChange = {},
             onBiometricLockChange = {},

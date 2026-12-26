@@ -48,20 +48,21 @@ class AppContainer(context: Context) {
     val ledgerApi = apis.ledger
     val okHttpClient = apis.okHttpClient
 
+    val ledgerRepository = LedgerRepository(
+        api = ledgerApi,
+        cacheDao = database.cacheDao(),
+    )
+
     val authRepository = AuthRepository(
         authApi = authApi,
         preferences = preferences,
         deviceNameProvider = DeviceNameProvider::current,
         onClearUserCache = {
+            ledgerRepository.clearSessionMemory()
             withContext(Dispatchers.IO) {
                 database.clearAllTables()
             }
         },
-    )
-
-    val ledgerRepository = LedgerRepository(
-        api = ledgerApi,
-        cacheDao = database.cacheDao(),
     )
 
     fun onOidcCallbackReceived(result: OidcCallbackResult) {

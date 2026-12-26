@@ -163,6 +163,12 @@ interface RecuraCacheDao {
         clearPaymentMethods()
         if (items.isNotEmpty()) insertPaymentMethods(items)
     }
+
+    @Query("SELECT * FROM cached_calendar_months WHERE yearMonth = :yearMonth")
+    fun observeCalendarMonth(yearMonth: String): Flow<CachedCalendarMonthEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCalendarMonth(entity: CachedCalendarMonthEntity)
 }
 
 @Database(

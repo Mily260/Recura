@@ -14,8 +14,7 @@
     <string name="dashboard_per_month">/ mies.</string>
     <string name="dashboard_per_year_format">%1$s / rok</string>
     <string name="subscriptions_empty_body">Tutaj pojawią się Twoje subskrypcje, okresy promocyjne oraz oznaczenia podwyżek cen.</string>
-    <string name="calendar_empty_title">Kalendarz i prognoza</string>
-    <string name="calendar_empty_body">Miesięczna siatka obciążeń, 12-miesięczna prognoza wydatków i kanał iCal.</string>
+    <string name="calendar_empty_body">Brak zaplanowanych ani opłaconych obciążeń w tym miesiącu.</string>
 
     <string name="settings_empty_title">Ustawienia</string>
     <string name="settings_empty_body">Profil, kategorie, metody płatności, powiadomienia, tokeny API, panel OIDC i eksport danych dojdą w Krokach 8.4–8.5.</string>
@@ -186,6 +185,7 @@
     <string name="detail_price_history_empty">Brak zaksięgowanych płatności.</string>
     <string name="detail_payment_records_title">Historia płatności</string>
     <string name="detail_open_cancel_url">Otwórz stronę anulowania</string>
+    <string name="detail_action_edit">Edytuj</string>
     <string name="detail_action_pause">Wstrzymaj</string>
     <string name="detail_action_resume">Wznów</string>
     <string name="detail_action_delete">Usuń</string>
@@ -193,4 +193,71 @@
     <string name="detail_delete_confirm_body">Czy na pewno chcesz usunąć %1$s? Dotychczasowe rekordy płatności zostaną zarchiwizowane.</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_confirm_delete">Usuń</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Add / Edit Subscription Form & Catalog -->
+    <string name="form_add_title">Dodaj subskrypcję</string>
+    <string name="form_edit_title">Edytuj subskrypcję</string>
+    <string name="form_catalog_title">Szybkie uzupełnienie z katalogu</string>
+    <string name="form_catalog_search_placeholder">Szukaj w 86 usługach (Spotify, Netflix, Hetzner…)</string>
+    <string name="form_catalog_plans_label">Sugerowane plany</string>
+    <string name="form_name_label">Nazwa</string>
+    <string name="form_amount_label">Kwota</string>
+    <string name="form_currency_label">Waluta (ISO)</string>
+    <string name="form_status_label">Status</string>
+    <string name="form_cycle_label">Cykl rozliczeniowy</string>
+    <string name="form_interval_count_label">Co ile</string>
+    <string name="unit_day">Dni</string>
+    <string name="unit_week">Tygodnie</string>
+    <string name="unit_month">Miesiące</string>
+    <string name="unit_year">Lata</string>
+    <string name="form_anchor_date_label">Data zakotwiczenia cyklu</string>
+    <string name="form_trial_end_date_label">Data końca okresu próbnego</string>
+    <string name="form_pick_date">Wybierz datę</string>
+    <string name="form_promo_toggle">Okres promocyjny</string>
+    <string name="form_promo_amount_label">Cena promocyjna</string>
+    <string name="form_promo_ends_on_label">Koniec promocji (włącznie)</string>
+    <string name="form_category_label">Kategoria</string>
+    <string name="form_payment_method_label">Metoda płatności</string>
+    <string name="form_none_option">Brak</string>
+    <string name="form_notify_days_label">Przypomnienie (dni przed)</string>
+    <string name="form_cancel_url_label">Link do anulowania (opcjonalnie)</string>
+    <string name="form_notes_label">Notatki (opcjonalnie)</string>
+    <string name="form_save_button">Zapisz subskrypcję</string>
+    <string name="form_error_name">Podaj nazwę subskrypcji (maks. 150 znaków).</string>
+    <string name="form_error_amount">Podaj poprawną nieujemną kwotę (maks. 2 miejsca po przecinku).</string>
+    <string name="form_error_currency">Użyj 3-literowego kodu waluty ISO (np. PLN, EUR, USD).</string>
+    <string name="form_error_interval">Podaj poprawny dodatni interwał dla wybranej jednostki.</string>
+    <string name="form_error_billing_date">Data zakotwiczenia musi mieścić się w latach 1970–2100.</string>
+    <string name="form_error_trial_end_required">Dla statusu Okres próbny wymagana jest data końca trialu.</string>
+    <string name="form_error_notify_days">Liczba dni przypomnienia musi być w zakresie 0–365.</string>
+    <string name="form_error_cancel_url">Link do anulowania musi zaczynać się od https:// lub http://.</string>
+    <string name="form_error_promo_amount">Podaj poprawną cenę promocyjną.</string>
+    <string name="form_error_promo_end">Wybierz poprawną datę zakończenia promocji.</string>
+
+    <!-- Calendar, Forecast & iCal -->
+    <string name="calendar_tab_calendar">Kalendarz</string>
+    <string name="calendar_tab_forecast">Prognoza 12 mies.</string>
+    <string name="calendar_prev_month">Poprzedni miesiąc</string>
+    <string name="calendar_next_month">Następny miesiąc</string>
+    <string name="calendar_show_all_month">Pokaż cały miesiąc</string>
+    <string name="calendar_day_empty">Brak obciążeń zaplanowanych na ten dzień.</string>
+    <string name="calendar_month_total_label">Suma miesiąca</string>
+    <string name="calendar_kind_paid">Zapłacono</string>
+    <string name="calendar_kind_upcoming">Nadchodzące</string>
+    <string name="calendar_kind_trial_end">Koniec trialu</string>
+    <string name="forecast_total_12m_label">Prognozowana suma (12 mies.)</string>
+    <string name="forecast_offline">Połącz się z serwerem, aby pobrać 12-miesięczną prognozę.</string>
+    <string name="ical_button">iCal</string>
+    <string name="ical_dialog_title">Prywatny kanał iCal</string>
+    <string name="ical_dialog_description">Subskrybuj nadchodzące płatności w Google Calendar, Apple Calendar lub Thunderbirdzie. Tajny link jest pokazywany tylko raz przy wygenerowaniu.</string>
+    <string name="ical_status_enabled">Kanał iCal jest obecnie włączony.</string>
+    <string name="ical_status_disabled">Kanał iCal jest obecnie wyłączony.</string>
+    <string name="ical_action_enable">Włącz i wygeneruj link</string>
+    <string name="ical_action_rotate">Wygeneruj nowy link</string>
+    <string name="ical_action_disable">Wyłącz kanał</string>
+    <string name="ical_action_copy">Kopiuj link</string>
+    <string name="ical_copied_notice">Skopiowano link kanału do schowka.</string>
+    <string name="ical_one_time_warning">Skopiuj link teraz — ze względów bezpieczeństwa nie zostanie pokazany ponownie.</string>
+    <string name="action_close">Zamknij</string>
 </resources>

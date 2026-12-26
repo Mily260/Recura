@@ -191,3 +191,77 @@ data class SubscriptionPriceHistoryDto(
     val points: List<PricePointDto> = emptyList(),
     val latestChange: PriceChangeSummaryDto? = null,
 )
+
+@Serializable
+data class CatalogPlanDto(
+    val name: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val price: BigDecimal,
+    val intervalUnit: String,
+    val intervalCount: Int,
+)
+
+@Serializable
+data class CatalogServiceDto(
+    val slug: String,
+    val name: String,
+    val aliases: List<String> = emptyList(),
+    val category: String,
+    val icon: String,
+    val websiteUrl: String,
+    val cancelUrl: String,
+    val defaultCurrency: String,
+    val plans: List<CatalogPlanDto> = emptyList(),
+)
+
+@Serializable
+data class CalendarItemDto(
+    val subscriptionId: String,
+    val name: String,
+    val icon: String? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val date: LocalDate,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountOriginal: BigDecimal,
+    val currencyOriginal: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountBase: BigDecimal? = null,
+    val kind: String,
+)
+
+@Serializable
+data class CalendarDto(
+    val baseCurrency: String,
+    @Serializable(with = LocalDateSerializer::class)
+    val from: LocalDate,
+    @Serializable(with = LocalDateSerializer::class)
+    val to: LocalDate,
+    val missingCurrencies: List<String> = emptyList(),
+    val items: List<CalendarItemDto> = emptyList(),
+)
+
+@Serializable
+data class ForecastMonthDto(
+    val month: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val totalBase: BigDecimal,
+)
+
+@Serializable
+data class ForecastDto(
+    val baseCurrency: String,
+    @Serializable(with = LocalDateSerializer::class)
+    val exchangeRateDate: LocalDate? = null,
+    val missingCurrencies: List<String> = emptyList(),
+    val months: List<ForecastMonthDto> = emptyList(),
+)
+
+@Serializable
+data class CalendarFeedStatusDto(
+    val enabled: Boolean,
+)
+
+@Serializable
+data class CalendarFeedCreatedDto(
+    val url: String,
+)

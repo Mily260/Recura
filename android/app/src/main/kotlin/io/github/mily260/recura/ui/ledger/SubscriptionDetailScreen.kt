@@ -63,6 +63,7 @@ fun SubscriptionDetailScreen(
     detailState: DetailUiState,
     serverUrl: String,
     privacyMode: Boolean,
+    onEdit: () -> Unit,
     onTogglePauseResume: () -> Unit,
     onDeleteConfirmed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -293,8 +294,22 @@ fun SubscriptionDetailScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    OutlinedButton(
+                        onClick = onEdit,
+                        enabled = !detailState.isMutating,
+                        border = BorderStroke(1.dp, colors.accent),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.detail_action_edit),
+                            color = colors.accent,
+                        )
+                    }
                     OutlinedButton(
                         onClick = onTogglePauseResume,
                         enabled = !detailState.isMutating,

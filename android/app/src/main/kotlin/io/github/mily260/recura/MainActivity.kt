@@ -22,6 +22,7 @@ import io.github.mily260.recura.ui.auth.BiometricLockScreen
 import io.github.mily260.recura.ui.auth.ServerSetupScreen
 import io.github.mily260.recura.ui.auth.SessionRoute
 import io.github.mily260.recura.ui.auth.SessionViewModel
+import io.github.mily260.recura.ui.calendar.CalendarViewModel
 import io.github.mily260.recura.ui.ledger.LedgerViewModel
 import io.github.mily260.recura.ui.shell.RecuraApp
 import io.github.mily260.recura.ui.theme.RecuraTheme
@@ -35,6 +36,10 @@ class MainActivity : FragmentActivity() {
         LedgerViewModel.factory((application as RecuraApplication).container)
     }
 
+    private val calendarViewModel: CalendarViewModel by viewModels {
+        CalendarViewModel.factory((application as RecuraApplication).container)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,6 +50,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
             val ledgerState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
+            val calendarState by calendarViewModel.uiState.collectAsStateWithLifecycle()
 
             RecuraTheme(themeMode = uiState.themeMode) {
                 when (val route = uiState.route) {
@@ -95,6 +101,7 @@ class MainActivity : FragmentActivity() {
                         } else {
                             LaunchedEffect(route.user.id) {
                                 ledgerViewModel.refresh()
+                                calendarViewModel.refreshAll()
                             }
 
                             RecuraApp(
@@ -106,6 +113,7 @@ class MainActivity : FragmentActivity() {
                                 biometricAvailable = biometricAvailable,
                                 biometricLockEnabled = uiState.biometricLockEnabled,
                                 ledgerState = ledgerState,
+                                calendarState = calendarState,
                                 onRefreshLedger = ledgerViewModel::refresh,
                                 onSearchQueryChange = ledgerViewModel::setSearchQuery,
                                 onStatusFilterChange = ledgerViewModel::setStatusFilter,
@@ -115,19 +123,37 @@ class MainActivity : FragmentActivity() {
                                 onSortChange = ledgerViewModel::setSort,
                                 onOpenSubscription = ledgerViewModel::openSubscription,
                                 onCloseSubscription = ledgerViewModel::closeSubscription,
+                                onOpenCreateSubscription = ledgerViewModel::openCreateSubscription,
+                                onOpenEditSubscription = {
+                                    ledgerState.selectedSubscription?.let(ledgerViewModel::openEditSubscription)
+                                },
+                                onCloseEditor = ledgerViewModel::closeEditor,
+                                onSaveSubscription = ledgerViewModel::saveSubscription,
                                 onTogglePauseResume = {
                                     ledgerState.selectedSubscription?.let(ledgerViewModel::togglePauseResume)
                                 },
                                 onDeleteSubscription = ledgerViewModel::deleteSubscription,
+                                onRefreshCalendar = calendarViewModel::refreshAll,
+                                onPreviousMonth = calendarViewModel::previousMonth,
+                                onNextMonth = calendarViewModel::nextMonth,
+                                onSelectCalendarDate = calendarViewModel::selectDate,
+                                onOpenFeedDialog = calendarViewModel::openFeedDialog,
+                                onCloseFeedDialog = calendarViewModel::closeFeedDialog,
+                                onCreateOrRotateFeed = calendarViewModel::createOrRotateFeed,
+                                onDisableFeed = calendarViewModel::disableFeed,
                                 onThemeModeChange = sessionViewModel::setThemeMode,
                                 onPrivacyModeChange = sessionViewModel::setPrivacyMode,
                                 onBiometricLockChange = sessionViewModel::setBiometricLockEnabled,
                                 onSignOut = {
+                                    ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
+                                    calendarViewModel.resetSessionState()
                                     sessionViewModel.logout()
                                 },
                                 onChangeServer = {
+                                    ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
+                                    calendarViewModel.resetSessionState()
                                     sessionViewModel.changeServer()
                                 },
                             )

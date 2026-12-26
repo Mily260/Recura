@@ -91,4 +91,13 @@ data class ProblemDetailsDto(
     val title: String? = null,
     val detail: String? = null,
     val status: Int? = null,
-)
+    val errors: Map<String, List<String>>? = null,
+) {
+    fun firstMessage(): String? {
+        val fieldError = errors?.values?.flatten()?.firstOrNull { it.isNotBlank() }
+        if (!fieldError.isNullOrBlank()) return fieldError
+        if (!detail.isNullOrBlank()) return detail
+        if (!title.isNullOrBlank()) return title
+        return null
+    }
+}

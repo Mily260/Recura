@@ -14,8 +14,7 @@
     <string name="dashboard_per_month">/ mo</string>
     <string name="dashboard_per_year_format">%1$s / yr</string>
     <string name="subscriptions_empty_body">Your active subscriptions, promotional prices, and price-change badges will appear here.</string>
-    <string name="calendar_empty_title">Calendar &amp; forecast</string>
-    <string name="calendar_empty_body">Monthly billing grid, 12-month forecast, and iCal feed management.</string>
+    <string name="calendar_empty_body">No scheduled or paid charges in this month.</string>
 
     <string name="settings_empty_title">Settings</string>
     <string name="settings_empty_body">Profile, categories, payment methods, notifications, API tokens, OIDC admin, and data export arrive in Steps 8.4–8.5.</string>
@@ -172,6 +171,7 @@
     <string name="detail_price_history_empty">No recorded payments yet.</string>
     <string name="detail_payment_records_title">Payment history</string>
     <string name="detail_open_cancel_url">Open cancellation page</string>
+    <string name="detail_action_edit">Edit</string>
     <string name="detail_action_pause">Pause</string>
     <string name="detail_action_resume">Resume</string>
     <string name="detail_action_delete">Delete</string>
@@ -179,4 +179,71 @@
     <string name="detail_delete_confirm_body">Are you sure you want to remove %1$s? Past payment records remain archived.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm_delete">Delete</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Add / Edit Subscription Form & Catalog -->
+    <string name="form_add_title">Add subscription</string>
+    <string name="form_edit_title">Edit subscription</string>
+    <string name="form_catalog_title">Quick-fill from catalog</string>
+    <string name="form_catalog_search_placeholder">Search 86 services (Spotify, Netflix, Hetzner…)</string>
+    <string name="form_catalog_plans_label">Suggested plans</string>
+    <string name="form_name_label">Name</string>
+    <string name="form_amount_label">Amount</string>
+    <string name="form_currency_label">Currency (ISO)</string>
+    <string name="form_status_label">Status</string>
+    <string name="form_cycle_label">Billing cycle</string>
+    <string name="form_interval_count_label">Every</string>
+    <string name="unit_day">Days</string>
+    <string name="unit_week">Weeks</string>
+    <string name="unit_month">Months</string>
+    <string name="unit_year">Years</string>
+    <string name="form_anchor_date_label">Billing anchor date</string>
+    <string name="form_trial_end_date_label">Trial end date</string>
+    <string name="form_pick_date">Select date</string>
+    <string name="form_promo_toggle">Promotional pricing period</string>
+    <string name="form_promo_amount_label">Promotional amount</string>
+    <string name="form_promo_ends_on_label">Promotion ends on (inclusive)</string>
+    <string name="form_category_label">Category</string>
+    <string name="form_payment_method_label">Payment method</string>
+    <string name="form_none_option">None</string>
+    <string name="form_notify_days_label">Reminder (days before)</string>
+    <string name="form_cancel_url_label">Cancellation URL (optional)</string>
+    <string name="form_notes_label">Notes (optional)</string>
+    <string name="form_save_button">Save subscription</string>
+    <string name="form_error_name">Enter a subscription name (up to 150 characters).</string>
+    <string name="form_error_amount">Enter a valid non-negative amount with up to 2 decimals.</string>
+    <string name="form_error_currency">Use a 3-letter ISO currency code (e.g. PLN, EUR, USD).</string>
+    <string name="form_error_interval">Enter a valid positive interval count for the selected unit.</string>
+    <string name="form_error_billing_date">Billing anchor date must be between 1970 and 2100.</string>
+    <string name="form_error_trial_end_required">Trial end date is required for Trial status.</string>
+    <string name="form_error_notify_days">Reminder days must be between 0 and 365.</string>
+    <string name="form_error_cancel_url">Cancellation URL must start with https:// or http://.</string>
+    <string name="form_error_promo_amount">Enter a valid promotional amount.</string>
+    <string name="form_error_promo_end">Select a valid promotion end date.</string>
+
+    <!-- Calendar, Forecast & iCal -->
+    <string name="calendar_tab_calendar">Calendar</string>
+    <string name="calendar_tab_forecast">12-mo forecast</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_show_all_month">Show whole month</string>
+    <string name="calendar_day_empty">No charges scheduled on this day.</string>
+    <string name="calendar_month_total_label">Month total</string>
+    <string name="calendar_kind_paid">Paid</string>
+    <string name="calendar_kind_upcoming">Upcoming</string>
+    <string name="calendar_kind_trial_end">Trial end</string>
+    <string name="forecast_total_12m_label">Projected 12-month total</string>
+    <string name="forecast_offline">Connect to the server to load the 12-month forecast.</string>
+    <string name="ical_button">iCal</string>
+    <string name="ical_dialog_title">Private iCal feed</string>
+    <string name="ical_dialog_description">Subscribe to upcoming charges in Google Calendar, Apple Calendar, or Thunderbird. The secret URL is shown only once when generated.</string>
+    <string name="ical_status_enabled">Feed is currently enabled.</string>
+    <string name="ical_status_disabled">Feed is currently disabled.</string>
+    <string name="ical_action_enable">Enable &amp; generate link</string>
+    <string name="ical_action_rotate">Rotate link</string>
+    <string name="ical_action_disable">Disable feed</string>
+    <string name="ical_action_copy">Copy URL</string>
+    <string name="ical_copied_notice">Feed URL copied to clipboard.</string>
+    <string name="ical_one_time_warning">Copy this URL now — for security it will not be shown again.</string>
+    <string name="action_close">Close</string>
 </resources>
