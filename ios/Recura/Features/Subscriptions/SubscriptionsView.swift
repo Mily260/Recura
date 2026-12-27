@@ -13,67 +13,66 @@ struct SubscriptionsView: View {
         let items = store.filteredSubscriptions
         let priceChanges = store.priceChangeBySubscriptionId
 
-        List {
+        VStack(spacing: 0) {
             if store.isOffline {
                 OfflineBannerView(lastSyncedAt: store.lastSyncedAt)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(RecuraColors.background)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
             }
 
             filterBar
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                .listRowSeparator(.hidden)
-                .listRowBackground(RecuraColors.background)
+                .padding(.vertical, 8)
 
-            if items.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(store.subscriptions.isEmpty ? "subscriptions_empty_title" : "subscriptions_no_matches_title")
-                        .font(.headline)
-                        .foregroundStyle(RecuraColors.text)
-                    Text("subscriptions_empty_body")
-                        .font(.subheadline)
-                        .foregroundStyle(RecuraColors.textSecondary)
-                }
-                .padding(.vertical, 24)
-                .listRowSeparator(.hidden)
-                .listRowBackground(RecuraColors.background)
-            } else {
-                ForEach(items) { sub in
-                    Button {
-                        onOpenSubscription(sub.id)
-                    } label: {
-                        subscriptionRow(sub, priceChange: priceChanges[sub.id])
+            List {
+                if items.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(store.subscriptions.isEmpty ? "subscriptions_empty_title" : "subscriptions_no_matches_title")
+                            .font(.headline)
+                            .foregroundStyle(RecuraColors.text)
+                        Text("subscriptions_empty_body")
+                            .font(.subheadline)
+                            .foregroundStyle(RecuraColors.textSecondary)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 24)
+                    .listRowSeparator(.hidden)
                     .listRowBackground(RecuraColors.background)
-                    .listRowSeparatorTint(RecuraColors.border)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            pendingDelete = sub
+                } else {
+                    ForEach(items) { sub in
+                        Button {
+                            onOpenSubscription(sub.id)
                         } label: {
-                            Label("action_delete", systemImage: "trash")
+                            subscriptionRow(sub, priceChange: priceChanges[sub.id])
                         }
-                    }
-                    .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                        if sub.status.caseInsensitiveCompare("Cancelled") != .orderedSame {
-                            let isPaused = sub.status.caseInsensitiveCompare("Paused") == .orderedSame
-                            Button {
-                                Task { _ = await store.togglePauseResume(sub) }
+                        .buttonStyle(.plain)
+                        .listRowBackground(RecuraColors.background)
+                        .listRowSeparatorTint(RecuraColors.border)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                pendingDelete = sub
                             } label: {
-                                Label(
-                                    isPaused ? "action_resume" : "action_pause",
-                                    systemImage: isPaused ? "play.fill" : "pause.fill"
-                                )
+                                Label("action_delete", systemImage: "trash")
                             }
-                            .tint(RecuraColors.accent)
+                        }
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if sub.status.caseInsensitiveCompare("Cancelled") != .orderedSame {
+                                let isPaused = sub.status.caseInsensitiveCompare("Paused") == .orderedSame
+                                Button {
+                                    Task { _ = await store.togglePauseResume(sub) }
+                                } label: {
+                                    Label(
+                                        isPaused ? "action_resume" : "action_pause",
+                                        systemImage: isPaused ? "play.fill" : "pause.fill"
+                                    )
+                                }
+                                .tint(RecuraColors.accent)
+                            }
                         }
                     }
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .background(RecuraColors.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $store.criteria.query, prompt: Text("subscriptions_search_placeholder"))
@@ -201,6 +200,8 @@ struct SubscriptionsView: View {
                     }
                 }
                 .padding(.horizontal, 16)
+                .padding(.vertical, 2)
+                .buttonStyle(.plain)
             }
         }
     }

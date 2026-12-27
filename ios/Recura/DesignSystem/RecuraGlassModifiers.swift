@@ -12,7 +12,7 @@ extension View {
         if #available(iOS 26.0, *) {
             if let tint {
                 self.glassEffect(
-                    interactive ? .regular.tint(tint).interactive() : .regular.tint(tint),
+                    interactive ? .regular.tint(tint.opacity(0.22)).interactive() : .regular.tint(tint.opacity(0.22)),
                     in: shape
                 )
             } else {

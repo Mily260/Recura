@@ -92,6 +92,7 @@ struct CalendarForecastView: View {
                         .frame(width: 34, height: 34)
                         .recuraGlassSurface(in: Circle(), interactive: true)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(Text("calendar_previous_month"))
 
                 Spacer()
@@ -111,6 +112,7 @@ struct CalendarForecastView: View {
                         .frame(width: 34, height: 34)
                         .recuraGlassSurface(in: Circle(), interactive: true)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(Text("calendar_next_month"))
             }
 
