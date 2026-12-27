@@ -69,3 +69,11 @@ Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE9_IOS.md`](./PLAN_PHAS
 * **Krok 9.6:** Funkcje natywne iOS: lokalne przypomnienia (`UNUserNotificationCenter` + `BGAppRefreshTask` z idempotencją) oraz `WidgetKit` (Home Screen `systemSmall`/`systemMedium` + Lock Screen z Privacy Mode).
 * **Krok 9.7:** Testy jednostkowe (`RecuraTests`), lokalna weryfikacja E2E w Symulatorze iOS (Light/Dark Liquid Glass) przeciwko Dockerowi oraz aktualizacja `README.md` i `Makefile` (`make check-ios`).
 
+## Faza 10: Adaptacja aplikacji iOS pod iPhone Duo (Foldable Adaptive Layout)
+Szczegółowy plan i decyzje projektowe: [`docs/PLAN_PHASE10_IPHONE_DUO.md`](./PLAN_PHASE10_IPHONE_DUO.md).
+* **Krok 10.0:** Eksploracja 4 ekranów rozłożonego iPhone Duo (`951 × 669`, Warm Ledger + Liquid Glass `.sidebarAdaptable`) w Stitch — *ukończony*.
+* **Krok 10.1:** Odblokowanie orientacji poziomych (`Recura-Info.plist`, `UIRequiresFullScreen = false`), nawigacja `.tabViewStyle(.sidebarAdaptable)` oraz wspólny stan selekcji (`AdaptiveSelectionState`) zachowujący otwarty ekran przy składaniu/rozkładaniu.
+* **Krok 10.2:** Dwukolumnowy `DashboardView` omijający linię zgięcia, zwarty ekran zewnętrzny (`466 × 678 pt`) oraz `NavigationSplitView` Master-Detail dla `SubscriptionsView` + `SubscriptionDetailView`.
+* **Krok 10.3:** Dwukolumnowy `CalendarForecastView` (siatka miesiąca obok obciążeń dnia i prognozy 12 mies.), `NavigationSplitView` Master-Detail dla `SettingsHubView` oraz wyśrodkowanie Onboarding/Formularzy (`maxWidth: 520`).
+* **Krok 10.4:** Weryfikacja `xcodebuild test` na symulatorach `iPhone 18 Pro` oraz `iPhone Duo`, test ręczny składania/rozkładania (Light/Dark + Touch ID) i aktualizacja `README.md`.
+
