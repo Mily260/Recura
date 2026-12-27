@@ -1,0 +1,6 @@
+// Copy to ios/Config/Local.xcconfig (gitignored) and fill in your Xcode Team ID
+// if you want to run on a physical iPhone or customize the bundle identifier.
+
+// DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// BUNDLE_ID_PREFIX = io.github.mily260.recura
+// APP_GROUP_ID = group.io.github.mily260.recura
