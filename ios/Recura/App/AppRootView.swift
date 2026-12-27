@@ -266,14 +266,7 @@ struct AppRootView: View {
 private extension View {
     func ledgerToolbar(privacyMode: Binding<Bool>, onAddSubscription: (() -> Void)?) -> some View {
         toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 8) {
-                    RecuraMonogramBadge(size: 26)
-                    Text("app_name")
-                        .font(RecuraTypography.brandTitle)
-                        .foregroundStyle(RecuraColors.text)
-                }
-            }
+            RecuraBrandToolbarItem()
 
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

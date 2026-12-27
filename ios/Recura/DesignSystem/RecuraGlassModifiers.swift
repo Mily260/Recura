@@ -74,3 +74,30 @@ struct RecuraGlassGroup<Content: View>: View {
         }
     }
 }
+
+/// Non-interactive brand header in the navigation bar without iOS 26's circular Liquid Glass button pill.
+struct RecuraBrandToolbarItem: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) {
+                brandLockup
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) {
+                brandLockup
+            }
+        }
+    }
+
+    private var brandLockup: some View {
+        HStack(spacing: 8) {
+            RecuraMonogramBadge(size: 28)
+            Text("app_name")
+                .font(RecuraTypography.brandTitle)
+                .foregroundStyle(RecuraColors.text)
+                .lineLimit(1)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+}
