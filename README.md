@@ -8,7 +8,7 @@
 
 <p align="center">
   <strong>Self-hosted, privacy-first subscription and recurring expense tracker.</strong><br />
-  Built with .NET 10, React PWA, PostgreSQL, and a native Android app (Kotlin + Jetpack Compose).
+  Built with .NET 10, React PWA, PostgreSQL, native Android (Kotlin + Jetpack Compose), and native iOS (SwiftUI + Liquid Glass).
 </p>
 
 <p align="center">
@@ -41,6 +41,7 @@
 - **Backend:** C# / ASP.NET Core (.NET 10 LTS), Modular Monolith, Entity Framework Core, Built-in `BackgroundService` workers
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, `vite-plugin-pwa`, `i18next` (`en`, `pl`)
 - **Mobile (Android):** Native Kotlin + Jetpack Compose + Material 3 (`android/`, `minSdk 26`), Room offline-read cache, `WorkManager` local reminders, `Jetpack Glance` home widget, `BiometricPrompt`
+- **Mobile (iOS):** Native Swift 6 + SwiftUI (`ios/Recura.xcodeproj`, iOS 18.0+, iPhone, zero 3rd-party SPM dependencies), Warm Ledger canvas + native iOS 26 Liquid Glass chrome, `SwiftData` offline-read cache, `Swift Charts`, `ASWebAuthenticationSession` OIDC, Face ID/Touch ID, `UNUserNotificationCenter` + `BGAppRefreshTask`, `WidgetKit` Home & Lock Screen widgets
 - **Database:** PostgreSQL 17
 - **Deployment:** Single multi-stage Docker image serving both the API and PWA + PostgreSQL via Docker Compose
 
@@ -150,6 +151,29 @@ cd android && ./gradlew assembleRelease
 
 ---
 
+## iOS App
+
+The native iOS client (`io.github.mily260.recura`, iOS 18.0+, iPhone) lives in [`ios/`](./ios) with **zero external SwiftPM dependencies**. It pairs the **Warm Ledger** content canvas with native **iOS 26 Liquid Glass** navigation chrome (gracefully falling back to flat Warm Ledger surfaces on iOS 18–25) and provides full 1:1 feature parity with Web & Android: offline-read `SwiftData` cache, `Swift Charts` (category breakdown, price history, 12-month forecast), `ASWebAuthenticationSession` OIDC (`recura://auth/callback`), Keychain JWT rotation, Face ID/Touch ID lock, private `webcal://` Apple Calendar subscription, idempotent local reminders (`UNUserNotificationCenter` + `BGAppRefreshTask`), and `WidgetKit` Home + Lock Screen widgets with Privacy Mode.
+
+### Opening & Running in Xcode
+
+1. Open `ios/Recura.xcodeproj` in Xcode (Xcode 26+ / iOS 26+ SDK recommended for Liquid Glass).
+2. *(Optional for physical devices)* Copy `ios/Config/Local.xcconfig.example` to `ios/Config/Local.xcconfig` (gitignored) and set your `DEVELOPMENT_TEAM` (or select your Team in Xcode Signing & Capabilities).
+3. Select the **Recura** scheme and any iPhone Simulator, then press **⌘R**.
+4. When testing against a local Docker backend on your Mac, enter `http://localhost:8080` (or your mapped port) on the Server Setup screen and confirm the local-network HTTP consent toggle.
+
+### Local Verification
+
+```bash
+# Verify catalog SVG icons are synced and run iOS Simulator unit tests
+make check-ios
+
+# Re-sync catalog/icons/*.svg into ios/Recura/Resources/Assets.xcassets after adding services
+python3 ios/scripts/sync_catalog_icons.py
+```
+
+---
+
 ## Local Development
 
 Prerequisites: **.NET 10 SDK**, **Node.js 22+**, and **Docker** (for PostgreSQL).
@@ -173,6 +197,7 @@ All architectural decisions, domain rules, and implementation plans are versione
 - [`docs/DATABASE.md`](./docs/DATABASE.md) — PostgreSQL ERD and table definitions
 - [`docs/ROADMAP.md`](./docs/ROADMAP.md) — Phased implementation plan (Vertical Slices)
 - [`docs/PLAN_PHASE8_ANDROID.md`](./docs/PLAN_PHASE8_ANDROID.md) — Native Android architecture and delivery plan
+- [`docs/PLAN_PHASE9_IOS.md`](./docs/PLAN_PHASE9_IOS.md) — Native iOS (SwiftUI + Liquid Glass) architecture and delivery plan
 - [`docs/BRAND.md`](./docs/BRAND.md) — Brand guidelines, color tokens, and asset map
 - [`AGENTS.md`](./AGENTS.md) — Strict coding standards and AI agent workflow rules
 
