@@ -153,7 +153,7 @@ cd android && ./gradlew assembleRelease
 
 ## iOS App
 
-The native iOS client (`io.github.mily260.recura`, iOS 18.0+, iPhone) lives in [`ios/`](./ios) with **zero external SwiftPM dependencies**. It pairs the **Warm Ledger** content canvas with native **iOS 26 Liquid Glass** navigation chrome (gracefully falling back to flat Warm Ledger surfaces on iOS 18–25) and provides full 1:1 feature parity with Web & Android: offline-read `SwiftData` cache, `Swift Charts` (category breakdown, price history, 12-month forecast), `ASWebAuthenticationSession` OIDC (`recura://auth/callback`), Keychain JWT rotation, Face ID/Touch ID lock, private `webcal://` Apple Calendar subscription, idempotent local reminders (`UNUserNotificationCenter` + `BGAppRefreshTask`), and `WidgetKit` Home + Lock Screen widgets with Privacy Mode.
+The native iOS client (`io.github.mily260.recura`, iOS 18.0+, iPhone & adaptive **iPhone Duo**) lives in [`ios/`](./ios) with **zero external SwiftPM dependencies**. It pairs the **Warm Ledger** content canvas with native **iOS 26 Liquid Glass** navigation chrome (`.tabViewStyle(.sidebarAdaptable)`, gracefully falling back to flat Warm Ledger surfaces on iOS 18–25) and adapts seamlessly between classic/folded iPhones and unfolded **iPhone Duo** (`951×669 pt` 2-column Dashboard & Calendar+Forecast, Master-Detail Subscriptions & Settings with fold/unfold state continuity). It provides full 1:1 feature parity with Web & Android: offline-read `SwiftData` cache, `Swift Charts` (category breakdown, price history, 12-month forecast), `ASWebAuthenticationSession` OIDC (`recura://auth/callback`), Keychain JWT rotation, Face ID/Touch ID lock, private `webcal://` Apple Calendar subscription, idempotent local reminders (`UNUserNotificationCenter` + `BGAppRefreshTask`), and `WidgetKit` Home + Lock Screen widgets with Privacy Mode.
 
 ### Opening & Running in Xcode
 
@@ -198,6 +198,7 @@ All architectural decisions, domain rules, and implementation plans are versione
 - [`docs/ROADMAP.md`](./docs/ROADMAP.md) — Phased implementation plan (Vertical Slices)
 - [`docs/PLAN_PHASE8_ANDROID.md`](./docs/PLAN_PHASE8_ANDROID.md) — Native Android architecture and delivery plan
 - [`docs/PLAN_PHASE9_IOS.md`](./docs/PLAN_PHASE9_IOS.md) — Native iOS (SwiftUI + Liquid Glass) architecture and delivery plan
+- [`docs/PLAN_PHASE10_IPHONE_DUO.md`](./docs/PLAN_PHASE10_IPHONE_DUO.md) — Adaptive iPhone Duo (foldable) layout plan
 - [`docs/BRAND.md`](./docs/BRAND.md) — Brand guidelines, color tokens, and asset map
 - [`AGENTS.md`](./AGENTS.md) — Strict coding standards and AI agent workflow rules
 

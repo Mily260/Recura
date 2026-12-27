@@ -7,6 +7,7 @@ struct DashboardView: View {
     let privacyMode: Bool
     let onOpenSubscription: (String) -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var upcomingHorizon: UpcomingHorizon = .days7
 
     private enum UpcomingHorizon: String, CaseIterable, Identifiable {
@@ -16,17 +17,21 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if store.isOffline {
-                    OfflineBannerView(lastSyncedAt: store.lastSyncedAt)
-                }
+        Group {
+            if horizontalSizeClass == .regular, let dashboard = store.dashboard {
+                regularTwoColumnLayout(dashboard)
+            } else {
+                compactSingleColumnLayout
+            }
+        }
+        .background(RecuraColors.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+    }
 
-                if let errorMessage = store.errorMessage, !store.isOffline {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(RecuraColors.danger)
-                }
+    private var compactSingleColumnLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                statusBanners
 
                 if let dashboard = store.dashboard {
                     if !dashboard.missingCurrencies.isEmpty {
@@ -58,10 +63,66 @@ struct DashboardView: View {
             }
             .padding(20)
         }
-        .background(RecuraColors.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
         .refreshable {
             await store.refreshAll()
+        }
+    }
+
+    private func regularTwoColumnLayout(_ dashboard: DashboardDTO) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    statusBanners
+                    if !dashboard.missingCurrencies.isEmpty {
+                        missingCurrencyBanner(dashboard.missingCurrencies)
+                    }
+
+                    heroSpendSection(dashboard)
+                    HairlineDivider()
+                    monthlyProgressSection(dashboard)
+
+                    if !dashboard.categoryBreakdown.isEmpty {
+                        HairlineDivider()
+                        categoryBreakdownSection(dashboard)
+                    }
+                }
+                .padding(24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .refreshable {
+                await store.refreshAll()
+            }
+
+            VerticalHairlineDivider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    upcomingPaymentsSection(dashboard)
+
+                    if !store.priceChanges.isEmpty {
+                        HairlineDivider()
+                        recentPriceChangesSection
+                    }
+                }
+                .padding(24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .refreshable {
+                await store.refreshAll()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusBanners: some View {
+        if store.isOffline {
+            OfflineBannerView(lastSyncedAt: store.lastSyncedAt)
+        }
+
+        if let errorMessage = store.errorMessage, !store.isOffline {
+            Label(errorMessage, systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+                .foregroundStyle(RecuraColors.danger)
         }
     }
 

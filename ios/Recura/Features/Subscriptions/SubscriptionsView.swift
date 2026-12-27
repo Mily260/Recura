@@ -3,7 +3,9 @@ import SwiftUI
 struct SubscriptionsView: View {
     @Bindable var store: LedgerStore
     let privacyMode: Bool
+    var selectedSubscriptionId: String? = nil
     let onOpenSubscription: (String) -> Void
+    var onSubscriptionDeleted: ((String) -> Void)? = nil
 
     @State private var pendingDelete: SubscriptionDTO?
 
@@ -44,7 +46,9 @@ struct SubscriptionsView: View {
                             subscriptionRow(sub, priceChange: priceChanges[sub.id])
                         }
                         .buttonStyle(.plain)
-                        .listRowBackground(RecuraColors.background)
+                        .listRowBackground(
+                            selectedSubscriptionId == sub.id ? RecuraColors.accentSoft : RecuraColors.background
+                        )
                         .listRowSeparatorTint(RecuraColors.border)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
@@ -89,7 +93,11 @@ struct SubscriptionsView: View {
         ) { sub in
             Button("action_delete", role: .destructive) {
                 pendingDelete = nil
-                Task { _ = await store.deleteSubscription(id: sub.id) }
+                Task {
+                    if await store.deleteSubscription(id: sub.id) {
+                        onSubscriptionDeleted?(sub.id)
+                    }
+                }
             }
             Button("action_cancel", role: .cancel) {
                 pendingDelete = nil

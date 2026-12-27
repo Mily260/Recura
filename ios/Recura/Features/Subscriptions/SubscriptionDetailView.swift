@@ -6,6 +6,7 @@ struct SubscriptionDetailView: View {
     let subscriptionId: String
     let store: LedgerStore
     let privacyMode: Bool
+    var onDeleted: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var detail: SubscriptionDetailBundle?
@@ -68,7 +69,11 @@ struct SubscriptionDetailView: View {
                     Button("action_delete", role: .destructive) {
                         Task {
                             if await store.deleteSubscription(id: sub.id) {
-                                dismiss()
+                                if let onDeleted {
+                                    onDeleted()
+                                } else {
+                                    dismiss()
+                                }
                             }
                         }
                     }

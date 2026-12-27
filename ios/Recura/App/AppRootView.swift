@@ -148,11 +148,16 @@ struct AppRootView: View {
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selectedTab: RecuraTab = .dashboard
     @State private var dashboardPath: [String] = []
-    @State private var subscriptionsPath: [String] = []
     @State private var calendarPath: [String] = []
+    @State private var adaptiveNav = AdaptiveNavigationState()
     @State private var showCreateSubscription = false
+
+    private var isRegularWidth: Bool {
+        horizontalSizeClass == .regular
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -181,24 +186,7 @@ struct AppRootView: View {
             }
 
             Tab(value: RecuraTab.subscriptions) {
-                NavigationStack(path: $subscriptionsPath) {
-                    SubscriptionsView(
-                        store: ledgerStore,
-                        privacyMode: privacyMode,
-                        onOpenSubscription: { id in subscriptionsPath.append(id) }
-                    )
-                    .ledgerToolbar(
-                        privacyMode: $privacyMode,
-                        onAddSubscription: { showCreateSubscription = true }
-                    )
-                    .navigationDestination(for: String.self) { subId in
-                        SubscriptionDetailView(
-                            subscriptionId: subId,
-                            store: ledgerStore,
-                            privacyMode: privacyMode
-                        )
-                    }
-                }
+                subscriptionsTabContent
             } label: {
                 Label(RecuraTab.subscriptions.titleKey, systemImage: RecuraTab.subscriptions.systemImage)
             }
@@ -226,6 +214,122 @@ struct AppRootView: View {
             }
 
             Tab(value: RecuraTab.settings) {
+                settingsTabContent
+            } label: {
+                Label(RecuraTab.settings.titleKey, systemImage: RecuraTab.settings.systemImage)
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .recuraTabBarMinimizeOnScroll()
+        .sheet(isPresented: $showCreateSubscription) {
+            SubscriptionFormView(
+                store: ledgerStore,
+                defaultCurrency: user.baseCurrency,
+                editing: nil
+            )
+        }
+        .onAppear {
+            adaptiveNav.syncForSizeClassChange(isRegular: isRegularWidth)
+        }
+        .onChange(of: horizontalSizeClass) { _, newValue in
+            adaptiveNav.syncForSizeClassChange(isRegular: newValue == .regular)
+        }
+        .onChange(of: adaptiveNav.subscriptionsPath) { _, newPath in
+            if !isRegularWidth {
+                adaptiveNav.selectedSubscriptionId = newPath.last
+            }
+        }
+        .onChange(of: adaptiveNav.settingsPath) { _, newPath in
+            if !isRegularWidth {
+                adaptiveNav.selectedSettingsDestination = newPath.last
+                adaptiveNav.hasExplicitSettingsSelection = !newPath.isEmpty
+            }
+        }
+        .onChange(of: deepLinkedSubscriptionId) { _, newId in
+            guard let subId = newId else { return }
+            if isRegularWidth {
+                selectedTab = .subscriptions
+                adaptiveNav.selectSubscription(subId, isRegular: true)
+            } else {
+                selectedTab = .dashboard
+                dashboardPath = [subId]
+            }
+            deepLinkedSubscriptionId = nil
+        }
+    }
+
+    @ViewBuilder
+    private var subscriptionsTabContent: some View {
+        if isRegularWidth {
+            HStack(spacing: 0) {
+                NavigationStack {
+                    SubscriptionsView(
+                        store: ledgerStore,
+                        privacyMode: privacyMode,
+                        selectedSubscriptionId: adaptiveNav.selectedSubscriptionId,
+                        onOpenSubscription: { id in adaptiveNav.selectSubscription(id, isRegular: true) },
+                        onSubscriptionDeleted: { id in adaptiveNav.handleSubscriptionDeleted(id) }
+                    )
+                    .ledgerToolbar(
+                        privacyMode: $privacyMode,
+                        onAddSubscription: { showCreateSubscription = true }
+                    )
+                }
+                .frame(width: 400)
+
+                VerticalHairlineDivider()
+
+                NavigationStack {
+                    if let subId = adaptiveNav.selectedSubscriptionId,
+                       ledgerStore.subscription(byId: subId) != nil {
+                        SubscriptionDetailView(
+                            subscriptionId: subId,
+                            store: ledgerStore,
+                            privacyMode: privacyMode,
+                            onDeleted: { adaptiveNav.handleSubscriptionDeleted(subId) }
+                        )
+                        .id(subId)
+                    } else {
+                        ContentUnavailableView(
+                            "detail_select_subscription_title",
+                            systemImage: "rectangle.stack",
+                            description: Text("detail_select_subscription_body")
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(RecuraColors.background.ignoresSafeArea())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .background(RecuraColors.background.ignoresSafeArea())
+        } else {
+            NavigationStack(path: $adaptiveNav.subscriptionsPath) {
+                SubscriptionsView(
+                    store: ledgerStore,
+                    privacyMode: privacyMode,
+                    onOpenSubscription: { id in adaptiveNav.selectSubscription(id, isRegular: false) },
+                    onSubscriptionDeleted: { id in adaptiveNav.handleSubscriptionDeleted(id) }
+                )
+                .ledgerToolbar(
+                    privacyMode: $privacyMode,
+                    onAddSubscription: { showCreateSubscription = true }
+                )
+                .navigationDestination(for: String.self) { subId in
+                    SubscriptionDetailView(
+                        subscriptionId: subId,
+                        store: ledgerStore,
+                        privacyMode: privacyMode
+                    )
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var settingsTabContent: some View {
+        if isRegularWidth {
+            let activeDestination = adaptiveNav.selectedSettingsDestination ?? .profile
+            HStack(spacing: 0) {
                 NavigationStack {
                     SettingsHubView(
                         user: user,
@@ -237,28 +341,59 @@ struct AppRootView: View {
                         biometricAvailable: biometricAvailable,
                         biometricLockEnabled: $biometricLockEnabled,
                         localRemindersEnabled: $localRemindersEnabled,
+                        isSplitLayout: true,
+                        selectedDestination: activeDestination,
+                        onSelectDestination: { dest in adaptiveNav.selectSettings(dest, isRegular: true) },
                         onUserUpdated: onUserUpdated,
                         onSignOut: onSignOut,
                         onChangeServer: onChangeServer
                     )
                 }
-            } label: {
-                Label(RecuraTab.settings.titleKey, systemImage: RecuraTab.settings.systemImage)
+                .frame(width: 370)
+
+                VerticalHairlineDivider()
+
+                NavigationStack {
+                    SettingsDetailRouterView(
+                        destination: activeDestination,
+                        user: user,
+                        serverConfig: serverConfig,
+                        ledgerStore: ledgerStore,
+                        settingsStore: settingsStore,
+                        onUserUpdated: onUserUpdated
+                    )
+                    .id(activeDestination)
+                }
+                .frame(maxWidth: .infinity)
             }
-        }
-        .recuraTabBarMinimizeOnScroll()
-        .sheet(isPresented: $showCreateSubscription) {
-            SubscriptionFormView(
-                store: ledgerStore,
-                defaultCurrency: user.baseCurrency,
-                editing: nil
-            )
-        }
-        .onChange(of: deepLinkedSubscriptionId) { _, newId in
-            guard let subId = newId else { return }
-            selectedTab = .dashboard
-            dashboardPath = [subId]
-            deepLinkedSubscriptionId = nil
+            .background(RecuraColors.background.ignoresSafeArea())
+        } else {
+            NavigationStack(path: $adaptiveNav.settingsPath) {
+                SettingsHubView(
+                    user: user,
+                    serverConfig: serverConfig,
+                    ledgerStore: ledgerStore,
+                    settingsStore: settingsStore,
+                    themeMode: $themeMode,
+                    privacyMode: $privacyMode,
+                    biometricAvailable: biometricAvailable,
+                    biometricLockEnabled: $biometricLockEnabled,
+                    localRemindersEnabled: $localRemindersEnabled,
+                    onUserUpdated: onUserUpdated,
+                    onSignOut: onSignOut,
+                    onChangeServer: onChangeServer
+                )
+                .navigationDestination(for: SettingsDestination.self) { destination in
+                    SettingsDetailRouterView(
+                        destination: destination,
+                        user: user,
+                        serverConfig: serverConfig,
+                        ledgerStore: ledgerStore,
+                        settingsStore: settingsStore,
+                        onUserUpdated: onUserUpdated
+                    )
+                }
+            }
         }
     }
 }

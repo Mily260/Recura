@@ -52,8 +52,9 @@ struct BiometricLockView: View {
                 .font(.footnote.weight(.medium))
                 .padding(.bottom, 16)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)
+        .recuraReadableColumn()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RecuraColors.background.ignoresSafeArea())
         .task {
             await triggerBiometric()

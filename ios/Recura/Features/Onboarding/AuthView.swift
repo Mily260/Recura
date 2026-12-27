@@ -43,6 +43,7 @@ struct AuthView: View {
                 }
             }
             .padding(20)
+            .recuraReadableColumn()
         }
         .background(RecuraColors.background.ignoresSafeArea())
         .sheet(isPresented: $showForgotSheet, onDismiss: onClearResetSent) {

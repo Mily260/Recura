@@ -2215,6 +2215,39 @@
         }
       }
     },
+    "detail_select_subscription_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a service from the list on the left to inspect its billing details, lifetime spend, and price history."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz usługę z listy po lewej, aby zobaczyć szczegóły rozliczeń, łączne wydatki i historię cen."
+          }
+        }
+      }
+    },
+    "detail_select_subscription_title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a subscription"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz subskrypcję"
+          }
+        }
+      }
+    },
     "detail_trial_end" : {
       "extractionState" : "stale",
       "localizations" : {

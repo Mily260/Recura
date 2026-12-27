@@ -9,6 +9,7 @@ struct CalendarForecastView: View {
     let privacyMode: Bool
     let onOpenSubscription: (String) -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var mode: ViewMode = .calendar
     @State private var showFeedSheet = false
 
@@ -19,17 +20,38 @@ struct CalendarForecastView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if store.isOffline {
-                    OfflineBannerView(lastSyncedAt: store.lastSyncedAt)
+        Group {
+            if horizontalSizeClass == .regular {
+                regularTwoColumnLayout
+            } else {
+                compactLayout
+            }
+        }
+        .background(RecuraColors.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showFeedSheet = true
+                } label: {
+                    Image(systemName: "calendar.badge.plus")
                 }
+                .accessibilityLabel(Text("ical_feed_title"))
+            }
+        }
+        .sheet(isPresented: $showFeedSheet) {
+            ICalFeedSheet(store: store, serverBaseUrl: serverBaseUrl)
+                .presentationDetents([.medium, .large])
+        }
+        .task {
+            await store.loadInitialIfNeeded()
+        }
+    }
 
-                if let errorMessage = store.errorMessage, !store.isOffline {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(RecuraColors.danger)
-                }
+    private var compactLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                statusBanners
 
                 Picker("calendar_mode_picker", selection: $mode) {
                     Text("calendar_tab_calendar").tag(ViewMode.calendar)
@@ -46,27 +68,62 @@ struct CalendarForecastView: View {
             }
             .padding(20)
         }
-        .background(RecuraColors.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showFeedSheet = true
-                } label: {
-                    Image(systemName: "calendar.badge.plus")
-                }
-                .accessibilityLabel(Text("ical_feed_title"))
-            }
-        }
         .refreshable {
             await store.refreshAll()
         }
-        .sheet(isPresented: $showFeedSheet) {
-            ICalFeedSheet(store: store, serverBaseUrl: serverBaseUrl)
-                .presentationDetents([.medium, .large])
+    }
+
+    private var regularTwoColumnLayout: some View {
+        let items = store.calendar?.items ?? []
+        let itemsByDate = Dictionary(grouping: items, by: \.date)
+        let displayedItems: [CalendarItemDTO] = if let selected = store.selectedDate {
+            itemsByDate[selected] ?? []
+        } else {
+            items.sorted { $0.date < $1.date }
         }
-        .task {
-            await store.loadInitialIfNeeded()
+        let currency = store.calendar?.baseCurrency ?? baseCurrencyFallback
+
+        return HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    statusBanners
+                    monthHeader
+                    monthGrid(itemsByDate: itemsByDate)
+                }
+                .padding(24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .refreshable {
+                await store.refreshAll()
+            }
+
+            VerticalHairlineDivider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    chargesSection(displayedItems: displayedItems, currency: currency)
+                    HairlineDivider()
+                    forecastSection
+                }
+                .padding(24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .refreshable {
+                await store.refreshAll()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusBanners: some View {
+        if store.isOffline {
+            OfflineBannerView(lastSyncedAt: store.lastSyncedAt)
+        }
+
+        if let errorMessage = store.errorMessage, !store.isOffline {
+            Label(errorMessage, systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+                .foregroundStyle(RecuraColors.danger)
         }
     }
 
@@ -82,44 +139,51 @@ struct CalendarForecastView: View {
         let currency = store.calendar?.baseCurrency ?? baseCurrencyFallback
 
         return VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Button {
-                    Task { await store.previousMonth() }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(RecuraColors.text)
-                        .frame(width: 34, height: 34)
-                        .recuraGlassSurface(in: Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("calendar_previous_month"))
-
-                Spacer()
-
-                Text(store.selectedMonth.localizedTitle())
-                    .font(RecuraTypography.screenTitle)
-                    .foregroundStyle(RecuraColors.text)
-
-                Spacer()
-
-                Button {
-                    Task { await store.nextMonth() }
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(RecuraColors.text)
-                        .frame(width: 34, height: 34)
-                        .recuraGlassSurface(in: Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("calendar_next_month"))
-            }
-
+            monthHeader
             monthGrid(itemsByDate: itemsByDate)
-
             HairlineDivider()
+            chargesSection(displayedItems: displayedItems, currency: currency)
+        }
+    }
 
+    private var monthHeader: some View {
+        HStack {
+            Button {
+                Task { await store.previousMonth() }
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(RecuraColors.text)
+                    .frame(width: 34, height: 34)
+                    .recuraGlassSurface(in: Circle(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("calendar_previous_month"))
+
+            Spacer()
+
+            Text(store.selectedMonth.localizedTitle())
+                .font(RecuraTypography.screenTitle)
+                .foregroundStyle(RecuraColors.text)
+
+            Spacer()
+
+            Button {
+                Task { await store.nextMonth() }
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(RecuraColors.text)
+                    .frame(width: 34, height: 34)
+                    .recuraGlassSurface(in: Circle(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("calendar_next_month"))
+        }
+    }
+
+    private func chargesSection(displayedItems: [CalendarItemDTO], currency: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 if let selected = store.selectedDate {
                     Text(BillingFormatters.shortDate(selected))
@@ -480,6 +544,7 @@ private struct ICalFeedSheet: View {
                 Spacer()
             }
             .padding(20)
+            .recuraReadableColumn()
             .background(RecuraColors.background.ignoresSafeArea())
             .navigationTitle("ical_feed_title")
             .navigationBarTitleDisplayMode(.inline)

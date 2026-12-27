@@ -104,6 +104,7 @@ struct ServerSetupView: View {
                 .disabled(isBusy || urlInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (needsLanHttpConsent && !allowLanHttp))
             }
             .padding(20)
+            .recuraReadableColumn()
         }
         .background(RecuraColors.background.ignoresSafeArea())
         .onChange(of: initialUrl) { _, newValue in

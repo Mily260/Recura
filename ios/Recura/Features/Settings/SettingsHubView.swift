@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum SettingsDestination: Hashable {
+enum SettingsDestination: String, CaseIterable, Hashable, Sendable {
     case profile
     case categories
     case paymentMethods
@@ -8,6 +8,38 @@ enum SettingsDestination: Hashable {
     case apiTokens
     case oidcAdmin
     case dataPortability
+}
+
+struct SettingsDetailRouterView: View {
+    let destination: SettingsDestination
+    let user: UserProfileDTO
+    let serverConfig: ServerConfig
+    let ledgerStore: LedgerStore
+    let settingsStore: SettingsStore
+    let onUserUpdated: (UserProfileDTO) -> Void
+
+    var body: some View {
+        switch destination {
+        case .profile:
+            ProfileSettingsView(
+                user: user,
+                store: settingsStore,
+                onUserUpdated: onUserUpdated
+            )
+        case .categories:
+            CategoriesSettingsView(ledgerStore: ledgerStore, settingsStore: settingsStore)
+        case .paymentMethods:
+            PaymentMethodsSettingsView(ledgerStore: ledgerStore, settingsStore: settingsStore)
+        case .notifications:
+            NotificationsSettingsView(store: settingsStore)
+        case .apiTokens:
+            ApiTokensSettingsView(store: settingsStore)
+        case .oidcAdmin:
+            OidcAdminSettingsView(serverUrl: serverConfig.baseUrl, store: settingsStore)
+        case .dataPortability:
+            DataPortabilityView(store: settingsStore)
+        }
+    }
 }
 
 struct SettingsHubView: View {
@@ -20,6 +52,9 @@ struct SettingsHubView: View {
     let biometricAvailable: Bool
     @Binding var biometricLockEnabled: Bool
     @Binding var localRemindersEnabled: Bool
+    var isSplitLayout: Bool = false
+    var selectedDestination: SettingsDestination? = nil
+    var onSelectDestination: ((SettingsDestination) -> Void)? = nil
     let onUserUpdated: (UserProfileDTO) -> Void
     let onSignOut: () -> Void
     let onChangeServer: () -> Void
@@ -72,61 +107,47 @@ struct SettingsHubView: View {
             .listRowBackground(RecuraColors.surface)
 
             Section("settings_manage_section") {
-                NavigationLink(value: SettingsDestination.profile) {
-                    settingsRow(
-                        title: "settings_item_profile",
-                        subtitle: "\(user.baseCurrency) · \(user.timezone)",
-                        systemImage: "person.crop.circle"
-                    )
-                }
-
-                NavigationLink(value: SettingsDestination.categories) {
-                    settingsRow(
-                        title: "settings_item_categories",
-                        badge: "\(ledgerStore.categories.count)",
-                        systemImage: "tag"
-                    )
-                }
-
-                NavigationLink(value: SettingsDestination.paymentMethods) {
-                    settingsRow(
-                        title: "settings_item_payment_methods",
-                        badge: "\(ledgerStore.paymentMethods.count)",
-                        systemImage: "creditcard"
-                    )
-                }
-
-                NavigationLink(value: SettingsDestination.notifications) {
-                    settingsRow(
-                        title: "settings_item_notifications",
-                        systemImage: "bell.badge"
-                    )
-                }
-
-                NavigationLink(value: SettingsDestination.apiTokens) {
-                    settingsRow(
-                        title: "settings_item_api_tokens",
-                        systemImage: "key"
-                    )
-                }
-
+                destinationRow(
+                    .profile,
+                    title: "settings_item_profile",
+                    subtitle: "\(user.baseCurrency) · \(user.timezone)",
+                    systemImage: "person.crop.circle"
+                )
+                destinationRow(
+                    .categories,
+                    title: "settings_item_categories",
+                    badge: "\(ledgerStore.categories.count)",
+                    systemImage: "tag"
+                )
+                destinationRow(
+                    .paymentMethods,
+                    title: "settings_item_payment_methods",
+                    badge: "\(ledgerStore.paymentMethods.count)",
+                    systemImage: "creditcard"
+                )
+                destinationRow(
+                    .notifications,
+                    title: "settings_item_notifications",
+                    systemImage: "bell.badge"
+                )
+                destinationRow(
+                    .apiTokens,
+                    title: "settings_item_api_tokens",
+                    systemImage: "key"
+                )
                 if user.isAdmin {
-                    NavigationLink(value: SettingsDestination.oidcAdmin) {
-                        settingsRow(
-                            title: "settings_item_oidc_admin",
-                            systemImage: "person.badge.shield.checkmark"
-                        )
-                    }
-                }
-
-                NavigationLink(value: SettingsDestination.dataPortability) {
-                    settingsRow(
-                        title: "settings_item_data",
-                        systemImage: "arrow.up.arrow.down.circle"
+                    destinationRow(
+                        .oidcAdmin,
+                        title: "settings_item_oidc_admin",
+                        systemImage: "person.badge.shield.checkmark"
                     )
                 }
+                destinationRow(
+                    .dataPortability,
+                    title: "settings_item_data",
+                    systemImage: "arrow.up.arrow.down.circle"
+                )
             }
-            .listRowBackground(RecuraColors.surface)
 
             Section {
                 Button("action_change_server", action: onChangeServer)
@@ -140,33 +161,37 @@ struct SettingsHubView: View {
         .scrollContentBackground(.hidden)
         .background(RecuraColors.background.ignoresSafeArea())
         .navigationTitle("nav_settings")
-        .navigationDestination(for: SettingsDestination.self) { destination in
-            switch destination {
-            case .profile:
-                ProfileSettingsView(
-                    user: user,
-                    store: settingsStore,
-                    onUserUpdated: onUserUpdated
-                )
-            case .categories:
-                CategoriesSettingsView(ledgerStore: ledgerStore, settingsStore: settingsStore)
-            case .paymentMethods:
-                PaymentMethodsSettingsView(ledgerStore: ledgerStore, settingsStore: settingsStore)
-            case .notifications:
-                NotificationsSettingsView(store: settingsStore)
-            case .apiTokens:
-                ApiTokensSettingsView(store: settingsStore)
-            case .oidcAdmin:
-                OidcAdminSettingsView(serverUrl: serverConfig.baseUrl, store: settingsStore)
-            case .dataPortability:
-                DataPortabilityView(store: settingsStore)
-            }
-        }
         .alert("confirm_sign_out_title", isPresented: $showSignOutConfirm) {
             Button("action_sign_out", role: .destructive, action: onSignOut)
             Button("action_cancel", role: .cancel) {}
         } message: {
             Text("confirm_sign_out_message")
+        }
+    }
+
+    @ViewBuilder
+    private func destinationRow(
+        _ destination: SettingsDestination,
+        title: LocalizedStringKey,
+        subtitle: String? = nil,
+        badge: String? = nil,
+        systemImage: String
+    ) -> some View {
+        let isSelected = isSplitLayout && selectedDestination == destination
+        if isSplitLayout {
+            Button {
+                onSelectDestination?(destination)
+            } label: {
+                settingsRow(title: title, subtitle: subtitle, badge: badge, systemImage: systemImage)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(isSelected ? RecuraColors.accentSoft : RecuraColors.surface)
+        } else {
+            NavigationLink(value: destination) {
+                settingsRow(title: title, subtitle: subtitle, badge: badge, systemImage: systemImage)
+            }
+            .listRowBackground(RecuraColors.surface)
         }
     }
 

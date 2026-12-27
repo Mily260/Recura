@@ -53,6 +53,21 @@ extension View {
             self
         }
     }
+
+    /// Constrains content to a comfortable reading column on wide unfolded displays (e.g. iPhone Duo 951pt).
+    func recuraReadableColumn(maxWidth: CGFloat = 520) -> some View {
+        self
+            .frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+struct VerticalHairlineDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(RecuraColors.border)
+            .frame(width: 1)
+    }
 }
 
 struct RecuraGlassGroup<Content: View>: View {
