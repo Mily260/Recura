@@ -474,6 +474,7 @@
       "notifications": "Notifications",
       "taxonomies": "Categories & payments",
       "data": "Data & backups",
+      "admin": "Administration",
       "sso": "SSO / OIDC"
     }
   },
@@ -632,5 +633,207 @@
     "deleteAria": "Delete {{name}}",
     "confirmDeleteAria": "Confirm deleting {{name}}",
     "saveError": "Could not save OIDC provider. Check the issuer URL, slug, and scopes."
+  },
+  "admin": {
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "refresh": "Refresh",
+    "subtabsLabel": "Administration sections",
+    "subtabs": {
+      "users": "Users",
+      "workers": "Background workers",
+      "logs": "Notification logs",
+      "sso": "SSO / OIDC"
+    },
+    "users": {
+      "title": "Instance users",
+      "subtitle": "Manage accounts, administrator roles, active sessions, and invitations.",
+      "loadError": "Could not load users.",
+      "createError": "Could not create user account.",
+      "actionError": "Action failed. Please try again.",
+      "stats": {
+        "total": "Total users",
+        "admins": "Administrators",
+        "sessions": "Active sessions",
+        "apiTokens": "Active PATs"
+      },
+      "createTitle": "Add user",
+      "onboardingMode": "Onboarding method",
+      "modeInvite": "Email invite",
+      "modePassword": "Initial password",
+      "smtpFallbackNote": "SMTP / PUBLIC_BASE_URL not configured — using manual password.",
+      "emailLabel": "Email address",
+      "passwordLabel": "Initial password",
+      "passwordPlaceholder": "At least 8 characters",
+      "inviteLinkHint": "A 24-hour password setup link will be sent via SMTP. No account is saved if delivery fails.",
+      "currencyLabel": "Base currency",
+      "localeLabel": "Language",
+      "grantAdminLabel": "Grant administrator role",
+      "creating": "Creating…",
+      "inviteButton": "Send invite",
+      "createButton": "Create user",
+      "createdInvited": "Invitation sent to {{email}}.",
+      "createdWithPassword": "Created account for {{email}}.",
+      "roleGranted": "Granted administrator role to {{email}}.",
+      "roleRevoked": "Revoked administrator role from {{email}}.",
+      "resetEmailSent": "Password reset link sent to {{email}}.",
+      "sessionsRevoked": "Revoked {{sessions}} session(s) and {{tokens}} PAT(s) for {{email}}.",
+      "deleted": "Deleted account {{email}}.",
+      "badgeAdmin": "Admin",
+      "badgeYou": "You",
+      "authPassword": "Password",
+      "authPendingInvite": "Invite pending",
+      "usageSubs": "{{count}} subs",
+      "usageChannels": "{{count}} channels",
+      "usageSessions": "{{count}} sessions",
+      "usageTokens": "{{count}} PATs",
+      "columns": {
+        "user": "User",
+        "auth": "Sign-in",
+        "usage": "Activity",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "promoteButton": "Make admin",
+      "demoteButton": "Remove admin",
+      "grantAdminAria": "Grant admin role to {{email}}",
+      "revokeAdminAria": "Revoke admin role from {{email}}",
+      "cannotChangeOwnRole": "You cannot modify your own administrator role.",
+      "pinnedAdminHint": "Pinned via ADMIN_EMAIL environment variable.",
+      "sendResetButton": "Send reset",
+      "sendResetAria": "Send password reset email to {{email}}",
+      "revokeSessionsButton": "Sign out",
+      "revokeSessionsAria": "Revoke sessions for {{email}}",
+      "deleteButton": "Delete",
+      "deleteAria": "Delete account {{email}}",
+      "cannotDeleteSelf": "You cannot delete the currently signed-in account.",
+      "revokeDialog": {
+        "title": "Force sign-out",
+        "description": "Revoke all active refresh tokens for {{email}}. Active web and mobile sessions will stop refreshing immediately.",
+        "includePatLabel": "Also revoke Personal Access Tokens (PAT)",
+        "includePatHint": "Active PATs for this user: {{count}}",
+        "confirm": "Revoke sessions",
+        "confirming": "Revoking…"
+      },
+      "deleteDialog": {
+        "title": "Delete user account",
+        "description": "Permanently delete {{email}} along with all subscriptions, payment history, notification channels, and tokens? This cannot be undone.",
+        "confirm": "Delete account",
+        "confirming": "Deleting…"
+      }
+    },
+    "workers": {
+      "title": "Background workers",
+      "subtitle": "Inspect schedule status, trigger manual runs, and review execution history.",
+      "loadError": "Could not load background workers.",
+      "triggerError": "Could not trigger worker.",
+      "unknownError": "Unknown error",
+      "names": {
+        "exchange-rate-sync": "Exchange rate sync",
+        "billing-cycle": "Billing cycle processor",
+        "notification": "Notification dispatcher"
+      },
+      "shortNames": {
+        "exchange-rate-sync": "Exchange rates",
+        "billing-cycle": "Billing cycle",
+        "notification": "Notifications"
+      },
+      "status": {
+        "Idle": "Idle",
+        "Running": "Running",
+        "Succeeded": "Succeeded",
+        "Failed": "Failed"
+      },
+      "trigger": {
+        "Scheduled": "Scheduled",
+        "Manual": "Manual"
+      },
+      "metrics": {
+        "ratesSynced": "Rates synced",
+        "paymentsRecorded": "Payments recorded",
+        "trialsConverted": "Trials converted",
+        "subscriptionsSkippedForMissingRate": "Skipped (missing rate)",
+        "sentCount": "Sent",
+        "failedCount": "Failed",
+        "skippedDuplicateCount": "Skipped duplicates"
+      },
+      "scheduleLabel": "Schedule",
+      "disabledInConfig": "Disabled in config",
+      "intervalHours": "Every {{count}} h",
+      "intervalMinutes": "Every {{count}} min",
+      "lastRunLabel": "Last run",
+      "neverRun": "Never",
+      "durationLabel": "Duration",
+      "runNow": "Run now",
+      "runningNow": "Running…",
+      "runNowAria": "Run {{name}} now",
+      "runSucceeded": "{{name}} finished — {{summary}}",
+      "runFailed": "{{name}} failed: {{error}}",
+      "historyTitle": "Recent executions",
+      "filterLabel": "Filter history by worker",
+      "filterAll": "All",
+      "historyEmpty": "No worker runs recorded yet.",
+      "columns": {
+        "started": "Started",
+        "worker": "Worker",
+        "trigger": "Trigger",
+        "status": "Status",
+        "duration": "Duration",
+        "details": "Summary / Error"
+      }
+    },
+    "logs": {
+      "title": "Notification delivery logs",
+      "subtitle": "Inspect recent delivery failures across all users and retry or clean up old errors.",
+      "failedBadge": "{{count}} failed",
+      "runWorkerButton": "Run NotificationWorker",
+      "purgeButton": "Purge failed > 30d",
+      "workerTriggered": "NotificationWorker finished: {{sent}} sent, {{failed}} failed.",
+      "purgedSuccess": "Removed {{count}} failed log(s) older than {{days}} days.",
+      "purgeError": "Could not purge old failed logs.",
+      "loadError": "Could not load notification logs.",
+      "empty": "No notification logs match the current filters.",
+      "targetFallback": "System alert",
+      "filters": {
+        "statusLabel": "Status",
+        "channelLabel": "Channel",
+        "allChannels": "All channels",
+        "searchLabel": "Search user email",
+        "searchPlaceholder": "Filter by email…"
+      },
+      "status": {
+        "All": "All statuses",
+        "Failed": "Failed only",
+        "Sent": "Sent",
+        "Pending": "Pending"
+      },
+      "channels": {
+        "Email": "Email (SMTP)",
+        "Webhook": "Webhook",
+        "WebPush": "Web Push"
+      },
+      "kind": {
+        "Renewal": "Renewal",
+        "TrialEnding": "Trial ending",
+        "CardExpiring": "Card expiring"
+      },
+      "columns": {
+        "time": "Timestamp",
+        "user": "User",
+        "target": "Subject",
+        "channel": "Channel",
+        "status": "Status",
+        "error": "Error"
+      },
+      "paginationSummary": "Page {{page}} of {{totalPages}} ({{totalCount}} total)",
+      "prevPage": "Previous",
+      "nextPage": "Next",
+      "purgeDialog": {
+        "title": "Purge old failed logs",
+        "description": "Delete all failed notification logs older than 30 days? Delivered (Sent) and Pending logs are never touched.",
+        "confirm": "Purge old failures",
+        "confirming": "Purging…"
+      }
+    }
   }
 }

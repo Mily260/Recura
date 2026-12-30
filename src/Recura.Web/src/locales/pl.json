@@ -502,6 +502,7 @@
       "notifications": "Powiadomienia",
       "taxonomies": "Kategorie i płatności",
       "data": "Dane i kopie",
+      "admin": "Administracja",
       "sso": "SSO / OIDC"
     }
   },
@@ -666,5 +667,207 @@
     "deleteAria": "Usuń {{name}}",
     "confirmDeleteAria": "Potwierdź usunięcie {{name}}",
     "saveError": "Nie udało się zapisać dostawcy OIDC. Sprawdź URL wystawcy, slug oraz zakresy."
+  },
+  "admin": {
+    "cancel": "Anuluj",
+    "loading": "Ładowanie…",
+    "refresh": "Odśwież",
+    "subtabsLabel": "Sekcje administracji",
+    "subtabs": {
+      "users": "Użytkownicy",
+      "workers": "Workery w tle",
+      "logs": "Logi powiadomień",
+      "sso": "SSO / OIDC"
+    },
+    "users": {
+      "title": "Użytkownicy instancji",
+      "subtitle": "Zarządzaj kontami, uprawnieniami administratora, aktywnymi sesjami i zaproszeniami.",
+      "loadError": "Nie udało się wczytać listy użytkowników.",
+      "createError": "Nie udało się utworzyć konta użytkownika.",
+      "actionError": "Operacja nie powiodła się. Spróbuj ponownie.",
+      "stats": {
+        "total": "Użytkownicy",
+        "admins": "Administratorzy",
+        "sessions": "Aktywne sesje",
+        "apiTokens": "Aktywne PAT-y"
+      },
+      "createTitle": "Dodaj użytkownika",
+      "onboardingMode": "Sposób utworzenia konta",
+      "modeInvite": "Zaproszenie e-mail",
+      "modePassword": "Ręczne hasło",
+      "smtpFallbackNote": "Brak konfiguracji SMTP / PUBLIC_BASE_URL — ustaw hasło ręcznie.",
+      "emailLabel": "Adres e-mail",
+      "passwordLabel": "Hasło początkowe",
+      "passwordPlaceholder": "Minimum 8 znaków",
+      "inviteLinkHint": "Na adres użytkownika zostanie wysłany jednorazowy link (ważny 24 h) do ustawienia hasła. W razie błędu SMTP konto nie zostanie zapisane.",
+      "currencyLabel": "Waluta bazowa",
+      "localeLabel": "Język",
+      "grantAdminLabel": "Nadaj rolę administratora",
+      "creating": "Tworzenie…",
+      "inviteButton": "Wyślij zaproszenie",
+      "createButton": "Utwórz konto",
+      "createdInvited": "Wysłano zaproszenie na adres {{email}}.",
+      "createdWithPassword": "Utworzono konto dla {{email}}.",
+      "roleGranted": "Nadano rolę administratora użytkownikowi {{email}}.",
+      "roleRevoked": "Odebrano rolę administratora użytkownikowi {{email}}.",
+      "resetEmailSent": "Wysłano link resetu hasła do {{email}}.",
+      "sessionsRevoked": "Unieważniono {{sessions}} sesji i {{tokens}} tokenów PAT dla {{email}}.",
+      "deleted": "Usunięto konto {{email}}.",
+      "badgeAdmin": "Admin",
+      "badgeYou": "Ty",
+      "authPassword": "Hasło",
+      "authPendingInvite": "Oczekuje na hasło",
+      "usageSubs": "{{count}} sub.",
+      "usageChannels": "{{count}} kan.",
+      "usageSessions": "{{count}} sesji",
+      "usageTokens": "{{count}} PAT",
+      "columns": {
+        "user": "Użytkownik",
+        "auth": "Logowanie",
+        "usage": "Aktywność",
+        "created": "Utworzono",
+        "actions": "Akcje"
+      },
+      "promoteButton": "Nadaj admina",
+      "demoteButton": "Odbierz admina",
+      "grantAdminAria": "Nadaj rolę administratora użytkownikowi {{email}}",
+      "revokeAdminAria": "Odbierz rolę administratora użytkownikowi {{email}}",
+      "cannotChangeOwnRole": "Nie możesz zmienić własnej roli administratora.",
+      "pinnedAdminHint": "Przypięty przez zmienną środowiskową ADMIN_EMAIL.",
+      "sendResetButton": "Reset hasła",
+      "sendResetAria": "Wyślij link resetu hasła do {{email}}",
+      "revokeSessionsButton": "Wyloguj",
+      "revokeSessionsAria": "Wymuś wylogowanie użytkownika {{email}}",
+      "deleteButton": "Usuń",
+      "deleteAria": "Usuń konto {{email}}",
+      "cannotDeleteSelf": "Nie możesz usunąć aktualnie zalogowanego konta.",
+      "revokeDialog": {
+        "title": "Wymuś wylogowanie",
+        "description": "Unieważni wszystkie aktywne tokeny odświeżania użytkownika {{email}}. Sesje Web i mobilne przestaną się odświeżać.",
+        "includePatLabel": "Unieważnij też tokeny API (PAT)",
+        "includePatHint": "Aktywne tokeny PAT tego użytkownika: {{count}}",
+        "confirm": "Unieważnij sesje",
+        "confirming": "Unieważnianie…"
+      },
+      "deleteDialog": {
+        "title": "Usuń konto użytkownika",
+        "description": "Trwale usunąć konto {{email}} wraz ze wszystkimi subskrypcjami, historią płatności, kanałami powiadomień i tokenami? Tej operacji nie można cofnąć.",
+        "confirm": "Usuń konto",
+        "confirming": "Usuwanie…"
+      }
+    },
+    "workers": {
+      "title": "Workery w tle",
+      "subtitle": "Monitoruj harmonogram, wyzwalaj ręczne uruchomienia i przeglądaj historię wykonań.",
+      "loadError": "Nie udało się wczytać statusu workerów.",
+      "triggerError": "Nie udało się uruchomić workera.",
+      "unknownError": "Nieznany błąd",
+      "names": {
+        "exchange-rate-sync": "Synchronizacja kursów walut",
+        "billing-cycle": "Przetwarzanie cykli rozliczeniowych",
+        "notification": "Wysyłka powiadomień"
+      },
+      "shortNames": {
+        "exchange-rate-sync": "Kursy walut",
+        "billing-cycle": "Cykle rozliczeń",
+        "notification": "Powiadomienia"
+      },
+      "status": {
+        "Idle": "Bezczynny",
+        "Running": "Działa",
+        "Succeeded": "Sukces",
+        "Failed": "Błąd"
+      },
+      "trigger": {
+        "Scheduled": "Harmonogram",
+        "Manual": "Ręcznie"
+      },
+      "metrics": {
+        "ratesSynced": "Zsynchronizowane kursy",
+        "paymentsRecorded": "Zaksięgowane płatności",
+        "trialsConverted": "Skonwertowane triale",
+        "subscriptionsSkippedForMissingRate": "Pominięte (brak kursu)",
+        "sentCount": "Wysłane",
+        "failedCount": "Błędy",
+        "skippedDuplicateCount": "Pominięte duplikaty"
+      },
+      "scheduleLabel": "Harmonogram",
+      "disabledInConfig": "Wyłączony w konfiguracji",
+      "intervalHours": "Co {{count}} godz.",
+      "intervalMinutes": "Co {{count}} min",
+      "lastRunLabel": "Ostatni bieg",
+      "neverRun": "Nigdy",
+      "durationLabel": "Czas trwania",
+      "runNow": "Uruchom teraz",
+      "runningNow": "Uruchamianie…",
+      "runNowAria": "Uruchom {{name}} teraz",
+      "runSucceeded": "{{name}} zakończony — {{summary}}",
+      "runFailed": "{{name}} zakończył się błędem: {{error}}",
+      "historyTitle": "Ostatnie uruchomienia",
+      "filterLabel": "Filtruj historię według workera",
+      "filterAll": "Wszystkie",
+      "historyEmpty": "Brak zarejestrowanych uruchomień workerów.",
+      "columns": {
+        "started": "Start",
+        "worker": "Worker",
+        "trigger": "Źródło",
+        "status": "Status",
+        "duration": "Czas",
+        "details": "Wynik / Błąd"
+      }
+    },
+    "logs": {
+      "title": "Historia błędów powiadomień",
+      "subtitle": "Przeglądaj błędy dostarczania ze wszystkich kont, ponawiaj wysyłkę i czyść stare wpisy.",
+      "failedBadge": "{{count}} błędów",
+      "runWorkerButton": "Uruchom NotificationWorker",
+      "purgeButton": "Wyczyść błędy > 30 dni",
+      "workerTriggered": "NotificationWorker zakończony: wysłano {{sent}}, błędów {{failed}}.",
+      "purgedSuccess": "Usunięto {{count}} nieudanych wpisów starszych niż {{days}} dni.",
+      "purgeError": "Nie udało się wyczyścić starych wpisów.",
+      "loadError": "Nie udało się wczytać logów powiadomień.",
+      "empty": "Brak logów powiadomień pasujących do filtrów.",
+      "targetFallback": "Alert systemowy",
+      "filters": {
+        "statusLabel": "Status",
+        "channelLabel": "Kanał",
+        "allChannels": "Wszystkie kanały",
+        "searchLabel": "Szukaj po e-mailu",
+        "searchPlaceholder": "Filtruj po adresie e-mail…"
+      },
+      "status": {
+        "All": "Wszystkie statusy",
+        "Failed": "Tylko błędy",
+        "Sent": "Wysłane",
+        "Pending": "Oczekujące"
+      },
+      "channels": {
+        "Email": "E-mail (SMTP)",
+        "Webhook": "Webhook",
+        "WebPush": "Web Push"
+      },
+      "kind": {
+        "Renewal": "Odnowienie",
+        "TrialEnding": "Koniec okresu próbnego",
+        "CardExpiring": "Wygasająca karta"
+      },
+      "columns": {
+        "time": "Czas",
+        "user": "Użytkownik",
+        "target": "Dotyczy",
+        "channel": "Kanał",
+        "status": "Status",
+        "error": "Błąd"
+      },
+      "paginationSummary": "Strona {{page}} z {{totalPages}} (łącznie: {{totalCount}})",
+      "prevPage": "Poprzednia",
+      "nextPage": "Następna",
+      "purgeDialog": {
+        "title": "Wyczyść stare błędy powiadomień",
+        "description": "Usunąć wszystkie nieudane wpisy powiadomień starsze niż 30 dni? Wpisy o statusie Wysłane i Oczekujące pozostaną nietknięte.",
+        "confirm": "Wyczyść błędy",
+        "confirming": "Czyszczenie…"
+      }
+    }
   }
 }

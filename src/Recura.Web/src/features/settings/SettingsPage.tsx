@@ -1,16 +1,16 @@
-import { Bell, Database, KeyRound, Tags, User, type LucideIcon } from 'lucide-react';
+import { Bell, Database, ShieldCheck, Tags, User, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import { ProfileSettings } from '../auth/ProfileSettings';
+import { ManageAdminPanel } from './ManageAdminPanel';
 import { ManageApiTokens } from './ManageApiTokens';
 import { ManageCalendarFeed } from './ManageCalendarFeed';
 import { ManageDataPortability } from './ManageDataPortability';
 import { ManageNotifications } from './ManageNotifications';
-import { ManageOidcProviders } from './ManageOidcProviders';
 import { ManageTaxonomies } from './ManageTaxonomies';
 
-type SettingsTabId = 'profile' | 'notifications' | 'taxonomies' | 'data' | 'sso';
+type SettingsTabId = 'profile' | 'notifications' | 'taxonomies' | 'data' | 'admin';
 
 interface SettingsTab {
   id: SettingsTabId;
@@ -24,7 +24,7 @@ const SETTINGS_TABS: readonly SettingsTab[] = [
   { id: 'notifications', labelKey: 'settings.tabs.notifications', Icon: Bell },
   { id: 'taxonomies', labelKey: 'settings.tabs.taxonomies', Icon: Tags },
   { id: 'data', labelKey: 'settings.tabs.data', Icon: Database },
-  { id: 'sso', labelKey: 'settings.tabs.sso', Icon: KeyRound, adminOnly: true },
+  { id: 'admin', labelKey: 'settings.tabs.admin', Icon: ShieldCheck, adminOnly: true },
 ];
 
 export interface SettingsPageProps {
@@ -105,7 +105,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
           </div>
         </div>
 
-        <div className="min-w-0 max-w-2xl">
+        <div className={`min-w-0 ${activeTab === 'admin' ? 'max-w-none' : 'max-w-2xl'}`}>
           {/* Keep all panels mounted so unsaved form drafts persist when switching tabs. */}
           <div
             id="settings-panel-profile"
@@ -147,12 +147,12 @@ export function SettingsPage({ user }: SettingsPageProps) {
           </div>
           {user.isAdmin ? (
             <div
-              id="settings-panel-sso"
+              id="settings-panel-admin"
               role="tabpanel"
-              aria-labelledby="settings-tab-sso"
-              hidden={activeTab !== 'sso'}
+              aria-labelledby="settings-tab-admin"
+              hidden={activeTab !== 'admin'}
             >
-              <ManageOidcProviders />
+              <ManageAdminPanel user={user} isActive={activeTab === 'admin'} />
             </div>
           ) : null}
         </div>
