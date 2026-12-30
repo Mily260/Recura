@@ -384,4 +384,7 @@
     <string name="widget_description">Monthly spend and upcoming subscription charges</string>
     <string name="widget_empty_state">Open Recura to sync your subscriptions.</string>
     <string name="widget_no_upcoming">No charges due in the next 30 days.</string>
+    <string name="settings_admin_web_only_title">Full admin panel on Web</string>
+    <string name="settings_admin_web_only_body">User management, background workers, and notification delivery logs are available in the Recura web app.</string>
+    <string name="settings_admin_open_web">Open in browser</string>
 </resources>

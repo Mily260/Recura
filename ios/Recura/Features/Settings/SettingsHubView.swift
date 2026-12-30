@@ -141,6 +141,26 @@ struct SettingsHubView: View {
                         title: "settings_item_oidc_admin",
                         systemImage: "person.badge.shield.checkmark"
                     )
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("settings_admin_web_only_title")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(RecuraColors.text)
+                        Text("settings_admin_web_only_body")
+                            .font(.caption)
+                            .foregroundStyle(RecuraColors.textSecondary)
+                        if let webAdminUrl = URL(
+                            string: "\(serverConfig.baseUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/")))/settings"
+                        ) {
+                            Link(destination: webAdminUrl) {
+                                Label("settings_admin_open_web", systemImage: "safari")
+                                    .font(.caption.weight(.medium))
+                            }
+                            .foregroundStyle(RecuraColors.accent)
+                            .padding(.top, 2)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(RecuraColors.surface)
                 }
                 destinationRow(
                     .dataPortability,

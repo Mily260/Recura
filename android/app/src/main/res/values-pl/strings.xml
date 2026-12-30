@@ -398,4 +398,7 @@
     <string name="widget_description">Koszt miesięczny i najbliższe płatności subskrypcji</string>
     <string name="widget_empty_state">Otwórz Recura, aby zsynchronizować subskrypcje.</string>
     <string name="widget_no_upcoming">Brak nadchodzących płatności w ciągu 30 dni.</string>
+    <string name="settings_admin_web_only_title">Pełny panel administratora w Web</string>
+    <string name="settings_admin_web_only_body">Zarządzanie użytkownikami, workery w tle i historia błędów powiadomień są dostępne w aplikacji webowej Recura.</string>
+    <string name="settings_admin_open_web">Otwórz w przeglądarce</string>
 </resources>
