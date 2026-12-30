@@ -6,8 +6,10 @@ import {
   useNotificationChannelsQuery,
   useNotificationConfigQuery,
   useNotificationLogsQuery,
+  useNotificationSummaryPreferencesQuery,
   useTestNotificationChannelMutation,
   useUpdateNotificationChannelMutation,
+  useUpdateNotificationSummaryPreferencesMutation,
   useUpsertNotificationChannelMutation,
   type NotificationChannel,
 } from '../../api/notifications';
@@ -81,6 +83,8 @@ export function ManageNotifications() {
   const configQuery = useNotificationConfigQuery();
   const channelsQuery = useNotificationChannelsQuery();
   const logsQuery = useNotificationLogsQuery();
+  const summaryPrefsQuery = useNotificationSummaryPreferencesQuery();
+  const updateSummaryPrefsMutation = useUpdateNotificationSummaryPreferencesMutation();
   const upsertMutation = useUpsertNotificationChannelMutation();
   const updateMutation = useUpdateNotificationChannelMutation();
   const deleteMutation = useDeleteNotificationChannelMutation();
@@ -645,6 +649,69 @@ export function ManageNotifications() {
               })}
             </ul>
           ) : null}
+        </div>
+
+        <div className="space-y-4 pt-8">
+          <div className="space-y-1">
+            <h3 className="text-sm font-medium text-[var(--ui-text)]">
+              {t('notifications.summaries.title')}
+            </h3>
+            <p className="text-xs text-[var(--ui-text-muted)]">
+              {t('notifications.summaries.subtitle')}
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <label className="ui-inset flex cursor-pointer items-start gap-3 p-3.5 text-sm">
+              <input
+                type="checkbox"
+                checked={summaryPrefsQuery.data?.monthlySummaryEnabled ?? true}
+                disabled={summaryPrefsQuery.isLoading || updateSummaryPrefsMutation.isPending}
+                onChange={(event) => {
+                  const nextMonthly = event.target.checked;
+                  const currentYearly = summaryPrefsQuery.data?.yearlySummaryEnabled ?? true;
+                  updateSummaryPrefsMutation.mutate({
+                    monthlySummaryEnabled: nextMonthly,
+                    yearlySummaryEnabled: currentYearly,
+                  });
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--ui-border-strong)]"
+              />
+              <span className="space-y-0.5">
+                <span className="block font-medium text-[var(--ui-text)]">
+                  {t('notifications.summaries.monthlyLabel')}
+                </span>
+                <span className="block text-xs text-[var(--ui-text-muted)]">
+                  {t('notifications.summaries.monthlyHint')}
+                </span>
+              </span>
+            </label>
+
+            <label className="ui-inset flex cursor-pointer items-start gap-3 p-3.5 text-sm">
+              <input
+                type="checkbox"
+                checked={summaryPrefsQuery.data?.yearlySummaryEnabled ?? true}
+                disabled={summaryPrefsQuery.isLoading || updateSummaryPrefsMutation.isPending}
+                onChange={(event) => {
+                  const currentMonthly = summaryPrefsQuery.data?.monthlySummaryEnabled ?? true;
+                  const nextYearly = event.target.checked;
+                  updateSummaryPrefsMutation.mutate({
+                    monthlySummaryEnabled: currentMonthly,
+                    yearlySummaryEnabled: nextYearly,
+                  });
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--ui-border-strong)]"
+              />
+              <span className="space-y-0.5">
+                <span className="block font-medium text-[var(--ui-text)]">
+                  {t('notifications.summaries.yearlyLabel')}
+                </span>
+                <span className="block text-xs text-[var(--ui-text-muted)]">
+                  {t('notifications.summaries.yearlyHint')}
+                </span>
+              </span>
+            </label>
+          </div>
         </div>
 
         <div className="space-y-3 pt-8">

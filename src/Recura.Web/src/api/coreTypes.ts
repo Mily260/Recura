@@ -50,6 +50,8 @@ export interface SubscriptionRequest {
   trialEndDate?: string | null;
   notifyDaysBefore: number;
   cancelUrl?: string | null;
+  isUnderReview?: boolean;
+  auditIntervalMonths?: number | null;
 }
 
 export interface Subscription {
@@ -75,6 +77,11 @@ export interface Subscription {
   trialEndDate: string | null;
   notifyDaysBefore: number;
   cancelUrl: string | null;
+  isUnderReview?: boolean;
+  auditIntervalMonths?: number | null;
+  lastAuditedAt?: string | null;
+  nextAuditDate?: string | null;
+  cancelledAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -82,6 +89,7 @@ export interface Subscription {
 export interface SubscriptionFilters {
   status?: SubscriptionStatus | '';
   categoryId?: string;
+  underReview?: boolean;
   q?: string;
 }
 
@@ -141,4 +149,6 @@ export interface DashboardResponse {
   categoryBreakdown: CategoryBreakdownItem[];
   upcoming7Days: UpcomingPaymentItem[];
   upcoming30Days: UpcomingPaymentItem[];
+  underReviewCount?: number;
+  underReviewMonthlyTotal?: number;
 }

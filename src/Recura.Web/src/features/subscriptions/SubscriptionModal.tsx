@@ -255,6 +255,10 @@ function SubscriptionModalBody({
   );
   const [cancelUrl, setCancelUrl] = useState(subscription?.cancelUrl ?? '');
   const [notes, setNotes] = useState(subscription?.notes ?? '');
+  const [isUnderReview, setIsUnderReview] = useState(Boolean(subscription?.isUnderReview));
+  const [auditIntervalMonths, setAuditIntervalMonths] = useState(
+    subscription?.auditIntervalMonths ? String(subscription.auditIntervalMonths) : '',
+  );
   const [icon, setIcon] = useState<string | null>(subscription?.icon ?? null);
   const [catalogSlug, setCatalogSlug] = useState<string | null>(subscription?.catalogSlug ?? null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -287,7 +291,10 @@ function SubscriptionModalBody({
         paymentMethodId !== (subscription.paymentMethodId ?? '') ||
         notifyDaysBefore !== String(subscription.notifyDaysBefore) ||
         cancelUrl !== (subscription.cancelUrl ?? '') ||
-        notes !== (subscription.notes ?? '')
+        notes !== (subscription.notes ?? '') ||
+        isUnderReview !== Boolean(subscription.isUnderReview) ||
+        auditIntervalMonths !==
+          (subscription.auditIntervalMonths ? String(subscription.auditIntervalMonths) : '')
       );
     }
     return (
@@ -297,6 +304,8 @@ function SubscriptionModalBody({
       promoEndsOn.trim() !== '' ||
       notes.trim() !== '' ||
       cancelUrl.trim() !== '' ||
+      isUnderReview ||
+      auditIntervalMonths !== '' ||
       templateLabel !== null
     );
   }, [
@@ -490,6 +499,8 @@ function SubscriptionModalBody({
       cancelUrl: trimmedCancelUrl || null,
       promoAmount: parsedPromoAmount,
       promoEndsOn: hasPromoEndsOn ? promoEndsOn : null,
+      isUnderReview: status !== 'Cancelled' && isUnderReview,
+      auditIntervalMonths: auditIntervalMonths ? Number.parseInt(auditIntervalMonths, 10) : null,
     };
 
     const handleMutationError = (error: unknown) => {
@@ -1254,6 +1265,39 @@ function SubscriptionModalBody({
                       {fieldErrors.cancelUrl}
                     </p>
                   ) : null}
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-audit-interval"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('subscriptionModal.fields.auditInterval')}
+                  </label>
+                  <select
+                    id="sub-audit-interval"
+                    name="auditIntervalMonths"
+                    value={auditIntervalMonths}
+                    onChange={(event) => setAuditIntervalMonths(event.target.value)}
+                    className="ui-input"
+                  >
+                    <option value="">{t('subscriptionModal.fields.auditIntervalNone')}</option>
+                    <option value="3">{t('subscriptionModal.fields.auditInterval3')}</option>
+                    <option value="6">{t('subscriptionModal.fields.auditInterval6')}</option>
+                    <option value="12">{t('subscriptionModal.fields.auditInterval12')}</option>
+                  </select>
+                </div>
+
+                <div className="flex items-end min-w-0">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--ui-text)]">
+                    <input
+                      type="checkbox"
+                      checked={isUnderReview}
+                      onChange={(event) => setIsUnderReview(event.target.checked)}
+                      className="h-4 w-4 rounded border-[var(--ui-border-strong)]"
+                    />
+                    <span>{t('subscriptionModal.fields.isUnderReview')}</span>
+                  </label>
                 </div>
 
                 <div className="min-w-0 sm:col-span-2">

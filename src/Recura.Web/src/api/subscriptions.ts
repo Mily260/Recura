@@ -29,6 +29,9 @@ function buildSubscriptionsUrl(filters: SubscriptionFilters): string {
   if (filters.categoryId) {
     params.set('categoryId', filters.categoryId);
   }
+  if (filters.underReview !== undefined) {
+    params.set('underReview', String(filters.underReview));
+  }
   const trimmedQuery = filters.q?.trim();
   if (trimmedQuery) {
     params.set('q', trimmedQuery);
@@ -75,6 +78,7 @@ export function useCreateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 }
@@ -93,6 +97,7 @@ export function useUpdateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 }
@@ -110,6 +115,81 @@ export function useDeleteSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+}
+
+export function useSetSubscriptionReviewMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, isUnderReview }: { id: string; isUnderReview: boolean }) =>
+      apiRequest<Subscription>(`/api/v1/subscriptions/${id}/review`, {
+        method: 'POST',
+        body: { isUnderReview },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+}
+
+export function useConfirmSubscriptionAuditMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<Subscription>(`/api/v1/subscriptions/${id}/audit-confirm`, {
+        method: 'POST',
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+}
+
+export function useBulkReviewSubscriptionsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      subscriptionIds,
+      isUnderReview,
+    }: {
+      subscriptionIds: string[];
+      isUnderReview: boolean;
+    }) =>
+      apiRequest<{ affectedCount: number }>('/api/v1/subscriptions/bulk-review', {
+        method: 'POST',
+        body: { subscriptionIds, isUnderReview },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+}
+
+export function useBulkCancelSubscriptionsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (subscriptionIds: string[]) =>
+      apiRequest<{ affectedCount: number }>('/api/v1/subscriptions/bulk-cancel', {
+        method: 'POST',
+        body: { subscriptionIds },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 }
