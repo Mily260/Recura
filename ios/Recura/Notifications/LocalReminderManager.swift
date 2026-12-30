@@ -185,6 +185,10 @@ enum LocalReminderManager {
                 format: String(localized: "reminder_card_body_format"),
                 BillingFormatters.shortDate(reminder.key.targetDate)
             )
+
+        case .usageAudit:
+            content.title = String(format: String(localized: "reminder_usage_check_title_format"), reminder.titleName)
+            content.body = String(localized: "reminder_usage_check_body")
         }
 
         return content

@@ -41,6 +41,47 @@ struct NotificationsSettingsView: View {
             }
             .listRowBackground(RecuraColors.surface)
 
+            Section {
+                Toggle(
+                    "notifications_monthly_summary_toggle",
+                    isOn: Binding(
+                        get: { store.summaryPreferences.monthlySummaryEnabled },
+                        set: { newValue in
+                            Task {
+                                await store.updateSummaryPreferences(
+                                    monthly: newValue,
+                                    yearly: store.summaryPreferences.yearlySummaryEnabled
+                                )
+                            }
+                        }
+                    )
+                )
+                .tint(RecuraColors.accent)
+                .disabled(store.isSavingSummaryPreferences)
+
+                Toggle(
+                    "notifications_yearly_summary_toggle",
+                    isOn: Binding(
+                        get: { store.summaryPreferences.yearlySummaryEnabled },
+                        set: { newValue in
+                            Task {
+                                await store.updateSummaryPreferences(
+                                    monthly: store.summaryPreferences.monthlySummaryEnabled,
+                                    yearly: newValue
+                                )
+                            }
+                        }
+                    )
+                )
+                .tint(RecuraColors.accent)
+                .disabled(store.isSavingSummaryPreferences)
+            } header: {
+                Text("notifications_summaries_section")
+            } footer: {
+                Text("notifications_summaries_footer")
+            }
+            .listRowBackground(RecuraColors.surface)
+
             Section("notifications_channels_section") {
                 if store.notificationChannels.isEmpty {
                     Text("notifications_empty_body")

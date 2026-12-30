@@ -106,6 +106,11 @@ struct SubscriptionDetailView: View {
                         .foregroundStyle(RecuraColors.text)
                     HStack(spacing: 6) {
                         StatusPill(text: statusTitleKey(sub.status), tone: statusTone(sub.status))
+                        if sub.isUnderReview {
+                            StatusPill(text: "badge_under_review", tone: .warning)
+                        } else if SubscriptionFilter.isAuditDue(sub) {
+                            StatusPill(text: "badge_audit_due", tone: .warning)
+                        }
                         if promoActive {
                             StatusPill(text: "badge_promo", tone: .warning)
                         }
@@ -179,6 +184,17 @@ struct SubscriptionDetailView: View {
                 label: "detail_reminder_label",
                 value: String(format: String(localized: "detail_reminder_days_format"), sub.notifyDaysBefore)
             )
+
+            if let auditMonths = sub.auditIntervalMonths {
+                detailRow(
+                    label: "form_audit_interval_label",
+                    value: String(format: String(localized: "audit_cycle_months_format"), auditMonths)
+                )
+            }
+
+            if let nextAudit = sub.nextAuditDate {
+                detailRow(label: "detail_next_audit", value: BillingFormatters.shortDate(nextAudit))
+            }
 
             if let notes = sub.notes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -333,6 +349,35 @@ struct SubscriptionDetailView: View {
             }
 
             if sub.status.caseInsensitiveCompare("Cancelled") != .orderedSame {
+                if sub.isUnderReview || SubscriptionFilter.isAuditDue(sub) || sub.auditIntervalMonths != nil {
+                    Button {
+                        Task { _ = await store.confirmSubscriptionUsage(id: sub.id) }
+                    } label: {
+                        Label("action_still_using", systemImage: "checkmark.seal")
+                            .font(.body.weight(.medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .recuraGlassButtonStyle(prominent: true)
+                    .tint(RecuraColors.accent)
+                    .disabled(store.isMutating)
+                }
+
+                Button {
+                    Task { _ = await store.setSubscriptionReview(id: sub.id, isUnderReview: !sub.isUnderReview) }
+                } label: {
+                    Label(
+                        sub.isUnderReview ? "action_clear_review" : "action_flag_review",
+                        systemImage: sub.isUnderReview ? "flag.slash" : "flag"
+                    )
+                    .font(.body.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                }
+                .recuraGlassButtonStyle(prominent: false)
+                .tint(RecuraColors.warning)
+                .disabled(store.isMutating)
+
                 let isPaused = sub.status.caseInsensitiveCompare("Paused") == .orderedSame
                 Button {
                     Task { _ = await store.togglePauseResume(sub) }

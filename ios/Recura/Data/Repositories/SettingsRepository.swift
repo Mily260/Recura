@@ -62,6 +62,18 @@ final class SettingsRepository: Sendable {
         try await apiClient.send(method: "POST", path: "/api/v1/notifications/channels/\(id)/test")
     }
 
+    func loadSummaryPreferences() async throws -> NotificationSummaryPreferencesDTO {
+        try await apiClient.send(method: "GET", path: "/api/v1/notifications/summary-preferences")
+    }
+
+    func updateSummaryPreferences(_ request: NotificationSummaryPreferencesDTO) async throws -> NotificationSummaryPreferencesDTO {
+        try await apiClient.send(
+            method: "PUT",
+            path: "/api/v1/notifications/summary-preferences",
+            body: request
+        )
+    }
+
     func loadApiTokens() async throws -> [ApiTokenDTO] {
         try await apiClient.send(method: "GET", path: "/api/v1/auth/tokens")
     }

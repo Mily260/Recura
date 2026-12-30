@@ -78,12 +78,45 @@ final class LedgerRepository: Sendable {
             notifyDaysBefore: sub.notifyDaysBefore,
             cancelUrl: sub.cancelUrl,
             promoAmount: sub.promoAmount,
-            promoEndsOn: sub.promoEndsOn
+            promoEndsOn: sub.promoEndsOn,
+            isUnderReview: newStatus.caseInsensitiveCompare("Cancelled") == .orderedSame ? false : sub.isUnderReview,
+            auditIntervalMonths: sub.auditIntervalMonths
         )
         return try await apiClient.send(
             method: "PUT",
             path: "/api/v1/subscriptions/\(sub.id)",
             body: request
+        )
+    }
+
+    func setSubscriptionReview(id: String, isUnderReview: Bool) async throws -> SubscriptionDTO {
+        try await apiClient.send(
+            method: "POST",
+            path: "/api/v1/subscriptions/\(id)/review",
+            body: SetSubscriptionReviewRequestDTO(isUnderReview: isUnderReview)
+        )
+    }
+
+    func confirmSubscriptionUsage(id: String) async throws -> SubscriptionDTO {
+        try await apiClient.send(
+            method: "POST",
+            path: "/api/v1/subscriptions/\(id)/audit-confirm"
+        )
+    }
+
+    func bulkSetSubscriptionReview(ids: [String], isUnderReview: Bool) async throws -> BulkSubscriptionActionResponseDTO {
+        try await apiClient.send(
+            method: "POST",
+            path: "/api/v1/subscriptions/bulk-review",
+            body: BulkSubscriptionReviewRequestDTO(subscriptionIds: ids, isUnderReview: isUnderReview)
+        )
+    }
+
+    func bulkCancelSubscriptions(ids: [String]) async throws -> BulkSubscriptionActionResponseDTO {
+        try await apiClient.send(
+            method: "POST",
+            path: "/api/v1/subscriptions/bulk-cancel",
+            body: BulkSubscriptionCancelRequestDTO(subscriptionIds: ids)
         )
     }
 

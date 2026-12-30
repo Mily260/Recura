@@ -39,7 +39,9 @@ struct SubscriptionFormView: View {
                     cancelUrl: sub.cancelUrl ?? "",
                     promoEnabled: sub.promoAmount != nil && sub.promoEndsOn != nil,
                     promoAmountInput: sub.promoAmount.map { "\($0.value)" } ?? "",
-                    promoEndsOn: sub.promoEndsOn
+                    promoEndsOn: sub.promoEndsOn,
+                    isUnderReview: sub.isUnderReview,
+                    auditIntervalMonths: sub.auditIntervalMonths
                 )
             )
         } else {
@@ -197,6 +199,24 @@ struct SubscriptionFormView: View {
                             ),
                             displayedComponents: .date
                         )
+                    }
+                }
+                .listRowBackground(RecuraColors.surface)
+
+                Section("form_section_review") {
+                    if draft.status.caseInsensitiveCompare("Cancelled") != .orderedSame {
+                        Toggle("form_under_review_toggle", isOn: $draft.isUnderReview)
+                            .tint(RecuraColors.warning)
+                    }
+
+                    Picker("form_audit_interval_label", selection: $draft.auditIntervalMonths) {
+                        Text("audit_cycle_none").tag(Int?.none)
+                        Text(String(format: String(localized: "audit_cycle_months_format"), 3)).tag(Int?.some(3))
+                        Text(String(format: String(localized: "audit_cycle_months_format"), 6)).tag(Int?.some(6))
+                        Text(String(format: String(localized: "audit_cycle_months_format"), 12)).tag(Int?.some(12))
+                        if let existing = draft.auditIntervalMonths, ![3, 6, 12].contains(existing) {
+                            Text(String(format: String(localized: "audit_cycle_months_format"), existing)).tag(Int?.some(existing))
+                        }
                     }
                 }
                 .listRowBackground(RecuraColors.surface)

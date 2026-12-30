@@ -4,6 +4,7 @@ enum RecuraTab: String, CaseIterable, Identifiable, Hashable {
     case dashboard
     case subscriptions
     case calendar
+    case reports
     case settings
 
     var id: String { rawValue }
@@ -13,6 +14,7 @@ enum RecuraTab: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: "nav_dashboard"
         case .subscriptions: "nav_subscriptions"
         case .calendar: "nav_calendar"
+        case .reports: "nav_reports"
         case .settings: "nav_settings"
         }
     }
@@ -22,6 +24,7 @@ enum RecuraTab: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: "chart.bar.doc.horizontal"
         case .subscriptions: "rectangle.stack"
         case .calendar: "calendar"
+        case .reports: "chart.pie"
         case .settings: "gearshape"
         }
     }
@@ -43,6 +46,7 @@ struct AuthenticatedRootHost: View {
     private let cacheStore: RecuraCacheStore
     @State private var ledgerStore: LedgerStore
     @State private var calendarStore: CalendarStore
+    @State private var analyticsStore: AnalyticsStore
     @State private var settingsStore: SettingsStore
 
     init(
@@ -75,6 +79,7 @@ struct AuthenticatedRootHost: View {
         let ledger = LedgerStore(apiClient: apiClient, cacheStore: cacheStore)
         _ledgerStore = State(initialValue: ledger)
         _calendarStore = State(initialValue: CalendarStore(apiClient: apiClient, cacheStore: cacheStore))
+        _analyticsStore = State(initialValue: AnalyticsStore(apiClient: apiClient, cacheStore: cacheStore))
         _settingsStore = State(initialValue: SettingsStore(apiClient: apiClient, ledgerStore: ledger))
     }
 
@@ -84,6 +89,7 @@ struct AuthenticatedRootHost: View {
             serverConfig: serverConfig,
             ledgerStore: ledgerStore,
             calendarStore: calendarStore,
+            analyticsStore: analyticsStore,
             settingsStore: settingsStore,
             themeMode: $themeMode,
             privacyMode: $privacyMode,
@@ -137,6 +143,7 @@ struct AppRootView: View {
     let serverConfig: ServerConfig
     let ledgerStore: LedgerStore
     let calendarStore: CalendarStore
+    let analyticsStore: AnalyticsStore
     let settingsStore: SettingsStore
     @Binding var themeMode: ThemeMode
     @Binding var privacyMode: Bool
@@ -152,6 +159,7 @@ struct AppRootView: View {
     @State private var selectedTab: RecuraTab = .dashboard
     @State private var dashboardPath: [String] = []
     @State private var calendarPath: [String] = []
+    @State private var reportsPath: [String] = []
     @State private var adaptiveNav = AdaptiveNavigationState()
     @State private var showCreateSubscription = false
 
@@ -167,7 +175,12 @@ struct AppRootView: View {
                         store: ledgerStore,
                         baseCurrencyFallback: user.baseCurrency,
                         privacyMode: privacyMode,
-                        onOpenSubscription: { id in dashboardPath.append(id) }
+                        onOpenSubscription: { id in dashboardPath.append(id) },
+                        onOpenUnderReview: {
+                            ledgerStore.resetFilters()
+                            ledgerStore.criteria.underReviewOnly = true
+                            selectedTab = .subscriptions
+                        }
                     )
                     .ledgerToolbar(
                         privacyMode: $privacyMode,
@@ -211,6 +224,27 @@ struct AppRootView: View {
                 }
             } label: {
                 Label(RecuraTab.calendar.titleKey, systemImage: RecuraTab.calendar.systemImage)
+            }
+
+            Tab(value: RecuraTab.reports) {
+                NavigationStack(path: $reportsPath) {
+                    AnalyticsView(
+                        store: analyticsStore,
+                        baseCurrencyFallback: user.baseCurrency,
+                        privacyMode: privacyMode,
+                        onOpenSubscription: { id in reportsPath.append(id) }
+                    )
+                    .ledgerToolbar(privacyMode: $privacyMode, onAddSubscription: nil)
+                    .navigationDestination(for: String.self) { subId in
+                        SubscriptionDetailView(
+                            subscriptionId: subId,
+                            store: ledgerStore,
+                            privacyMode: privacyMode
+                        )
+                    }
+                }
+            } label: {
+                Label(RecuraTab.reports.titleKey, systemImage: RecuraTab.reports.systemImage)
             }
 
             Tab(value: RecuraTab.settings) {

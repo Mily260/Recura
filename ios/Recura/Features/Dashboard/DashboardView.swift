@@ -6,6 +6,7 @@ struct DashboardView: View {
     let baseCurrencyFallback: String
     let privacyMode: Bool
     let onOpenSubscription: (String) -> Void
+    var onOpenUnderReview: (() -> Void)? = nil
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var upcomingHorizon: UpcomingHorizon = .days7
@@ -39,6 +40,9 @@ struct DashboardView: View {
                     }
 
                     heroSpendSection(dashboard)
+                    if dashboard.underReviewCount > 0 {
+                        underReviewCard(dashboard)
+                    }
                     HairlineDivider()
                     monthlyProgressSection(dashboard)
 
@@ -78,6 +82,9 @@ struct DashboardView: View {
                     }
 
                     heroSpendSection(dashboard)
+                    if dashboard.underReviewCount > 0 {
+                        underReviewCard(dashboard)
+                    }
                     HairlineDivider()
                     monthlyProgressSection(dashboard)
 
@@ -450,6 +457,53 @@ struct DashboardView: View {
                 .font(.subheadline)
                 .foregroundStyle(RecuraColors.textSecondary)
         }
+    }
+
+    private func underReviewCard(_ dashboard: DashboardDTO) -> some View {
+        Button {
+            onOpenUnderReview?()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass.circle")
+                    .font(.title3)
+                    .foregroundStyle(RecuraColors.warning)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: String(localized: "dashboard_review_card_title_format"), dashboard.underReviewCount))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(RecuraColors.text)
+                    HStack(spacing: 4) {
+                        Text("dashboard_review_card_potential_label")
+                            .font(.caption)
+                            .foregroundStyle(RecuraColors.textSecondary)
+                        MaskedMoneyText(
+                            formattedAmount: MoneyFormatter.format(
+                                dashboard.underReviewMonthlyTotal.value,
+                                currencyCode: dashboard.baseCurrency
+                            ),
+                            isPrivate: privacyMode,
+                            font: .caption.weight(.semibold).monospacedDigit(),
+                            color: RecuraColors.warning
+                        )
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(RecuraColors.textMuted)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RecuraColors.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(RecuraColors.warning.opacity(0.45), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func missingCurrencyBanner(_ currencies: [String]) -> some View {

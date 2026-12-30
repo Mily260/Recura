@@ -79,6 +79,8 @@ struct DashboardDTO: Codable, Equatable, Sendable {
     let categoryBreakdown: [CategoryBreakdownItemDTO]
     let upcoming7Days: [UpcomingPaymentItemDTO]
     let upcoming30Days: [UpcomingPaymentItemDTO]
+    let underReviewCount: Int
+    let underReviewMonthlyTotal: DecimalNumber
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -95,6 +97,8 @@ struct DashboardDTO: Codable, Equatable, Sendable {
         categoryBreakdown = try c.decodeIfPresent([CategoryBreakdownItemDTO].self, forKey: .categoryBreakdown) ?? []
         upcoming7Days = try c.decodeIfPresent([UpcomingPaymentItemDTO].self, forKey: .upcoming7Days) ?? []
         upcoming30Days = try c.decodeIfPresent([UpcomingPaymentItemDTO].self, forKey: .upcoming30Days) ?? []
+        underReviewCount = try c.decodeIfPresent(Int.self, forKey: .underReviewCount) ?? 0
+        underReviewMonthlyTotal = try c.decodeIfPresent(DecimalNumber.self, forKey: .underReviewMonthlyTotal) ?? DecimalNumber(0)
     }
 }
 
@@ -123,6 +127,106 @@ struct SubscriptionDTO: Codable, Equatable, Identifiable, Sendable {
     let updatedAt: String
     let promoAmount: DecimalNumber?
     let promoEndsOn: CalendarDate?
+    let isUnderReview: Bool
+    let auditIntervalMonths: Int?
+    let lastAuditedAt: String?
+    let nextAuditDate: CalendarDate?
+    let cancelledAt: String?
+
+    init(
+        id: String,
+        name: String,
+        notes: String?,
+        icon: String?,
+        catalogSlug: String?,
+        categoryId: String?,
+        categoryName: String?,
+        categoryColorHex: String?,
+        paymentMethodId: String?,
+        paymentMethodName: String?,
+        status: String,
+        amount: DecimalNumber,
+        currency: String,
+        intervalUnit: String,
+        intervalCount: Int,
+        billingAnchorDate: CalendarDate,
+        nextBillingDate: CalendarDate,
+        trialEndDate: CalendarDate?,
+        notifyDaysBefore: Int,
+        cancelUrl: String?,
+        createdAt: String,
+        updatedAt: String,
+        promoAmount: DecimalNumber?,
+        promoEndsOn: CalendarDate?,
+        isUnderReview: Bool = false,
+        auditIntervalMonths: Int? = nil,
+        lastAuditedAt: String? = nil,
+        nextAuditDate: CalendarDate? = nil,
+        cancelledAt: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.notes = notes
+        self.icon = icon
+        self.catalogSlug = catalogSlug
+        self.categoryId = categoryId
+        self.categoryName = categoryName
+        self.categoryColorHex = categoryColorHex
+        self.paymentMethodId = paymentMethodId
+        self.paymentMethodName = paymentMethodName
+        self.status = status
+        self.amount = amount
+        self.currency = currency
+        self.intervalUnit = intervalUnit
+        self.intervalCount = intervalCount
+        self.billingAnchorDate = billingAnchorDate
+        self.nextBillingDate = nextBillingDate
+        self.trialEndDate = trialEndDate
+        self.notifyDaysBefore = notifyDaysBefore
+        self.cancelUrl = cancelUrl
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.promoAmount = promoAmount
+        self.promoEndsOn = promoEndsOn
+        self.isUnderReview = isUnderReview
+        self.auditIntervalMonths = auditIntervalMonths
+        self.lastAuditedAt = lastAuditedAt
+        self.nextAuditDate = nextAuditDate
+        self.cancelledAt = cancelledAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes)
+        icon = try c.decodeIfPresent(String.self, forKey: .icon)
+        catalogSlug = try c.decodeIfPresent(String.self, forKey: .catalogSlug)
+        categoryId = try c.decodeIfPresent(String.self, forKey: .categoryId)
+        categoryName = try c.decodeIfPresent(String.self, forKey: .categoryName)
+        categoryColorHex = try c.decodeIfPresent(String.self, forKey: .categoryColorHex)
+        paymentMethodId = try c.decodeIfPresent(String.self, forKey: .paymentMethodId)
+        paymentMethodName = try c.decodeIfPresent(String.self, forKey: .paymentMethodName)
+        status = try c.decode(String.self, forKey: .status)
+        amount = try c.decode(DecimalNumber.self, forKey: .amount)
+        currency = try c.decode(String.self, forKey: .currency)
+        intervalUnit = try c.decode(String.self, forKey: .intervalUnit)
+        intervalCount = try c.decode(Int.self, forKey: .intervalCount)
+        billingAnchorDate = try c.decode(CalendarDate.self, forKey: .billingAnchorDate)
+        nextBillingDate = try c.decode(CalendarDate.self, forKey: .nextBillingDate)
+        trialEndDate = try c.decodeIfPresent(CalendarDate.self, forKey: .trialEndDate)
+        notifyDaysBefore = try c.decode(Int.self, forKey: .notifyDaysBefore)
+        cancelUrl = try c.decodeIfPresent(String.self, forKey: .cancelUrl)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        updatedAt = try c.decode(String.self, forKey: .updatedAt)
+        promoAmount = try c.decodeIfPresent(DecimalNumber.self, forKey: .promoAmount)
+        promoEndsOn = try c.decodeIfPresent(CalendarDate.self, forKey: .promoEndsOn)
+        isUnderReview = try c.decodeIfPresent(Bool.self, forKey: .isUnderReview) ?? false
+        auditIntervalMonths = try c.decodeIfPresent(Int.self, forKey: .auditIntervalMonths)
+        lastAuditedAt = try c.decodeIfPresent(String.self, forKey: .lastAuditedAt)
+        nextAuditDate = try c.decodeIfPresent(CalendarDate.self, forKey: .nextAuditDate)
+        cancelledAt = try c.decodeIfPresent(String.self, forKey: .cancelledAt)
+    }
 }
 
 struct SubscriptionRequestDTO: Codable, Equatable, Sendable {
@@ -143,6 +247,67 @@ struct SubscriptionRequestDTO: Codable, Equatable, Sendable {
     let cancelUrl: String?
     let promoAmount: DecimalNumber?
     let promoEndsOn: CalendarDate?
+    let isUnderReview: Bool
+    let auditIntervalMonths: Int?
+
+    init(
+        name: String,
+        notes: String?,
+        icon: String?,
+        catalogSlug: String?,
+        categoryId: String?,
+        paymentMethodId: String?,
+        status: String,
+        amount: DecimalNumber,
+        currency: String,
+        intervalUnit: String,
+        intervalCount: Int,
+        billingAnchorDate: CalendarDate,
+        trialEndDate: CalendarDate?,
+        notifyDaysBefore: Int,
+        cancelUrl: String?,
+        promoAmount: DecimalNumber?,
+        promoEndsOn: CalendarDate?,
+        isUnderReview: Bool = false,
+        auditIntervalMonths: Int? = nil
+    ) {
+        self.name = name
+        self.notes = notes
+        self.icon = icon
+        self.catalogSlug = catalogSlug
+        self.categoryId = categoryId
+        self.paymentMethodId = paymentMethodId
+        self.status = status
+        self.amount = amount
+        self.currency = currency
+        self.intervalUnit = intervalUnit
+        self.intervalCount = intervalCount
+        self.billingAnchorDate = billingAnchorDate
+        self.trialEndDate = trialEndDate
+        self.notifyDaysBefore = notifyDaysBefore
+        self.cancelUrl = cancelUrl
+        self.promoAmount = promoAmount
+        self.promoEndsOn = promoEndsOn
+        self.isUnderReview = isUnderReview
+        self.auditIntervalMonths = auditIntervalMonths
+    }
+}
+
+struct SetSubscriptionReviewRequestDTO: Codable, Equatable, Sendable {
+    let isUnderReview: Bool
+}
+
+struct BulkSubscriptionReviewRequestDTO: Codable, Equatable, Sendable {
+    let subscriptionIds: [String]
+    let isUnderReview: Bool
+}
+
+struct BulkSubscriptionCancelRequestDTO: Codable, Equatable, Sendable {
+    let subscriptionIds: [String]
+}
+
+struct BulkSubscriptionActionResponseDTO: Codable, Equatable, Sendable {
+    let affectedCount: Int
 }
 
 struct CategoryDTO: Codable, Equatable, Identifiable, Sendable {

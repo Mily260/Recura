@@ -25,15 +25,23 @@ struct SubscriptionFilterCriteria: Equatable, Sendable {
     var categoryId: String? = nil
     var paymentMethodId: String? = nil
     var currency: String? = nil
+    var underReviewOnly: Bool = false
     var sort: SubscriptionSort = .nextBilling
 
     var hasActiveFilters: Bool {
-        status != nil || categoryId != nil || paymentMethodId != nil || currency != nil
+        status != nil || categoryId != nil || paymentMethodId != nil || currency != nil || underReviewOnly
     }
 }
 
 /// Pure domain filter, sort, and promotional-pricing evaluator mirroring backend `GetEffectiveAmount(onDate)`.
 enum SubscriptionFilter {
+    static func isAuditDue(_ sub: SubscriptionDTO, onDate: CalendarDate = .today()) -> Bool {
+        guard sub.status.caseInsensitiveCompare("Active") == .orderedSame,
+              let nextAudit = sub.nextAuditDate
+        else { return false }
+        return nextAudit <= onDate
+    }
+
     static func isPromoActive(_ sub: SubscriptionDTO, onDate: CalendarDate = .today()) -> Bool {
         guard let promo = sub.promoAmount?.value, let endsOn = sub.promoEndsOn else {
             return false
@@ -67,8 +75,9 @@ enum SubscriptionFilter {
             let matchesPaymentMethod = criteria.paymentMethodId == nil || sub.paymentMethodId == criteria.paymentMethodId
             let matchesCurrency = criteria.currency == nil
                 || sub.currency.caseInsensitiveCompare(criteria.currency ?? "") == .orderedSame
+            let matchesUnderReview = !criteria.underReviewOnly || sub.isUnderReview
 
-            return matchesQuery && matchesStatus && matchesCategory && matchesPaymentMethod && matchesCurrency
+            return matchesQuery && matchesStatus && matchesCategory && matchesPaymentMethod && matchesCurrency && matchesUnderReview
         }
 
         return filtered.sorted { lhs, rhs in
