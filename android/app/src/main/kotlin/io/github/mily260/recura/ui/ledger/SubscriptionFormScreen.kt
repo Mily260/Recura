@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -80,7 +83,7 @@ private enum class ActiveDateField {
     PromoEnd,
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SubscriptionFormScreen(
     editorState: SubscriptionEditorState,
@@ -132,6 +135,8 @@ fun SubscriptionFormScreen(
     }
     var cancelUrl by rememberSaveable(formKey) { mutableStateOf(editing?.cancelUrl.orEmpty()) }
     var notes by rememberSaveable(formKey) { mutableStateOf(editing?.notes.orEmpty()) }
+    var isUnderReview by rememberSaveable(formKey) { mutableStateOf(editing?.isUnderReview ?: false) }
+    var auditIntervalMonths by rememberSaveable(formKey) { mutableStateOf(editing?.auditIntervalMonths) }
     var validationError by rememberSaveable(formKey) { mutableStateOf<SubscriptionFormError?>(null) }
 
     var activeDatePicker by remember { mutableStateOf<ActiveDateField?>(null) }
@@ -630,6 +635,78 @@ fun SubscriptionFormScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        HorizontalDivider(thickness = 1.dp, color = colors.border)
+
+        val isCancelledStatus = status.equals("Cancelled", ignoreCase = true)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.form_under_review_toggle),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.text,
+                )
+                Text(
+                    text = stringResource(R.string.form_under_review_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+            Switch(
+                checked = !isCancelledStatus && isUnderReview,
+                onCheckedChange = {
+                    isUnderReview = it
+                    validationError = null
+                },
+                enabled = !editorState.isSaving && !isCancelledStatus,
+                colors = SwitchDefaults.colors(checkedTrackColor = colors.warning),
+            )
+        }
+
+        Text(
+            text = stringResource(R.string.form_audit_cycle_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf<Int?>(null, 3, 6, 12).forEach { months ->
+                val selected = auditIntervalMonths == months
+                val label = if (months == null) {
+                    stringResource(R.string.form_audit_cycle_none)
+                } else {
+                    pluralStringResource(R.plurals.form_audit_cycle_months, months, months)
+                }
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        auditIntervalMonths = months
+                        validationError = null
+                    },
+                    enabled = !editorState.isSaving,
+                    label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                    border = BorderStroke(1.dp, if (selected) colors.accent else colors.borderStrong),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.accentSoft,
+                        selectedLabelColor = colors.accent,
+                        containerColor = colors.surface,
+                        labelColor = colors.textSecondary,
+                    ),
+                )
+            }
+        }
+
         val validationMessage = validationError?.let { resolveFormErrorMessage(it) }
         when {
             validationMessage != null -> Text(
@@ -670,6 +747,8 @@ fun SubscriptionFormScreen(
                     promoEnabled = promoEnabled,
                     promoAmountInput = promoAmountInput,
                     promoEndsOn = promoEndsOn,
+                    isUnderReview = isUnderReview,
+                    auditIntervalMonths = auditIntervalMonths,
                 )
                 when (val result = SubscriptionFormValidator.validate(draft)) {
                     is SubscriptionFormValidationResult.Valid -> {
@@ -810,4 +889,5 @@ private fun resolveFormErrorMessage(error: SubscriptionFormError): String = when
     SubscriptionFormError.PromoEndDateRequired,
     SubscriptionFormError.InvalidPromoEndDate,
     -> stringResource(R.string.form_error_promo_end)
+    SubscriptionFormError.InvalidAuditInterval -> stringResource(R.string.form_error_audit_interval)
 }

@@ -56,6 +56,9 @@ data class DashboardDto(
     val categoryBreakdown: List<CategoryBreakdownItemDto> = emptyList(),
     val upcoming7Days: List<UpcomingPaymentItemDto> = emptyList(),
     val upcoming30Days: List<UpcomingPaymentItemDto> = emptyList(),
+    val underReviewCount: Int = 0,
+    @Serializable(with = BigDecimalSerializer::class)
+    val underReviewMonthlyTotal: BigDecimal = BigDecimal.ZERO,
 )
 
 @Serializable
@@ -90,6 +93,12 @@ data class SubscriptionDto(
     val promoAmount: BigDecimal? = null,
     @Serializable(with = LocalDateSerializer::class)
     val promoEndsOn: LocalDate? = null,
+    val isUnderReview: Boolean = false,
+    val auditIntervalMonths: Int? = null,
+    val lastAuditedAt: String? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val nextAuditDate: LocalDate? = null,
+    val cancelledAt: String? = null,
 )
 
 @Serializable
@@ -116,6 +125,29 @@ data class SubscriptionRequestDto(
     val promoAmount: BigDecimal? = null,
     @Serializable(with = LocalDateSerializer::class)
     val promoEndsOn: LocalDate? = null,
+    val isUnderReview: Boolean = false,
+    val auditIntervalMonths: Int? = null,
+)
+
+@Serializable
+data class SetSubscriptionReviewRequestDto(
+    val isUnderReview: Boolean,
+)
+
+@Serializable
+data class BulkSubscriptionReviewRequestDto(
+    val subscriptionIds: List<String>,
+    val isUnderReview: Boolean,
+)
+
+@Serializable
+data class BulkSubscriptionCancelRequestDto(
+    val subscriptionIds: List<String>,
+)
+
+@Serializable
+data class BulkSubscriptionActionResponseDto(
+    val affectedCount: Int,
 )
 
 @Serializable

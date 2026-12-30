@@ -3,6 +3,8 @@ package io.github.mily260.recura.ui.ledger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.mily260.recura.data.analytics.AnalyticsRepository
+import io.github.mily260.recura.data.analytics.AnalyticsResult
 import io.github.mily260.recura.data.ledger.CachedDashboardBundle
 import io.github.mily260.recura.data.ledger.LedgerRepository
 import io.github.mily260.recura.data.ledger.LedgerSyncOutcome
@@ -14,10 +16,12 @@ import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.PriceChangeSummaryDto
 import io.github.mily260.recura.data.remote.SubscriptionDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.data.remote.WhatIfResponseDto
 import io.github.mily260.recura.di.AppContainer
 import io.github.mily260.recura.domain.SubscriptionFilter
 import io.github.mily260.recura.domain.SubscriptionFilterCriteria
 import io.github.mily260.recura.domain.SubscriptionSort
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,10 +48,27 @@ data class SubscriptionEditorState(
     val saveErrorMessage: String? = null,
 )
 
+enum class BulkActionMessage {
+    Flagged,
+    Cancelled,
+}
+
+data class WhatIfUiState(
+    val isActive: Boolean = false,
+    val selectedIds: Set<String> = emptySet(),
+    val isCalculating: Boolean = false,
+    val result: WhatIfResponseDto? = null,
+    val isOffline: Boolean = false,
+    val errorMessage: String? = null,
+    val isMutating: Boolean = false,
+    val successMessage: BulkActionMessage? = null,
+)
+
 data class LedgerUiState(
     val dashboardBundle: CachedDashboardBundle? = null,
     val allSubscriptions: List<SubscriptionDto> = emptyList(),
     val filteredSubscriptions: List<SubscriptionDto> = emptyList(),
+    val underReviewCount: Int = 0,
     val priceChangeBySubscriptionId: Map<String, PriceChangeSummaryDto> = emptyMap(),
     val categories: List<CategoryDto> = emptyList(),
     val paymentMethods: List<PaymentMethodDto> = emptyList(),
@@ -56,6 +77,8 @@ data class LedgerUiState(
     val isRefreshing: Boolean = false,
     val isOffline: Boolean = false,
     val syncError: String? = null,
+    val quickActionBusyIds: Set<String> = emptySet(),
+    val whatIf: WhatIfUiState = WhatIfUiState(),
     val detail: DetailUiState? = null,
     val editor: SubscriptionEditorState? = null,
 ) {
@@ -67,16 +90,26 @@ private data class SyncStatusState(
     val isRefreshing: Boolean = false,
     val isOffline: Boolean = false,
     val syncError: String? = null,
+    val quickActionBusyIds: Set<String> = emptySet(),
+)
+
+private data class OverlayUiState(
+    val detail: DetailUiState?,
+    val editor: SubscriptionEditorState?,
+    val whatIf: WhatIfUiState,
 )
 
 class LedgerViewModel(
     private val repository: LedgerRepository,
+    private val analyticsRepository: AnalyticsRepository,
 ) : ViewModel() {
 
     private val filterFlow = MutableStateFlow(SubscriptionFilterCriteria())
     private val syncStatusFlow = MutableStateFlow(SyncStatusState())
     private val detailFlow = MutableStateFlow<DetailUiState?>(null)
     private val editorFlow = MutableStateFlow<SubscriptionEditorState?>(null)
+    private val whatIfFlow = MutableStateFlow(WhatIfUiState())
+    private var whatIfJob: Job? = null
 
     private val baseDataFlow = combine(
         repository.dashboardFlow,
@@ -87,19 +120,28 @@ class LedgerViewModel(
         BaseLedgerData(dashboard, subscriptions, categories, paymentMethods)
     }
 
+    private val overlayFlow = combine(
+        detailFlow,
+        editorFlow,
+        whatIfFlow,
+    ) { detail, editor, whatIf ->
+        OverlayUiState(detail, editor, whatIf)
+    }
+
     val uiState: StateFlow<LedgerUiState> = combine(
         baseDataFlow,
         filterFlow,
         syncStatusFlow,
-        detailFlow,
-        editorFlow,
-    ) { base, filter, sync, detail, editor ->
+        overlayFlow,
+    ) { base, filter, sync, overlay ->
         val currencies = base.subscriptions.map { it.currency }.distinct().sorted()
         val priceChanges = base.dashboard?.priceChanges.orEmpty().associateBy { it.subscriptionId }
+        val flaggedCount = base.subscriptions.count { it.isUnderReview }
         LedgerUiState(
             dashboardBundle = base.dashboard,
             allSubscriptions = base.subscriptions,
             filteredSubscriptions = SubscriptionFilter.apply(base.subscriptions, filter),
+            underReviewCount = flaggedCount,
             priceChangeBySubscriptionId = priceChanges,
             categories = base.categories,
             paymentMethods = base.paymentMethods,
@@ -108,8 +150,10 @@ class LedgerViewModel(
             isRefreshing = sync.isRefreshing,
             isOffline = sync.isOffline,
             syncError = sync.syncError,
-            detail = detail,
-            editor = editor,
+            quickActionBusyIds = sync.quickActionBusyIds,
+            whatIf = overlay.whatIf,
+            detail = overlay.detail,
+            editor = overlay.editor,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -158,8 +202,177 @@ class LedgerViewModel(
         filterFlow.update { it.copy(currency = currency) }
     }
 
+    fun setUnderReviewOnly(enabled: Boolean) {
+        filterFlow.update { it.copy(underReviewOnly = enabled) }
+    }
+
+    fun openUnderReviewFilter() {
+        filterFlow.update {
+            SubscriptionFilterCriteria(underReviewOnly = true, sort = it.sort)
+        }
+    }
+
     fun setSort(sort: SubscriptionSort) {
         filterFlow.update { it.copy(sort = sort) }
+    }
+
+    fun toggleWhatIfMode() {
+        val nextActive = !whatIfFlow.value.isActive
+        whatIfJob?.cancel()
+        whatIfFlow.value = WhatIfUiState(isActive = nextActive)
+    }
+
+    fun toggleWhatIfSelection(subscriptionId: String) {
+        val current = whatIfFlow.value
+        if (!current.isActive) return
+        val updatedIds = if (subscriptionId in current.selectedIds) {
+            current.selectedIds - subscriptionId
+        } else {
+            current.selectedIds + subscriptionId
+        }
+        whatIfFlow.update {
+            it.copy(
+                selectedIds = updatedIds,
+                errorMessage = null,
+                isOffline = false,
+                successMessage = null,
+                result = if (updatedIds.isEmpty()) null else it.result,
+            )
+        }
+        recalculateWhatIf(updatedIds)
+    }
+
+    private fun recalculateWhatIf(ids: Set<String>) {
+        whatIfJob?.cancel()
+        if (ids.isEmpty()) {
+            whatIfFlow.update { it.copy(isCalculating = false, result = null) }
+            return
+        }
+        whatIfJob = viewModelScope.launch {
+            whatIfFlow.update { it.copy(isCalculating = true, errorMessage = null, isOffline = false) }
+            when (val res = analyticsRepository.computeWhatIf(ids.toList())) {
+                is AnalyticsResult.Success -> whatIfFlow.update {
+                    it.copy(isCalculating = false, result = res.data, isOffline = false)
+                }
+                AnalyticsResult.Offline -> whatIfFlow.update {
+                    it.copy(isCalculating = false, isOffline = true)
+                }
+                is AnalyticsResult.Failed -> whatIfFlow.update {
+                    it.copy(isCalculating = false, errorMessage = res.message)
+                }
+            }
+        }
+    }
+
+    fun bulkFlagSelectedForReview() {
+        val ids = whatIfFlow.value.selectedIds.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            whatIfFlow.update {
+                it.copy(isMutating = true, isOffline = false, errorMessage = null, successMessage = null)
+            }
+            when (val outcome = repository.bulkSetFlagged(ids, isUnderReview = true)) {
+                MutationOutcome.Success -> whatIfFlow.update {
+                    it.copy(
+                        isMutating = false,
+                        selectedIds = emptySet(),
+                        result = null,
+                        successMessage = BulkActionMessage.Flagged,
+                    )
+                }
+                MutationOutcome.Offline -> whatIfFlow.update { it.copy(isMutating = false, isOffline = true) }
+                is MutationOutcome.Failed -> whatIfFlow.update {
+                    it.copy(isMutating = false, errorMessage = outcome.message)
+                }
+            }
+        }
+    }
+
+    fun bulkCancelSelected() {
+        val ids = whatIfFlow.value.selectedIds.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            whatIfFlow.update {
+                it.copy(isMutating = true, isOffline = false, errorMessage = null, successMessage = null)
+            }
+            when (val outcome = repository.bulkCancelSubscriptions(ids)) {
+                MutationOutcome.Success -> whatIfFlow.update {
+                    it.copy(
+                        isMutating = false,
+                        selectedIds = emptySet(),
+                        result = null,
+                        successMessage = BulkActionMessage.Cancelled,
+                    )
+                }
+                MutationOutcome.Offline -> whatIfFlow.update { it.copy(isMutating = false, isOffline = true) }
+                is MutationOutcome.Failed -> whatIfFlow.update {
+                    it.copy(isMutating = false, errorMessage = outcome.message)
+                }
+            }
+        }
+    }
+
+    fun setSubscriptionFlagged(subscriptionId: String, isUnderReview: Boolean) {
+        viewModelScope.launch {
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds + subscriptionId, syncError = null) }
+            if (detailFlow.value?.subscriptionId == subscriptionId) {
+                detailFlow.update { it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null) }
+            }
+            when (val outcome = repository.setSubscriptionFlagged(subscriptionId, isUnderReview)) {
+                MutationOutcome.Success -> {
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false) }
+                    }
+                }
+                MutationOutcome.Offline -> {
+                    syncStatusFlow.update { it.copy(isOffline = true) }
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                    }
+                }
+                is MutationOutcome.Failed -> {
+                    syncStatusFlow.update { it.copy(syncError = outcome.message) }
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                    }
+                }
+            }
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds - subscriptionId) }
+        }
+    }
+
+    fun confirmUsageCheck(subscriptionId: String) {
+        viewModelScope.launch {
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds + subscriptionId, syncError = null) }
+            if (detailFlow.value?.subscriptionId == subscriptionId) {
+                detailFlow.update { it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null) }
+            }
+            when (val outcome = repository.confirmUsageCheck(subscriptionId)) {
+                MutationOutcome.Success -> {
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false) }
+                    }
+                }
+                MutationOutcome.Offline -> {
+                    syncStatusFlow.update { it.copy(isOffline = true) }
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                    }
+                }
+                is MutationOutcome.Failed -> {
+                    syncStatusFlow.update { it.copy(syncError = outcome.message) }
+                    if (detailFlow.value?.subscriptionId == subscriptionId) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                    }
+                }
+            }
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds - subscriptionId) }
+        }
+    }
+
+    fun resetWhatIfState() {
+        whatIfJob?.cancel()
+        whatIfFlow.value = WhatIfUiState()
     }
 
     fun openSubscription(subscriptionId: String) {
@@ -283,7 +496,10 @@ class LedgerViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return LedgerViewModel(container.ledgerRepository) as T
+                    return LedgerViewModel(
+                        repository = container.ledgerRepository,
+                        analyticsRepository = container.analyticsRepository,
+                    ) as T
                 }
             }
     }

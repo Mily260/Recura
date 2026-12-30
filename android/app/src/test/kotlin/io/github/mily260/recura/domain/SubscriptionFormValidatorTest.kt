@@ -124,4 +124,26 @@ class SubscriptionFormValidatorTest {
             ),
         )
     }
+
+    @Test
+    fun validatesUnderReviewFlagAndAuditIntervalMonths() {
+        val valid = SubscriptionFormValidator.validate(
+            baseDraft().copy(isUnderReview = true, auditIntervalMonths = 6),
+        )
+        assertTrue(valid is SubscriptionFormValidationResult.Valid)
+        val req = (valid as SubscriptionFormValidationResult.Valid).request
+        assertEquals(true, req.isUnderReview)
+        assertEquals(6, req.auditIntervalMonths)
+
+        val cancelledClearsFlag = SubscriptionFormValidator.validate(
+            baseDraft().copy(status = "Cancelled", isUnderReview = true, auditIntervalMonths = 3),
+        )
+        assertTrue(cancelledClearsFlag is SubscriptionFormValidationResult.Valid)
+        assertEquals(false, (cancelledClearsFlag as SubscriptionFormValidationResult.Valid).request.isUnderReview)
+
+        assertEquals(
+            SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidAuditInterval),
+            SubscriptionFormValidator.validate(baseDraft().copy(auditIntervalMonths = 25)),
+        )
+    }
 }

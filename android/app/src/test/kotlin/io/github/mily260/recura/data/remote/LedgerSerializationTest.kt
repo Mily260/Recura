@@ -47,13 +47,17 @@ class LedgerSerializationTest {
                   "isTrialEnding": false
                 }
               ],
-              "upcoming30Days": []
+              "upcoming30Days": [],
+              "underReviewCount": 2,
+              "underReviewMonthlyTotal": 74.98
             }
         """.trimIndent()
 
         val parsed = RecuraJson.decodeFromString<DashboardDto>(dashboardJson)
         assertEquals(BigDecimal("342.80"), parsed.normalizedMonthlyTotal)
         assertEquals(BigDecimal("4113.60"), parsed.normalizedYearlyTotal)
+        assertEquals(2, parsed.underReviewCount)
+        assertEquals(BigDecimal("74.98"), parsed.underReviewMonthlyTotal)
         assertEquals(LocalDate.of(2026, 12, 25), parsed.asOfDate)
         assertEquals(BigDecimal("5.35"), parsed.upcoming7Days.single().amountOriginal)
 
@@ -103,6 +107,11 @@ class LedgerSerializationTest {
             updatedAt = "2026-02-01T00:00:00Z",
             promoAmount = BigDecimal("9.99"),
             promoEndsOn = LocalDate.of(2026, 3, 15),
+            isUnderReview = true,
+            auditIntervalMonths = 6,
+            lastAuditedAt = "2026-01-31T10:00:00Z",
+            nextAuditDate = LocalDate.of(2026, 7, 31),
+            cancelledAt = null,
         )
 
         val restored = original.toEntity().toDto()

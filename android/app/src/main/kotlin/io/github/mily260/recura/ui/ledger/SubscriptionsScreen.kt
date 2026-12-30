@@ -1,11 +1,15 @@
 package io.github.mily260.recura.ui.ledger
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +23,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,9 +35,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,12 +76,65 @@ fun SubscriptionsScreen(
     onCategoryFilterChange: (String?) -> Unit,
     onPaymentMethodFilterChange: (String?) -> Unit,
     onCurrencyFilterChange: (String?) -> Unit,
+    onUnderReviewOnlyChange: (Boolean) -> Unit,
     onSortChange: (SubscriptionSort) -> Unit,
+    onToggleWhatIfMode: () -> Unit,
+    onToggleWhatIfSelection: (String) -> Unit,
+    onBulkFlagSelected: () -> Unit,
+    onBulkCancelSelected: () -> Unit,
+    onConfirmUsageCheck: (String) -> Unit,
+    onToggleFlagged: (String, Boolean) -> Unit,
     onOpenSubscription: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = RecuraTheme.colors
     val today = remember { LocalDate.now() }
+    var showBulkCancelConfirm by remember { mutableStateOf(false) }
+
+    if (showBulkCancelConfirm && state.whatIf.selectedIds.isNotEmpty()) {
+        val selectedCount = state.whatIf.selectedIds.size
+        AlertDialog(
+            onDismissRequest = { showBulkCancelConfirm = false },
+            containerColor = colors.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.whatif_bulk_cancel_confirm_title),
+                    color = colors.text,
+                )
+            },
+            text = {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.whatif_bulk_cancel_confirm_body,
+                        selectedCount,
+                        selectedCount,
+                    ),
+                    color = colors.textSecondary,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBulkCancelConfirm = false
+                        onBulkCancelSelected()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.whatif_bulk_cancel_confirm_action),
+                        color = colors.danger,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkCancelConfirm = false }) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        color = colors.textSecondary,
+                    )
+                }
+            },
+        )
+    }
 
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -87,30 +152,81 @@ fun SubscriptionsScreen(
                 }
             }
 
+            if (state.syncError != null) {
+                item(key = "sync_error") {
+                    Text(
+                        text = stringResource(R.string.sync_error_format, state.syncError),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.danger,
+                    )
+                }
+            }
+
             item(key = "search_bar") {
-                OutlinedTextField(
-                    value = state.filter.query,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = { Text(stringResource(R.string.subscriptions_search_placeholder)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.accent,
-                        unfocusedBorderColor = colors.borderStrong,
-                        focusedContainerColor = colors.surface,
-                        unfocusedContainerColor = colors.surface,
-                        cursorColor = colors.accent,
-                    ),
-                    shape = RoundedCornerShape(10.dp),
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = state.filter.query,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text(stringResource(R.string.subscriptions_search_placeholder)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_search),
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.accent,
+                            unfocusedBorderColor = colors.borderStrong,
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                            cursorColor = colors.accent,
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilterChip(
+                        selected = state.whatIf.isActive,
+                        onClick = onToggleWhatIfMode,
+                        label = {
+                            Text(
+                                text = stringResource(
+                                    if (state.whatIf.isActive) R.string.whatif_exit_button else R.string.whatif_toggle_button,
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.whatIf.isActive) colors.accent else colors.borderStrong,
+                        ),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.accentSoft,
+                            selectedLabelColor = colors.accent,
+                            containerColor = colors.surface,
+                            labelColor = colors.textSecondary,
+                        ),
+                    )
+                }
+            }
+
+            if (state.whatIf.isActive) {
+                item(key = "what_if_summary_card") {
+                    WhatIfSummaryCard(
+                        state = state.whatIf,
+                        privacyMode = privacyMode,
+                        onFlagSelected = onBulkFlagSelected,
+                        onCancelSelected = { showBulkCancelConfirm = true },
+                    )
+                }
             }
 
             item(key = "status_chips") {
@@ -127,11 +243,42 @@ fun SubscriptionsScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val underReviewLabel = if (state.underReviewCount > 0) {
+                        stringResource(R.string.filter_under_review_count_format, state.underReviewCount)
+                    } else {
+                        stringResource(R.string.filter_under_review)
+                    }
+                    FilterChip(
+                        selected = state.filter.underReviewOnly,
+                        onClick = { onUnderReviewOnlyChange(!state.filter.underReviewOnly) },
+                        label = {
+                            Text(
+                                text = underReviewLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.filter.underReviewOnly) colors.warning else colors.borderStrong,
+                        ),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.surfaceLow,
+                            selectedLabelColor = colors.warning,
+                            containerColor = colors.surface,
+                            labelColor = colors.textSecondary,
+                        ),
+                    )
+
                     statuses.forEach { (statusValue, labelRes) ->
-                        val selected = state.filter.status == statusValue
+                        val selected = state.filter.status == statusValue && !state.filter.underReviewOnly
                         FilterChip(
                             selected = selected,
-                            onClick = { onStatusFilterChange(statusValue) },
+                            onClick = {
+                                if (state.filter.underReviewOnly) {
+                                    onUnderReviewOnlyChange(false)
+                                }
+                                onStatusFilterChange(statusValue)
+                            },
                             label = {
                                 Text(
                                     text = stringResource(labelRes),
@@ -160,7 +307,6 @@ fun SubscriptionsScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Category dropdown chip
                     if (state.categories.isNotEmpty()) {
                         val selectedCat = state.categories.firstOrNull { it.id == state.filter.categoryId }
                         DropdownFilterChip(
@@ -172,7 +318,6 @@ fun SubscriptionsScreen(
                         )
                     }
 
-                    // Payment method dropdown chip
                     if (state.paymentMethods.isNotEmpty()) {
                         val selectedPm = state.paymentMethods.firstOrNull { it.id == state.filter.paymentMethodId }
                         DropdownFilterChip(
@@ -184,7 +329,6 @@ fun SubscriptionsScreen(
                         )
                     }
 
-                    // Currency dropdown chip
                     if (state.availableCurrencies.size > 1) {
                         DropdownFilterChip(
                             label = state.filter.currency ?: stringResource(R.string.filter_currency),
@@ -195,7 +339,6 @@ fun SubscriptionsScreen(
                         )
                     }
 
-                    // Sort dropdown chip
                     val sortLabel = when (state.filter.sort) {
                         SubscriptionSort.NextBilling -> stringResource(R.string.sort_next_billing)
                         SubscriptionSort.AmountDesc -> stringResource(R.string.sort_amount_desc)
@@ -234,19 +377,204 @@ fun SubscriptionsScreen(
                     items = state.filteredSubscriptions,
                     key = { it.id },
                 ) { sub ->
+                    val isActiveSub = sub.status.equals("Active", ignoreCase = true)
                     SubscriptionListRow(
                         subscription = sub,
                         priceChange = state.priceChangeBySubscriptionId[sub.id],
                         today = today,
                         serverUrl = serverUrl,
                         privacyMode = privacyMode,
-                        onClick = { onOpenSubscription(sub.id) },
+                        whatIfMode = state.whatIf.isActive,
+                        isSelectedForWhatIf = sub.id in state.whatIf.selectedIds,
+                        isSelectableForWhatIf = isActiveSub,
+                        isQuickActionBusy = sub.id in state.quickActionBusyIds,
+                        onToggleWhatIf = { onToggleWhatIfSelection(sub.id) },
+                        onConfirmUsageCheck = { onConfirmUsageCheck(sub.id) },
+                        onToggleFlagged = { onToggleFlagged(sub.id, !sub.isUnderReview) },
+                        onClick = {
+                            if (state.whatIf.isActive) {
+                                if (isActiveSub) onToggleWhatIfSelection(sub.id)
+                            } else {
+                                onOpenSubscription(sub.id)
+                            }
+                        },
                     )
                 }
             }
 
             item(key = "bottom_fab_spacer") {
                 Spacer(modifier = Modifier.height(64.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WhatIfSummaryCard(
+    state: WhatIfUiState,
+    privacyMode: Boolean,
+    onFlagSelected: () -> Unit,
+    onCancelSelected: () -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    val result = state.result
+    val selectedCount = state.selectedIds.size
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, colors.accent.copy(alpha = 0.6f)), RoundedCornerShape(12.dp))
+            .background(colors.surfaceLow, RoundedCornerShape(12.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.whatif_banner_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.text,
+            )
+            if (state.isCalculating || state.isMutating) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = colors.accent,
+                )
+            } else if (selectedCount > 0) {
+                Text(
+                    text = pluralStringResource(R.plurals.whatif_selected_count, selectedCount, selectedCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.accent,
+                )
+            }
+        }
+
+        if (selectedCount == 0 || result == null) {
+            Text(
+                text = stringResource(R.string.whatif_banner_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.whatif_savings_monthly_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted,
+                    )
+                    Text(
+                        text = MoneyFormat.format(result.savingsMonthly, result.baseCurrency, privacyMode),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accent,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.whatif_savings_yearly_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted,
+                    )
+                    Text(
+                        text = MoneyFormat.format(result.savingsYearly, result.baseCurrency, privacyMode),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accent,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    R.string.whatif_projected_format,
+                    MoneyFormat.format(result.projectedMonthlyTotal, result.baseCurrency, privacyMode),
+                    result.savingsPercent.stripTrailingZeros().toPlainString(),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary,
+            )
+            if (result.missingCurrencies.isNotEmpty()) {
+                Text(
+                    text = stringResource(
+                        R.string.dashboard_missing_rates_format,
+                        result.missingCurrencies.joinToString(", "),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.warning,
+                )
+            }
+        }
+
+        if (state.isOffline) {
+            Text(
+                text = stringResource(R.string.action_requires_network),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.warning,
+            )
+        } else if (state.errorMessage != null) {
+            Text(
+                text = state.errorMessage,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.danger,
+            )
+        }
+
+        when (state.successMessage) {
+            BulkActionMessage.Flagged -> Text(
+                text = stringResource(R.string.whatif_bulk_flagged_success),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.accent,
+            )
+            BulkActionMessage.Cancelled -> Text(
+                text = stringResource(R.string.whatif_bulk_cancelled_success),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.accent,
+            )
+            null -> Unit
+        }
+
+        if (selectedCount > 0) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onFlagSelected,
+                    enabled = !state.isMutating,
+                    border = BorderStroke(1.dp, colors.warning),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.whatif_action_flag_selected),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.warning,
+                        maxLines = 1,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onCancelSelected,
+                    enabled = !state.isMutating,
+                    border = BorderStroke(1.dp, colors.danger),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.whatif_action_cancel_selected),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.danger,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -300,6 +628,7 @@ private fun <T> DropdownFilterChip(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SubscriptionListRow(
     subscription: SubscriptionDto,
@@ -307,21 +636,46 @@ private fun SubscriptionListRow(
     today: LocalDate,
     serverUrl: String,
     privacyMode: Boolean,
+    whatIfMode: Boolean,
+    isSelectedForWhatIf: Boolean,
+    isSelectableForWhatIf: Boolean,
+    isQuickActionBusy: Boolean,
+    onToggleWhatIf: () -> Unit,
+    onConfirmUsageCheck: () -> Unit,
+    onToggleFlagged: () -> Unit,
     onClick: () -> Unit,
 ) {
     val colors = RecuraTheme.colors
     val promoActive = SubscriptionFilter.isPromoActive(subscription, today)
     val effectiveAmount = SubscriptionFilter.effectiveAmount(subscription, today)
     val cycleLabel = formatCycleLabel(subscription.intervalUnit, subscription.intervalCount)
+    val isAuditDue = subscription.status.equals("Active", ignoreCase = true) &&
+        subscription.nextAuditDate != null &&
+        !subscription.nextAuditDate.isAfter(today)
+    val showQuickActions = !whatIfMode &&
+        !subscription.status.equals("Cancelled", ignoreCase = true) &&
+        (subscription.isUnderReview || isAuditDue)
 
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickable(enabled = !whatIfMode || isSelectableForWhatIf, onClick = onClick)
                 .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (whatIfMode) {
+                Checkbox(
+                    checked = isSelectedForWhatIf,
+                    onCheckedChange = { if (isSelectableForWhatIf) onToggleWhatIf() },
+                    enabled = isSelectableForWhatIf,
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = colors.accent,
+                        uncheckedColor = colors.borderStrong,
+                    ),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
             ServiceAvatar(
                 name = subscription.name,
                 icon = subscription.icon,
@@ -329,20 +683,24 @@ private fun SubscriptionListRow(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = subscription.name,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = colors.text,
+                        color = if (whatIfMode && !isSelectableForWhatIf) colors.textMuted else colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (priceChange != null) {
                         PriceChangeBadge(percentChange = priceChange.percentChange)
+                    }
+                    if (subscription.isUnderReview) {
+                        StatusTag(text = stringResource(R.string.badge_under_review), color = colors.warning)
+                    } else if (isAuditDue) {
+                        StatusTag(text = stringResource(R.string.badge_audit_due), color = colors.accent)
                     }
                 }
                 if (promoActive && subscription.promoEndsOn != null) {
@@ -367,7 +725,7 @@ private fun SubscriptionListRow(
                 Text(
                     text = MoneyFormat.format(effectiveAmount, subscription.currency, privacyMode = privacyMode),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = colors.text,
+                    color = if (whatIfMode && !isSelectableForWhatIf) colors.textMuted else colors.text,
                 )
                 if (promoActive) {
                     Text(
@@ -380,6 +738,59 @@ private fun SubscriptionListRow(
                 }
             }
         }
+
+        if (showQuickActions) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                OutlinedButton(
+                    onClick = onConfirmUsageCheck,
+                    enabled = !isQuickActionBusy,
+                    border = BorderStroke(1.dp, colors.accent),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_still_using),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent,
+                        maxLines = 1,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onToggleFlagged,
+                    enabled = !isQuickActionBusy,
+                    border = BorderStroke(1.dp, colors.borderStrong),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (subscription.isUnderReview) R.string.action_unflag_review else R.string.action_flag_review,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
         HorizontalDivider(thickness = 1.dp, color = colors.border)
     }
+}
+
+@Composable
+private fun StatusTag(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        modifier = Modifier
+            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }

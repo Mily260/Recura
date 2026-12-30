@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +62,7 @@ fun DashboardScreen(
     privacyMode: Boolean,
     onRefresh: () -> Unit,
     onOpenSubscription: (String) -> Unit,
+    onOpenUnderReviewSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = RecuraTheme.colors
@@ -106,6 +109,19 @@ fun DashboardScreen(
                     currency = currency,
                     privacyMode = privacyMode,
                 )
+            }
+
+            val flaggedCount = dashboard?.underReviewCount ?: 0
+            if (flaggedCount > 0) {
+                item(key = "under_review_card") {
+                    UnderReviewDashboardCard(
+                        count = flaggedCount,
+                        monthlyPotential = dashboard?.underReviewMonthlyTotal ?: BigDecimal.ZERO,
+                        currency = currency,
+                        privacyMode = privacyMode,
+                        onClick = onOpenUnderReviewSubscriptions,
+                    )
+                }
             }
 
             item(key = "divider_categories") {
@@ -491,5 +507,51 @@ private fun PriceChangeAlertRow(
         }
         Spacer(modifier = Modifier.width(8.dp))
         PriceChangeBadge(percentChange = change.percentChange)
+    }
+}
+
+@Composable
+private fun UnderReviewDashboardCard(
+    count: Int,
+    monthlyPotential: BigDecimal,
+    currency: String,
+    privacyMode: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, colors.warning.copy(alpha = 0.55f)), RoundedCornerShape(10.dp))
+            .background(colors.surfaceLow, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = pluralStringResource(R.plurals.dashboard_under_review_title, count, count),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.text,
+            )
+            Text(
+                text = stringResource(
+                    R.string.dashboard_under_review_body_format,
+                    MoneyFormat.format(monthlyPotential, currency, privacyMode = privacyMode),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.warning,
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = colors.warning,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }

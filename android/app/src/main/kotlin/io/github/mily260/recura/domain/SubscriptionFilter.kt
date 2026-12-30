@@ -17,6 +17,7 @@ data class SubscriptionFilterCriteria(
     val categoryId: String? = null,
     val paymentMethodId: String? = null,
     val currency: String? = null,
+    val underReviewOnly: Boolean = false,
     val sort: SubscriptionSort = SubscriptionSort.NextBilling,
 )
 
@@ -52,8 +53,10 @@ object SubscriptionFilter {
             val matchesPaymentMethod = criteria.paymentMethodId == null || sub.paymentMethodId == criteria.paymentMethodId
             val matchesCurrency = criteria.currency == null ||
                 sub.currency.equals(criteria.currency, ignoreCase = true)
+            val matchesUnderReview = !criteria.underReviewOnly || sub.isUnderReview
 
-            matchesQuery && matchesStatus && matchesCategory && matchesPaymentMethod && matchesCurrency
+            matchesQuery && matchesStatus && matchesCategory && matchesPaymentMethod &&
+                matchesCurrency && matchesUnderReview
         }
 
         return when (criteria.sort) {

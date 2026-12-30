@@ -59,6 +59,14 @@ interface SettingsApi {
     @POST("api/v1/notifications/channels/{id}/test")
     suspend fun testNotificationChannel(@Path("id") id: String): NotificationTestDto
 
+    @GET("api/v1/notifications/summary-preferences")
+    suspend fun getNotificationSummaryPreferences(): NotificationSummaryPreferencesDto
+
+    @PUT("api/v1/notifications/summary-preferences")
+    suspend fun updateNotificationSummaryPreferences(
+        @Body request: NotificationSummaryPreferencesDto,
+    ): NotificationSummaryPreferencesDto
+
     @GET("api/v1/auth/tokens")
     suspend fun getApiTokens(): List<ApiTokenDto>
 

@@ -27,6 +27,8 @@ data class SubscriptionFormDraft(
     val promoEnabled: Boolean,
     val promoAmountInput: String,
     val promoEndsOn: LocalDate?,
+    val isUnderReview: Boolean = false,
+    val auditIntervalMonths: Int? = null,
 )
 
 enum class SubscriptionFormError {
@@ -42,6 +44,7 @@ enum class SubscriptionFormError {
     InvalidPromoAmount,
     PromoEndDateRequired,
     InvalidPromoEndDate,
+    InvalidAuditInterval,
 }
 
 sealed interface SubscriptionFormValidationResult {
@@ -127,6 +130,13 @@ object SubscriptionFormValidator {
             }
         }
 
+        val auditIntervalMonths = draft.auditIntervalMonths
+        if (auditIntervalMonths != null && auditIntervalMonths !in 1..24) {
+            return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidAuditInterval)
+        }
+
+        val isCancelled = draft.status.equals("Cancelled", ignoreCase = true)
+
         return SubscriptionFormValidationResult.Valid(
             SubscriptionRequestDto(
                 name = name,
@@ -146,6 +156,8 @@ object SubscriptionFormValidator {
                 cancelUrl = cancelUrl,
                 promoAmount = promoAmount,
                 promoEndsOn = promoEndsOn,
+                isUnderReview = !isCancelled && draft.isUnderReview,
+                auditIntervalMonths = auditIntervalMonths,
             ),
         )
     }

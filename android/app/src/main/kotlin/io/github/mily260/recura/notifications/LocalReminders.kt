@@ -209,6 +209,10 @@ class LocalReminderWorker(
                 ctx.getString(R.string.notif_local_card_title, reminder.titleName) to
                     ctx.getString(R.string.notif_local_card_body, timing)
             }
+            LocalReminderKind.UsageAudit -> {
+                ctx.getString(R.string.notif_local_audit_title, reminder.titleName) to
+                    ctx.getString(R.string.notif_local_audit_body, amountPart)
+            }
         }
     }
 

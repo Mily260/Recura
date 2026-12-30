@@ -4,6 +4,7 @@
     <string name="nav_dashboard">Pulpit</string>
     <string name="nav_subscriptions">Subskrypcje</string>
     <string name="nav_calendar">Kalendarz</string>
+    <string name="nav_reports">Raporty</string>
     <string name="nav_settings">Ustawienia</string>
     <string name="action_add_subscription">Dodaj subskrypcję</string>
     <string name="action_privacy_mode_hide">Ukryj kwoty</string>
@@ -395,6 +396,118 @@
     <string name="notif_local_trial_body">Kończy się %1$s (później %2$s)</string>
     <string name="notif_local_card_title">Karta wkrótce wygasa: %1$s</string>
     <string name="notif_local_card_body">Wygasa %1$s — zaktualizuj podpięte subskrypcje</string>
+    <string name="notif_local_audit_title">Czy nadal używasz %1$s?</string>
+    <string name="notif_local_audit_body">Pora na okresowy przegląd — sprawdź subskrypcję (%1$s) w Recura.</string>
+    <string name="notif_wrapped_section_title">Podsumowania Recura Wrapped</string>
+    <string name="notif_wrapped_monthly_title">Podsumowanie miesięczne</string>
+    <string name="notif_wrapped_monthly_subtitle">Wysyłaj co miesiąc podsumowanie wydatków, podwyżek i oszczędności.</string>
+    <string name="notif_wrapped_yearly_title">Podsumowanie roczne</string>
+    <string name="notif_wrapped_yearly_subtitle">Wysyłaj roczne podsumowanie wraz z mapą obciążenia na kolejny rok.</string>
+
+    <!-- Usage Review, What-If Simulator & Reports -->
+    <plurals name="dashboard_under_review_title">
+        <item quantity="one">%1$d subskrypcja do rozważenia</item>
+        <item quantity="few">%1$d subskrypcje do rozważenia</item>
+        <item quantity="many">%1$d subskrypcji do rozważenia</item>
+        <item quantity="other">%1$d subskrypcji do rozważenia</item>
+    </plurals>
+    <string name="dashboard_under_review_body_format">Potencjał %1$s / mies. • Dotknij, aby przejrzeć</string>
+    <string name="filter_under_review">Do rozważenia</string>
+    <string name="filter_under_review_count_format">Do rozważenia (%1$d)</string>
+    <string name="badge_under_review">Do rozważenia</string>
+    <string name="badge_audit_due">Sprawdź użycie</string>
+    <string name="action_still_using">Nadal używam</string>
+    <string name="action_flag_review">Oznacz</string>
+    <string name="action_unflag_review">Odznacz</string>
+    <string name="whatif_toggle_button">Co jeśli</string>
+    <string name="whatif_exit_button">Gotowe</string>
+    <string name="whatif_banner_title">Symulator „Co jeśli”</string>
+    <string name="whatif_banner_hint">Zaznacz aktywne subskrypcje, aby policzyć oszczędności po anulowaniu.</string>
+    <plurals name="whatif_selected_count">
+        <item quantity="one">%1$d zaznaczona</item>
+        <item quantity="few">%1$d zaznaczone</item>
+        <item quantity="many">%1$d zaznaczonych</item>
+        <item quantity="other">%1$d zaznaczonych</item>
+    </plurals>
+    <string name="whatif_savings_monthly_label">Oszczędność / mies.</string>
+    <string name="whatif_savings_yearly_label">Oszczędność / rok</string>
+    <string name="whatif_projected_format">Nowa suma: %1$s / mies. (-%2$s%%)</string>
+    <string name="whatif_action_flag_selected">Do rozważenia</string>
+    <string name="whatif_action_cancel_selected">Anuluj zaznaczone</string>
+    <string name="whatif_bulk_cancel_confirm_title">Anulować zaznaczone subskrypcje?</string>
+    <plurals name="whatif_bulk_cancel_confirm_body">
+        <item quantity="one">Oznaczy %1$d aktywną subskrypcję jako Anulowaną i zapisze datę rezygnacji.</item>
+        <item quantity="few">Oznaczy %1$d aktywne subskrypcje jako Anulowane i zapisze datę rezygnacji.</item>
+        <item quantity="many">Oznaczy %1$d aktywnych subskrypcji jako Anulowane i zapisze datę rezygnacji.</item>
+        <item quantity="other">Oznaczy %1$d aktywnych subskrypcji jako Anulowane i zapisze datę rezygnacji.</item>
+    </plurals>
+    <string name="whatif_bulk_cancel_confirm_action">Anuluj subskrypcje</string>
+    <string name="whatif_bulk_flagged_success">Zaznaczone subskrypcje oznaczono do rozważenia.</string>
+    <string name="whatif_bulk_cancelled_success">Zaznaczone subskrypcje zostały anulowane.</string>
+    <string name="form_under_review_toggle">Oznacz do rozważenia</string>
+    <string name="form_under_review_subtitle">Uwzględnij na liście do rozważenia i karcie na pulpicie.</string>
+    <string name="form_audit_cycle_label">Cykl przeglądu użycia</string>
+    <string name="form_audit_cycle_none">Brak</string>
+    <plurals name="form_audit_cycle_months">
+        <item quantity="one">%1$d miesiąc</item>
+        <item quantity="few">%1$d miesiące</item>
+        <item quantity="many">%1$d miesięcy</item>
+        <item quantity="other">%1$d miesięcy</item>
+    </plurals>
+    <string name="form_error_audit_interval">Cykl przeglądu musi wynosić od 1 do 24 miesięcy.</string>
+    <string name="detail_next_audit_label">Następny przegląd</string>
+    <string name="detail_audit_cycle_label">Cykl przeglądu</string>
+    <string name="reports_mode_monthly">Miesięczny</string>
+    <string name="reports_mode_yearly">Roczny</string>
+    <string name="reports_prev_period">Poprzedni okres</string>
+    <string name="reports_next_period">Następny okres</string>
+    <string name="reports_total_spent_label">Wydano łącznie</string>
+    <string name="reports_delta_vs_prev_format">%1$s względem poprzedniego okresu</string>
+    <string name="reports_projected_remaining_label">Pozostało w miesiącu</string>
+    <string name="reports_avg_monthly_label">Średnia miesięczna</string>
+    <string name="reports_heaviest_month_label">Najcięższy miesiąc</string>
+    <plurals name="reports_payments_count">
+        <item quantity="one">%1$d płatność</item>
+        <item quantity="few">%1$d płatności</item>
+        <item quantity="many">%1$d płatności</item>
+        <item quantity="other">%1$d płatności</item>
+    </plurals>
+    <plurals name="reports_active_count">
+        <item quantity="one">%1$d aktywna</item>
+        <item quantity="few">%1$d aktywne</item>
+        <item quantity="many">%1$d aktywnych</item>
+        <item quantity="other">%1$d aktywnych</item>
+    </plurals>
+    <string name="reports_categories_title">Wydatki według kategorii</string>
+    <string name="reports_categories_empty">Brak skategoryzowanych płatności w tym okresie.</string>
+    <string name="reports_price_increases_title">Podwyżki cen</string>
+    <string name="reports_price_increases_empty">Nie wykryto podwyżek cen w tym okresie.</string>
+    <string name="reports_cancelled_savings_title">Oszczędności z anulowanych usług</string>
+    <string name="reports_cancelled_in_period_label">Zaoszczędzono w okresie</string>
+    <string name="reports_cancelled_annualized_label">Oszczędność roczna</string>
+    <string name="reports_cancelled_empty">Brak anulowanych usług w tym okresie.</string>
+    <string name="reports_cancelled_on_format">Anulowano %1$s</string>
+    <string name="reports_cancelled_annualized_item_format">%1$s / rok</string>
+    <string name="reports_under_review_summary_label">Potencjał do rozważenia</string>
+    <string name="reports_monthly_series_title">Wydatki miesięczne</string>
+    <string name="reports_upcoming_load_title_format">Mapa obciążenia (%1$d)</string>
+    <string name="reports_upcoming_heaviest_format">Szczyt: %1$s (%2$s)</string>
+    <plurals name="reports_charge_count">
+        <item quantity="one">%1$d obciążenie</item>
+        <item quantity="few">%1$d obciążenia</item>
+        <item quantity="many">%1$d obciążeń</item>
+        <item quantity="other">%1$d obciążeń</item>
+    </plurals>
+    <string name="reports_badge_peak">Szczyt</string>
+    <string name="reports_send_now_button">Wyślij podsumowanie teraz</string>
+    <plurals name="reports_send_success">
+        <item quantity="one">Wysłano podsumowanie na %1$d kanał.</item>
+        <item quantity="few">Wysłano podsumowanie na %1$d kanały.</item>
+        <item quantity="many">Wysłano podsumowanie na %1$d kanałów.</item>
+        <item quantity="other">Wysłano podsumowanie na %1$d kanałów.</item>
+    </plurals>
+    <string name="reports_send_partial_format">Wysłano: %1$d • Błędy: %2$d</string>
+    <string name="reports_empty_state">Brak danych raportu dla wybranego okresu.</string>
     <string name="widget_description">Koszt miesięczny i najbliższe płatności subskrypcji</string>
     <string name="widget_empty_state">Otwórz Recura, aby zsynchronizować subskrypcje.</string>
     <string name="widget_no_upcoming">Brak nadchodzących płatności w ciągu 30 dni.</string>

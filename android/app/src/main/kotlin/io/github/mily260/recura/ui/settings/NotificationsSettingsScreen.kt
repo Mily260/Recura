@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.mily260.recura.R
 import io.github.mily260.recura.data.remote.NotificationChannelDto
+import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
 import io.github.mily260.recura.domain.SettingsValidators
@@ -66,6 +67,7 @@ fun NotificationsSettingsScreen(
     state: SettingsUiState,
     localRemindersEnabled: Boolean,
     onLocalRemindersChange: (Boolean) -> Unit,
+    onUpdateSummaryPreferences: (NotificationSummaryPreferencesDto) -> Unit,
     onUpsertChannel: (UpsertNotificationChannelRequestDto) -> Unit,
     onUpdateChannel: (String, UpdateNotificationChannelRequestDto) -> Unit,
     onDeleteChannel: (String) -> Unit,
@@ -213,6 +215,88 @@ fun NotificationsSettingsScreen(
                         text = stringResource(R.string.notif_local_permission_denied),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.danger,
+                    )
+                }
+            }
+        }
+
+        // Automatic Recura Wrapped summaries
+        item(key = "wrapped_summaries_section") {
+            val prefs = state.summaryPreferences
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(BorderStroke(1.dp, colors.border), RoundedCornerShape(10.dp))
+                    .background(colors.surface, RoundedCornerShape(10.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.notif_wrapped_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.text,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notif_wrapped_monthly_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.text,
+                        )
+                        Text(
+                            text = stringResource(R.string.notif_wrapped_monthly_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = prefs.monthlySummaryEnabled,
+                        onCheckedChange = { enabled ->
+                            onUpdateSummaryPreferences(prefs.copy(monthlySummaryEnabled = enabled))
+                        },
+                        enabled = !state.isBusy,
+                        colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
+                    )
+                }
+                HorizontalDivider(thickness = 1.dp, color = colors.border)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notif_wrapped_yearly_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.text,
+                        )
+                        Text(
+                            text = stringResource(R.string.notif_wrapped_yearly_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = prefs.yearlySummaryEnabled,
+                        onCheckedChange = { enabled ->
+                            onUpdateSummaryPreferences(prefs.copy(yearlySummaryEnabled = enabled))
+                        },
+                        enabled = !state.isBusy,
+                        colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                     )
                 }
             }

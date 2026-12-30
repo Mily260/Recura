@@ -1,6 +1,7 @@
 package io.github.mily260.recura.data.local.db
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -12,6 +13,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.mily260.recura.data.remote.CategoryDto
 import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.SubscriptionDto
@@ -57,6 +60,12 @@ data class CachedSubscriptionEntity(
     val updatedAtIso: String,
     val promoAmountText: String?,
     val promoEndsOnIso: String?,
+    @ColumnInfo(defaultValue = "0")
+    val isUnderReview: Boolean = false,
+    val auditIntervalMonths: Int? = null,
+    val lastAuditedAtIso: String? = null,
+    val nextAuditDateIso: String? = null,
+    val cancelledAtIso: String? = null,
 )
 
 @Entity(tableName = "cached_categories")
@@ -195,19 +204,40 @@ interface RecuraCacheDao {
         CachedCalendarMonthEntity::class,
         LocalNotificationLogEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class RecuraDatabase : RoomDatabase() {
     abstract fun cacheDao(): RecuraCacheDao
 
     companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN isUnderReview INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN auditIntervalMonths INTEGER",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN lastAuditedAtIso TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN nextAuditDateIso TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN cancelledAtIso TEXT",
+                )
+            }
+        }
+
         fun create(context: Context): RecuraDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 RecuraDatabase::class.java,
                 "recura_cache.db",
             )
+                .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -238,6 +268,11 @@ fun SubscriptionDto.toEntity(): CachedSubscriptionEntity = CachedSubscriptionEnt
     updatedAtIso = updatedAt,
     promoAmountText = promoAmount?.toPlainString(),
     promoEndsOnIso = promoEndsOn?.toString(),
+    isUnderReview = isUnderReview,
+    auditIntervalMonths = auditIntervalMonths,
+    lastAuditedAtIso = lastAuditedAt,
+    nextAuditDateIso = nextAuditDate?.toString(),
+    cancelledAtIso = cancelledAt,
 )
 
 fun CachedSubscriptionEntity.toDto(): SubscriptionDto = SubscriptionDto(
@@ -265,6 +300,11 @@ fun CachedSubscriptionEntity.toDto(): SubscriptionDto = SubscriptionDto(
     updatedAt = updatedAtIso,
     promoAmount = promoAmountText?.let(::BigDecimal),
     promoEndsOn = promoEndsOnIso?.let(LocalDate::parse),
+    isUnderReview = isUnderReview,
+    auditIntervalMonths = auditIntervalMonths,
+    lastAuditedAt = lastAuditedAtIso,
+    nextAuditDate = nextAuditDateIso?.let(LocalDate::parse),
+    cancelledAt = cancelledAtIso,
 )
 
 fun CategoryDto.toEntity(): CachedCategoryEntity = CachedCategoryEntity(

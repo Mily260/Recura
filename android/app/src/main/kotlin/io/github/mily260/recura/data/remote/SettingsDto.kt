@@ -63,6 +63,12 @@ data class NotificationTestDto(
 )
 
 @Serializable
+data class NotificationSummaryPreferencesDto(
+    val monthlySummaryEnabled: Boolean = false,
+    val yearlySummaryEnabled: Boolean = false,
+)
+
+@Serializable
 data class EmailChannelConfigDto(
     val email: String? = null,
 )
