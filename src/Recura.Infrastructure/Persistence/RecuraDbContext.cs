@@ -4,6 +4,7 @@ using Recura.Domain.Notifications;
 using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
+using Recura.Domain.Workers;
 
 namespace Recura.Infrastructure.Persistence;
 
@@ -22,6 +23,7 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<NotificationChannel> NotificationChannels => Set<NotificationChannel>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+    public DbSet<WorkerRun> WorkerRuns => Set<WorkerRun>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -626,6 +628,9 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
             entity.HasIndex(nl => new { nl.UserId, nl.SentAt })
                 .HasDatabaseName("ix_notification_logs_user_sent_at");
 
+            entity.HasIndex(nl => new { nl.Status, nl.SentAt })
+                .HasDatabaseName("ix_notification_logs_status_sent_at");
+
             entity.Property(nl => nl.SubscriptionId)
                 .HasColumnName("subscription_id");
 
@@ -688,6 +693,65 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .WithMany()
                 .HasForeignKey(nl => nl.PaymentMethodId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WorkerRun>(entity =>
+        {
+            entity.ToTable("worker_runs");
+            entity.HasKey(r => r.Id);
+
+            entity.Property(r => r.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(r => r.WorkerName)
+                .HasColumnName("worker_name")
+                .HasMaxLength(64)
+                .IsRequired();
+
+            entity.Property(r => r.TriggerSource)
+                .HasColumnName("trigger_source")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(r => r.Status)
+                .HasColumnName("status")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(r => r.StartedAt)
+                .HasColumnName("started_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(r => r.CompletedAt)
+                .HasColumnName("completed_at")
+                .HasColumnType("timestamp with time zone");
+
+            entity.Property(r => r.DurationMs)
+                .HasColumnName("duration_ms");
+
+            entity.Property(r => r.SummaryJson)
+                .HasColumnName("summary_json")
+                .HasColumnType("jsonb");
+
+            entity.Property(r => r.ErrorMessage)
+                .HasColumnName("error_message")
+                .HasColumnType("text");
+
+            entity.Property(r => r.TriggeredByUserId)
+                .HasColumnName("triggered_by_user_id");
+
+            entity.HasIndex(r => new { r.WorkerName, r.StartedAt })
+                .IsDescending(false, true)
+                .HasDatabaseName("ix_worker_runs_name_started_at");
+
+            entity.HasOne(r => r.TriggeredByUser)
+                .WithMany()
+                .HasForeignKey(r => r.TriggeredByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

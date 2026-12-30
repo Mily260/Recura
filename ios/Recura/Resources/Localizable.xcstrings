@@ -5390,6 +5390,54 @@
         }
       }
     },
+    "settings_admin_open_web" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in browser"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz w przeglądarce"
+          }
+        }
+      }
+    },
+    "settings_admin_web_only_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User management, background workers, and notification delivery logs are available in the Recura web app."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zarządzanie użytkownikami, workery w tle i historia błędów powiadomień są dostępne w aplikacji webowej Recura."
+          }
+        }
+      }
+    },
+    "settings_admin_web_only_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full admin panel on Web"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pełny panel administratora w Web"
+          }
+        }
+      }
+    },
     "Webhook" : {
 
     }

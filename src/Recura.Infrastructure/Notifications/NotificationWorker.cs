@@ -1,14 +1,13 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Recura.Domain.Workers;
+using Recura.Infrastructure.Workers;
 
 namespace Recura.Infrastructure.Notifications;
 
-public sealed partial class NotificationWorker(
-    IServiceScopeFactory scopeFactory,
-    IOptions<NotificationOptions> optionsAccessor,
-    ILogger<NotificationWorker> logger) : BackgroundService
+public sealed class NotificationWorker(
+    WorkerExecutionCoordinator coordinator,
+    IOptions<NotificationOptions> optionsAccessor) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -32,22 +31,11 @@ public sealed partial class NotificationWorker(
     {
         try
         {
-            using IServiceScope scope = scopeFactory.CreateScope();
-            NotificationProcessor processor = scope.ServiceProvider.GetRequiredService<NotificationProcessor>();
-            await processor.ProcessDueNotificationsAsync(cancellationToken);
+            await coordinator.RunAsync(WorkerNames.Notification, WorkerTriggerSource.Scheduled, null, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Normal shutdown.
         }
-#pragma warning disable CA1031 // Background worker must log and continue instead of crashing the host.
-        catch (Exception ex)
-        {
-            LogWorkerFailure(logger, ex);
-        }
-#pragma warning restore CA1031
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Notification worker processing failed.")]
-    private static partial void LogWorkerFailure(ILogger logger, Exception exception);
 }

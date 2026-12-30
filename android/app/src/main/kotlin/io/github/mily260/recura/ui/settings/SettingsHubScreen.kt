@@ -1,6 +1,9 @@
 package io.github.mily260.recura.ui.settings
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import io.github.mily260.recura.R
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
@@ -55,6 +60,7 @@ fun SettingsHubScreen(
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val colors = RecuraTheme.colors
+    val context = LocalContext.current
     val themeOptions = listOf(
         ThemeMode.System to R.string.theme_system,
         ThemeMode.Light to R.string.theme_light,
@@ -145,6 +151,42 @@ fun SettingsHubScreen(
                     subtitle = stringResource(R.string.settings_item_oidc_admin_sub),
                     onClick = { onOpenDestination(SettingsDestination.OidcAdmin) },
                 )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp)
+                        .background(colors.surface, RoundedCornerShape(10.dp))
+                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_admin_web_only_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_admin_web_only_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val adminUrl = "${serverUrl.trimEnd('/')}/settings"
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, adminUrl.toUri()))
+                            }
+                        },
+                        border = BorderStroke(1.dp, colors.borderStrong),
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_admin_open_web),
+                            color = colors.text,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
             SettingsNavRow(
                 title = stringResource(R.string.settings_item_data),
@@ -267,6 +309,7 @@ private fun SettingsNavRow(
     onClick: () -> Unit,
 ) {
     val colors = RecuraTheme.colors
+    val context = LocalContext.current
     Column {
         Row(
             modifier = Modifier

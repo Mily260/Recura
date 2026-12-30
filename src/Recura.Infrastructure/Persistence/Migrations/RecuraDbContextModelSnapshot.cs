@@ -142,6 +142,9 @@ namespace Recura.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Status", "SentAt")
+                        .HasDatabaseName("ix_notification_logs_status_sent_at");
+
                     b.HasIndex("UserId", "SentAt")
                         .HasDatabaseName("ix_notification_logs_user_sent_at");
 
@@ -766,6 +769,65 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.ToTable("user_external_logins", (string)null);
                 });
 
+            modelBuilder.Entity("Recura.Domain.Workers.WorkerRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SummaryJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary_json");
+
+                    b.Property<string>("TriggerSource")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trigger_source");
+
+                    b.Property<Guid?>("TriggeredByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("triggered_by_user_id");
+
+                    b.Property<string>("WorkerName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("worker_name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TriggeredByUserId");
+
+                    b.HasIndex("WorkerName", "StartedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_worker_runs_name_started_at");
+
+                    b.ToTable("worker_runs", (string)null);
+                });
+
             modelBuilder.Entity("Recura.Domain.Notifications.NotificationChannel", b =>
                 {
                     b.HasOne("Recura.Domain.Users.User", "User")
@@ -918,6 +980,16 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Navigation("Provider");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Recura.Domain.Workers.WorkerRun", b =>
+                {
+                    b.HasOne("Recura.Domain.Users.User", "TriggeredByUser")
+                        .WithMany()
+                        .HasForeignKey("TriggeredByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("TriggeredByUser");
                 });
 
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
