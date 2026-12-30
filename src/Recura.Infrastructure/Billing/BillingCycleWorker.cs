@@ -1,14 +1,13 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Recura.Domain.Workers;
+using Recura.Infrastructure.Workers;
 
 namespace Recura.Infrastructure.Billing;
 
-public sealed partial class BillingCycleWorker(
-    IServiceScopeFactory scopeFactory,
-    IOptions<BillingWorkerOptions> optionsAccessor,
-    ILogger<BillingCycleWorker> logger) : BackgroundService
+public sealed class BillingCycleWorker(
+    WorkerExecutionCoordinator coordinator,
+    IOptions<BillingWorkerOptions> optionsAccessor) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -32,22 +31,11 @@ public sealed partial class BillingCycleWorker(
     {
         try
         {
-            using IServiceScope scope = scopeFactory.CreateScope();
-            BillingCycleProcessor processor = scope.ServiceProvider.GetRequiredService<BillingCycleProcessor>();
-            await processor.ProcessDueCyclesAsync(cancellationToken);
+            await coordinator.RunAsync(WorkerNames.BillingCycle, WorkerTriggerSource.Scheduled, null, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Normal shutdown.
         }
-#pragma warning disable CA1031 // Background worker must log and continue instead of crashing the host.
-        catch (Exception ex)
-        {
-            LogWorkerFailure(logger, ex);
-        }
-#pragma warning restore CA1031
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Billing cycle processing failed.")]
-    private static partial void LogWorkerFailure(ILogger logger, Exception exception);
 }

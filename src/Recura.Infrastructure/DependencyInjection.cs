@@ -11,6 +11,7 @@ using Recura.Infrastructure.DataPortability;
 using Recura.Infrastructure.ExchangeRates;
 using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
+using Recura.Infrastructure.Workers;
 
 namespace Recura.Infrastructure;
 
@@ -38,6 +39,9 @@ public static class DependencyInjection
 
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
         services.AddSingleton<ICatalogProvider, JsonCatalogProvider>();
+
+        services.AddSingleton<WorkerExecutionCoordinator>();
+        services.AddHostedService<WorkerRunRecoveryHostedService>();
 
         services.Configure<ExchangeRateOptions>(configuration.GetSection(ExchangeRateOptions.SectionName));
         services.AddHttpClient<IExchangeRateClient, FrankfurterExchangeRateClient>(client =>
