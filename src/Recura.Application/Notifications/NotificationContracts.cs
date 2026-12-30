@@ -70,3 +70,11 @@ public sealed record WebhookChannelConfig(
     string? Token = null);
 
 public sealed record WebPushChannelConfig(string Endpoint, string P256dh, string Auth);
+
+public sealed record NotificationSummaryPreferencesResponse(
+    bool MonthlySummaryEnabled,
+    bool YearlySummaryEnabled);
+
+public sealed record UpdateNotificationSummaryPreferencesRequest(
+    bool MonthlySummaryEnabled,
+    bool YearlySummaryEnabled);

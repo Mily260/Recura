@@ -158,6 +158,11 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_notification_logs_sub_idempotency")
                         .HasFilter("status IN ('Pending', 'Sent') AND subscription_id IS NOT NULL");
 
+                    b.HasIndex("UserId", "TargetDate", "NotificationKind", "ChannelType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notification_logs_user_summary_idempotency")
+                        .HasFilter("status IN ('Pending', 'Sent') AND subscription_id IS NULL AND payment_method_id IS NULL");
+
                     b.ToTable("notification_logs", (string)null);
                 });
 
@@ -318,6 +323,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("amount");
 
+                    b.Property<int?>("AuditIntervalMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("audit_interval_months");
+
                     b.Property<DateOnly>("BillingAnchorDate")
                         .HasColumnType("date")
                         .HasColumnName("billing_anchor_date");
@@ -326,6 +335,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("cancel_url");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
 
                     b.Property<string>("CatalogSlug")
                         .HasMaxLength(100)
@@ -365,11 +378,25 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("interval_unit");
 
+                    b.Property<bool>("IsUnderReview")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_under_review");
+
+                    b.Property<DateTimeOffset?>("LastAuditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_audited_at");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("name");
+
+                    b.Property<DateOnly?>("NextAuditDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_audit_date");
 
                     b.Property<DateOnly>("NextBillingDate")
                         .HasColumnType("date")
@@ -693,6 +720,12 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("en")
                         .HasColumnName("locale");
 
+                    b.Property<bool>("MonthlySummaryEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("monthly_summary_enabled");
+
                     b.Property<TimeOnly>("NotifyTimeLocal")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("time")
@@ -714,6 +747,12 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<bool>("YearlySummaryEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("yearly_summary_enabled");
 
                     b.HasKey("Id");
 

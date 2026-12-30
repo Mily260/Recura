@@ -56,12 +56,39 @@ public static class SubscriptionEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:guid}/review", SetReviewAsync)
+            .WithName("SetSubscriptionReview")
+            .WithSummary("Flags or clears the under-review state on a subscription.")
+            .Produces<SubscriptionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/audit-confirm", ConfirmAuditAsync)
+            .WithName("ConfirmSubscriptionAudit")
+            .WithSummary("Confirms the subscription is still used, clears review flag, and advances the next audit date.")
+            .Produces<SubscriptionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/bulk-review", BulkReviewAsync)
+            .WithName("BulkSetSubscriptionReview")
+            .WithSummary("Flags or clears the under-review state on multiple subscriptions.")
+            .Produces<BulkSubscriptionActionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapPost("/bulk-cancel", BulkCancelAsync)
+            .WithName("BulkCancelSubscriptions")
+            .WithSummary("Cancels multiple subscriptions and records their cancellation timestamp.")
+            .Produces<BulkSubscriptionActionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         return apiV1;
     }
 
     private static async Task<IResult> ListAsync(
         SubscriptionStatus? status,
         Guid? categoryId,
+        bool? underReview,
         string? q,
         ClaimsPrincipal principal,
         RecuraDbContext dbContext,
@@ -95,6 +122,11 @@ public static class SubscriptionEndpoints
         if (categoryId.HasValue)
         {
             query = query.Where(s => s.CategoryId == categoryId.Value);
+        }
+
+        if (underReview.HasValue)
+        {
+            query = query.Where(s => s.IsUnderReview == underReview.Value);
         }
 
         List<Subscription> subscriptions = await query.ToListAsync(cancellationToken);
@@ -191,6 +223,11 @@ public static class SubscriptionEndpoints
             request.IntervalCount,
             userToday);
 
+        DateOnly? nextAuditDate = ComputeNextAuditDate(
+            request.Status,
+            request.AuditIntervalMonths,
+            userToday);
+
         Subscription subscription = new()
         {
             UserId = userId,
@@ -212,6 +249,10 @@ public static class SubscriptionEndpoints
             TrialEndDate = request.TrialEndDate,
             NotifyDaysBefore = request.NotifyDaysBefore,
             CancelUrl = NormalizeOptional(request.CancelUrl),
+            IsUnderReview = request.Status != SubscriptionStatus.Cancelled && request.IsUnderReview,
+            AuditIntervalMonths = request.AuditIntervalMonths,
+            NextAuditDate = nextAuditDate,
+            CancelledAt = request.Status == SubscriptionStatus.Cancelled ? utcNow : null,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
         };
@@ -272,6 +313,10 @@ public static class SubscriptionEndpoints
             request.IntervalCount,
             userToday);
 
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        SubscriptionStatus previousStatus = subscription.Status;
+        int? previousAuditInterval = subscription.AuditIntervalMonths;
+
         subscription.CategoryId = category?.Id;
         subscription.PaymentMethodId = paymentMethod?.Id;
         subscription.CatalogSlug = NormalizeOptional(request.CatalogSlug);
@@ -290,7 +335,32 @@ public static class SubscriptionEndpoints
         subscription.TrialEndDate = request.TrialEndDate;
         subscription.NotifyDaysBefore = request.NotifyDaysBefore;
         subscription.CancelUrl = NormalizeOptional(request.CancelUrl);
-        subscription.UpdatedAt = timeProvider.GetUtcNow();
+        subscription.IsUnderReview = request.Status != SubscriptionStatus.Cancelled && request.IsUnderReview;
+        subscription.AuditIntervalMonths = request.AuditIntervalMonths;
+
+        if (request.Status == SubscriptionStatus.Cancelled)
+        {
+            if (previousStatus != SubscriptionStatus.Cancelled || subscription.CancelledAt is null)
+            {
+                subscription.CancelledAt = utcNow;
+            }
+
+            subscription.NextAuditDate = null;
+        }
+        else
+        {
+            subscription.CancelledAt = null;
+            if (request.AuditIntervalMonths is null)
+            {
+                subscription.NextAuditDate = null;
+            }
+            else if (previousAuditInterval != request.AuditIntervalMonths || subscription.NextAuditDate is null)
+            {
+                subscription.NextAuditDate = ComputeNextAuditDate(request.Status, request.AuditIntervalMonths, userToday);
+            }
+        }
+
+        subscription.UpdatedAt = utcNow;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -323,6 +393,181 @@ public static class SubscriptionEndpoints
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> SetReviewAsync(
+        Guid id,
+        SetSubscriptionReviewRequest request,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        Subscription? subscription = await dbContext.Subscriptions
+            .Include(s => s.Category)
+            .Include(s => s.PaymentMethod)
+            .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
+
+        if (subscription is null)
+        {
+            return Results.NotFound();
+        }
+
+        string? timezone = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.Timezone)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        subscription.IsUnderReview = subscription.Status != SubscriptionStatus.Cancelled && request.IsUnderReview;
+        subscription.UpdatedAt = timeProvider.GetUtcNow();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, timezone);
+        return TypedResults.Ok(ToResponse(subscription, userToday));
+    }
+
+    private static async Task<IResult> ConfirmAuditAsync(
+        Guid id,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        Subscription? subscription = await dbContext.Subscriptions
+            .Include(s => s.Category)
+            .Include(s => s.PaymentMethod)
+            .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
+
+        if (subscription is null)
+        {
+            return Results.NotFound();
+        }
+
+        string? timezone = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.Timezone)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, timezone);
+
+        subscription.IsUnderReview = false;
+        subscription.LastAuditedAt = utcNow;
+        subscription.NextAuditDate = ComputeNextAuditDate(subscription.Status, subscription.AuditIntervalMonths, userToday);
+        subscription.UpdatedAt = utcNow;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return TypedResults.Ok(ToResponse(subscription, userToday));
+    }
+
+    private static async Task<IResult> BulkReviewAsync(
+        BulkSubscriptionReviewRequest request,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        if (request.SubscriptionIds is null || request.SubscriptionIds.Count == 0)
+        {
+            return TypedResults.Ok(new BulkSubscriptionActionResponse(0));
+        }
+
+        HashSet<Guid> ids = [.. request.SubscriptionIds.Take(500)];
+        List<Subscription> targets = await dbContext.Subscriptions
+            .Where(s => s.UserId == userId && s.DeletedAt == null && ids.Contains(s.Id))
+            .ToListAsync(cancellationToken);
+
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        foreach (Subscription sub in targets)
+        {
+            sub.IsUnderReview = sub.Status != SubscriptionStatus.Cancelled && request.IsUnderReview;
+            sub.UpdatedAt = utcNow;
+        }
+
+        if (targets.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return TypedResults.Ok(new BulkSubscriptionActionResponse(targets.Count));
+    }
+
+    private static async Task<IResult> BulkCancelAsync(
+        BulkSubscriptionCancelRequest request,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        if (request.SubscriptionIds is null || request.SubscriptionIds.Count == 0)
+        {
+            return TypedResults.Ok(new BulkSubscriptionActionResponse(0));
+        }
+
+        HashSet<Guid> ids = [.. request.SubscriptionIds.Take(500)];
+        List<Subscription> targets = await dbContext.Subscriptions
+            .Where(s => s.UserId == userId &&
+                        s.DeletedAt == null &&
+                        s.Status != SubscriptionStatus.Cancelled &&
+                        ids.Contains(s.Id))
+            .ToListAsync(cancellationToken);
+
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        foreach (Subscription sub in targets)
+        {
+            sub.Status = SubscriptionStatus.Cancelled;
+            sub.CancelledAt = utcNow;
+            sub.IsUnderReview = false;
+            sub.NextAuditDate = null;
+            sub.UpdatedAt = utcNow;
+        }
+
+        if (targets.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return TypedResults.Ok(new BulkSubscriptionActionResponse(targets.Count));
+    }
+
+    private static DateOnly? ComputeNextAuditDate(
+        SubscriptionStatus status,
+        int? auditIntervalMonths,
+        DateOnly anchorToday)
+    {
+        if (auditIntervalMonths is not int months || months <= 0)
+        {
+            return null;
+        }
+
+        if (status is SubscriptionStatus.Cancelled or SubscriptionStatus.Paused)
+        {
+            return null;
+        }
+
+        return BillingDateCalculator.GetOccurrence(anchorToday, BillingIntervalUnit.Month, months, 1);
     }
 
     private static async Task<(Category? Category, PaymentMethod? PaymentMethod, IResult? Error)>
@@ -415,7 +660,12 @@ public static class SubscriptionEndpoints
             subscription.CreatedAt,
             subscription.UpdatedAt,
             subscription.PromoAmount,
-            subscription.PromoEndsOn);
+            subscription.PromoEndsOn,
+            subscription.IsUnderReview,
+            subscription.AuditIntervalMonths,
+            subscription.LastAuditedAt,
+            subscription.NextAuditDate,
+            subscription.CancelledAt);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -8,6 +8,9 @@ public enum NotificationKind
     Renewal,
     TrialEnding,
     CardExpiring,
+    UsageAudit,
+    MonthlySummary,
+    YearlySummary,
 }
 
 public enum NotificationDeliveryStatus

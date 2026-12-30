@@ -26,6 +26,11 @@ public sealed class Subscription
     public DateOnly? TrialEndDate { get; set; }
     public int NotifyDaysBefore { get; set; } = 3;
     public string? CancelUrl { get; set; }
+    public bool IsUnderReview { get; set; }
+    public int? AuditIntervalMonths { get; set; }
+    public DateTimeOffset? LastAuditedAt { get; set; }
+    public DateOnly? NextAuditDate { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }

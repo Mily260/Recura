@@ -72,7 +72,71 @@ public static class NotificationEndpoints
             .Produces<NotificationLogResponse[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        group.MapGet("/summary-preferences", GetSummaryPreferencesAsync)
+            .WithName("GetNotificationSummaryPreferences")
+            .WithSummary("Returns automatic monthly and yearly Recura Wrapped delivery preferences.")
+            .Produces<NotificationSummaryPreferencesResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapPut("/summary-preferences", UpdateSummaryPreferencesAsync)
+            .WithName("UpdateNotificationSummaryPreferences")
+            .WithSummary("Updates automatic monthly and yearly Recura Wrapped delivery preferences.")
+            .Produces<NotificationSummaryPreferencesResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         return apiV1;
+    }
+
+    private static async Task<IResult> GetSummaryPreferencesAsync(
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        User? user = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        return TypedResults.Ok(new NotificationSummaryPreferencesResponse(
+            user.MonthlySummaryEnabled,
+            user.YearlySummaryEnabled));
+    }
+
+    private static async Task<IResult> UpdateSummaryPreferencesAsync(
+        UpdateNotificationSummaryPreferencesRequest request,
+        ClaimsPrincipal principal,
+        RecuraDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out Guid userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        User? user = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        user.MonthlySummaryEnabled = request.MonthlySummaryEnabled;
+        user.YearlySummaryEnabled = request.YearlySummaryEnabled;
+        user.UpdatedAt = timeProvider.GetUtcNow();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.Ok(new NotificationSummaryPreferencesResponse(
+            user.MonthlySummaryEnabled,
+            user.YearlySummaryEnabled));
     }
 
     private static Microsoft.AspNetCore.Http.HttpResults.Ok<NotificationConfigResponse> GetConfig(
