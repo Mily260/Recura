@@ -55,6 +55,7 @@ project.fragment.lock.json
 artifacts/
 *AUDIT*
 *REVIEW*
+!www/assets/brand/og-social-preview.png
 
 # ==============================================================================
 # Node.js / React / Vite / TypeScript (src/Recura.Web)
