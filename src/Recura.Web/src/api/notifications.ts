@@ -3,7 +3,14 @@ import { apiRequest } from './client';
 
 export type NotificationChannelType = 'Email' | 'WebPush' | 'Webhook';
 export type NotificationKind =
-  'Renewal' | 'TrialEnding' | 'CardExpiring' | 'UsageAudit' | 'MonthlySummary' | 'YearlySummary';
+  | 'Renewal'
+  | 'TrialEnding'
+  | 'CardExpiring'
+  | 'UsageAudit'
+  | 'MonthlySummary'
+  | 'YearlySummary'
+  | 'BudgetExceeded'
+  | 'ContractNotice';
 export type NotificationDeliveryStatus = 'Pending' | 'Sent' | 'Failed';
 
 export interface NotificationSummaryPreferences {

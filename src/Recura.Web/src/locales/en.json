@@ -462,7 +462,9 @@
       "CardExpiring": "Card expiring",
       "UsageAudit": "Usage audit",
       "MonthlySummary": "Monthly Wrapped",
-      "YearlySummary": "Yearly Wrapped"
+      "YearlySummary": "Yearly Wrapped",
+      "BudgetExceeded": "Budget exceeded",
+      "ContractNotice": "Contract notice deadline"
     },
     "webhookPresetLabel": "Preset",
     "webhookChatIdLabel": "Telegram chat ID",
@@ -842,7 +844,9 @@
         "CardExpiring": "Card expiring",
         "UsageAudit": "Usage audit",
         "MonthlySummary": "Monthly Wrapped",
-        "YearlySummary": "Yearly Wrapped"
+        "YearlySummary": "Yearly Wrapped",
+        "BudgetExceeded": "Budget exceeded",
+        "ContractNotice": "Contract notice deadline"
       },
       "columns": {
         "time": "Timestamp",
@@ -940,6 +944,120 @@
       "priceIncreases": "No price increases detected in this period.",
       "cancelledSavings": "No cancelled services recorded for this period.",
       "categories": "No recorded payments in this period yet."
+    }
+  },
+  "budgets": {
+    "dashboardTitle": "Monthly budgets",
+    "ownerBasisHint": "Calculated from your share",
+    "overallLabel": "Overall monthly budget",
+    "settingsTitle": "Monthly budgets & limits",
+    "settingsSubtitle": "Set an optional overall monthly cap and per-category limits. Alerts trigger automatically when your share exceeds a limit.",
+    "overallInputLabel": "Overall monthly limit ({{currency}})",
+    "perCategoryHeading": "Per-category monthly limits",
+    "noLimitPlaceholder": "No limit",
+    "save": "Save budgets",
+    "saving": "Saving…",
+    "saved": "Monthly budgets saved.",
+    "saveError": "Could not save budgets.",
+    "modalWarningOverall": "Saving this subscription pushes your monthly total to ~{{projected}}, above your {{limit}} budget.",
+    "modalWarningCategory": "Saving this subscription pushes {{category}} to ~{{projected}}, above its {{limit}} limit.",
+    "validation": {
+      "positive": "Budget limits must be positive numbers."
+    }
+  },
+  "shares": {
+    "title": "Cost splitting (family / group)",
+    "subtitle": "Split this subscription with friends or family. Budgets and What-if use your real share.",
+    "addParticipant": "Add person",
+    "empty": "Not shared yet. Add a participant to track splits and reimbursements.",
+    "fields": {
+      "name": "Participant name",
+      "namePlaceholder": "e.g. Anna",
+      "email": "Email (optional)",
+      "emailPlaceholder": "Matches existing Recura user",
+      "splitType": "Split type",
+      "percent": "Percent (%)",
+      "fixedAmount": "Amount ({{currency}})"
+    },
+    "splitTypes": {
+      "Equal": "Equal share",
+      "FixedAmount": "Fixed amount",
+      "Percentage": "Percentage"
+    },
+    "linkedAccount": "Linked account",
+    "remove": "Remove",
+    "removeAria": "Remove {{name}}",
+    "yourSharePreview": "Your share",
+    "yourShareShort": "Your share:",
+    "outOf": "out of",
+    "save": "Save split",
+    "saving": "Saving…",
+    "saved": "Cost split saved.",
+    "saveError": "Could not save cost split.",
+    "badgeCount": "Split ({{count}})",
+    "dashboardToggleLabel": "Monthly burn view",
+    "viewOwner": "Your share",
+    "viewFull": "Full cost",
+    "fullTotalHint": "Full cost:",
+    "ownerTotalHint": "Your share:",
+    "validation": {
+      "nameRequired": "Every participant needs a name.",
+      "valuePositive": "Enter a positive split amount or percentage.",
+      "percentRange": "Percentage split must be between 0 and 100."
+    }
+  },
+  "settlements": {
+    "dashboardTitle": "Pending reimbursements",
+    "markPaid": "Paid"
+  },
+  "contracts": {
+    "groupTitle": "Contract lock-in & notice period",
+    "fields": {
+      "endDate": "Contract end date",
+      "noticeDays": "Notice period (days)",
+      "autoRenewMonths": "Auto-renew (months)"
+    },
+    "deadlinePreview": "Final cancellation deadline: {{date}}",
+    "deadlineBadge": "Cancel by {{date}}",
+    "upcomingTitle": "Upcoming contract cancellation deadlines",
+    "deadlineOn": "cancel by {{date}}",
+    "autoRenewShort": "auto-renews +{{months}} mo",
+    "validation": {
+      "endDateRequired": "Set a contract end date when notice period or auto-renew is filled."
+    }
+  },
+  "paymentHistory": {
+    "addPayment": "Add payment",
+    "cancelAdd": "Cancel",
+    "addTitle": "Add historical payment",
+    "saveManual": "Save payment",
+    "saveOverride": "Save changes",
+    "saving": "Saving…",
+    "addError": "Could not add payment record.",
+    "updateError": "Could not update payment record.",
+    "netLabel": "Net:",
+    "editAria": "Edit payment on {{date}}",
+    "deleteAria": "Delete manual payment on {{date}}",
+    "badges": {
+      "manual": "Manual",
+      "overridden": "Overridden",
+      "refunded": "Refunded"
+    },
+    "fields": {
+      "billingDate": "Billing date",
+      "amountOriginal": "Charged ({{currency}})",
+      "amountBaseOptional": "Actual base amount ({{currency}}, optional)",
+      "amountBaseActual": "Actual base charged ({{currency}})",
+      "autoRatePlaceholder": "Auto FX rate",
+      "isRefunded": "Refunded",
+      "partialRefundOptional": "Partial refund ({{currency}}, blank = full)",
+      "fullRefundPlaceholder": "Full refund",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "e.g. Bank FX spread, credit note"
+    },
+    "validation": {
+      "invalidAmount": "Enter a valid non-negative amount and date.",
+      "invalidRefund": "Refunded amount must be positive and cannot exceed the payment base amount."
     }
   }
 }

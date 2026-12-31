@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client';
@@ -12,6 +12,7 @@ import type {
   SubscriptionRequest,
   SubscriptionStatus,
 } from '../../api/coreTypes';
+import { useBudgetsQuery } from '../../api/finance';
 import {
   useCatalogQuery,
   useCreateSubscriptionMutation,
@@ -19,6 +20,7 @@ import {
 } from '../../api/subscriptions';
 import { ServiceIcon } from '../../components/ServiceIcon';
 import { SubscriptionPriceHistorySection } from './SubscriptionPriceHistorySection';
+import { SubscriptionSharesSection } from './SubscriptionSharesSection';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   formatDateOnly,
@@ -38,6 +40,7 @@ interface FieldErrors {
   promoEndsOn?: string;
   trialEndDate?: string;
   cancelUrl?: string;
+  contractEndDate?: string;
 }
 
 export interface SubscriptionModalProps {
@@ -205,6 +208,41 @@ function parseAnchorDay(dateIso: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+function computeCancellationDeadlinePreview(
+  contractEndDate: string,
+  noticePeriodDays: string,
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(contractEndDate)) {
+    return null;
+  }
+  const days = Math.max(0, Number.parseInt(noticePeriodDays, 10) || 0);
+  const dt = new Date(`${contractEndDate}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) {
+    return null;
+  }
+  dt.setUTCDate(dt.getUTCDate() - days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function estimateMonthlyEquivalent(
+  amount: number,
+  unit: BillingIntervalUnit,
+  count: number,
+): number {
+  const safeCount = Math.max(1, count);
+  switch (unit) {
+    case 'Day':
+      return (amount * 30.4375) / safeCount;
+    case 'Week':
+      return (amount * 4.3482) / safeCount;
+    case 'Year':
+      return amount / (12 * safeCount);
+    case 'Month':
+    default:
+      return amount / safeCount;
+  }
+}
+
 function SubscriptionModalBody({
   initialTab,
   userTimezone,
@@ -259,6 +297,17 @@ function SubscriptionModalBody({
   const [auditIntervalMonths, setAuditIntervalMonths] = useState(
     subscription?.auditIntervalMonths ? String(subscription.auditIntervalMonths) : '',
   );
+  const [contractEndDate, setContractEndDate] = useState(subscription?.contractEndDate ?? '');
+  const [noticePeriodDays, setNoticePeriodDays] = useState(
+    subscription?.noticePeriodDays !== null && subscription?.noticePeriodDays !== undefined
+      ? String(subscription.noticePeriodDays)
+      : '',
+  );
+  const [autoRenewMonths, setAutoRenewMonths] = useState(
+    subscription?.autoRenewMonths !== null && subscription?.autoRenewMonths !== undefined
+      ? String(subscription.autoRenewMonths)
+      : '',
+  );
   const [icon, setIcon] = useState<string | null>(subscription?.icon ?? null);
   const [catalogSlug, setCatalogSlug] = useState<string | null>(subscription?.catalogSlug ?? null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -294,7 +343,16 @@ function SubscriptionModalBody({
         notes !== (subscription.notes ?? '') ||
         isUnderReview !== Boolean(subscription.isUnderReview) ||
         auditIntervalMonths !==
-          (subscription.auditIntervalMonths ? String(subscription.auditIntervalMonths) : '')
+          (subscription.auditIntervalMonths ? String(subscription.auditIntervalMonths) : '') ||
+        contractEndDate !== (subscription.contractEndDate ?? '') ||
+        noticePeriodDays !==
+          (subscription.noticePeriodDays !== null && subscription.noticePeriodDays !== undefined
+            ? String(subscription.noticePeriodDays)
+            : '') ||
+        autoRenewMonths !==
+          (subscription.autoRenewMonths !== null && subscription.autoRenewMonths !== undefined
+            ? String(subscription.autoRenewMonths)
+            : '')
       );
     }
     return (
@@ -306,6 +364,9 @@ function SubscriptionModalBody({
       cancelUrl.trim() !== '' ||
       isUnderReview ||
       auditIntervalMonths !== '' ||
+      contractEndDate !== '' ||
+      noticePeriodDays !== '' ||
+      autoRenewMonths !== '' ||
       templateLabel !== null
     );
   }, [
@@ -326,6 +387,11 @@ function SubscriptionModalBody({
     notifyDaysBefore,
     cancelUrl,
     notes,
+    isUnderReview,
+    auditIntervalMonths,
+    contractEndDate,
+    noticePeriodDays,
+    autoRenewMonths,
     templateLabel,
   ]);
 
@@ -355,6 +421,7 @@ function SubscriptionModalBody({
   };
 
   const catalogQuery = useCatalogQuery(debouncedCatalogSearch, !isEditing && tab === 'catalog');
+  const budgetsQuery = useBudgetsQuery(isEditing || tab === 'form');
   const createMutation = useCreateSubscriptionMutation();
   const updateMutation = useUpdateSubscriptionMutation();
   const activeMutation = isEditing ? updateMutation : createMutation;
@@ -365,6 +432,79 @@ function SubscriptionModalBody({
 
   const parsedCount = Math.max(1, Number.parseInt(intervalCount, 10) || 1);
   const anchorDay = parseAnchorDay(billingAnchorDate);
+  const cancellationDeadlinePreview = computeCancellationDeadlinePreview(
+    contractEndDate,
+    noticePeriodDays,
+  );
+
+  const budgetWarning = useMemo(() => {
+    const budgets = budgetsQuery.data;
+    if (!budgets || status !== 'Active') {
+      return null;
+    }
+    if (currency.toUpperCase() !== budgets.baseCurrency.toUpperCase()) {
+      return null;
+    }
+    const parsedAmt = Number.parseFloat(amount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      return null;
+    }
+
+    const nextMonthly = estimateMonthlyEquivalent(parsedAmt, intervalUnit, parsedCount);
+    const prevMonthly =
+      isEditing &&
+      subscription &&
+      subscription.status === 'Active' &&
+      subscription.currency.toUpperCase() === budgets.baseCurrency.toUpperCase()
+        ? estimateMonthlyEquivalent(
+            subscription.ownerAmountOriginal ?? subscription.amount,
+            subscription.intervalUnit,
+            subscription.intervalCount,
+          )
+        : 0;
+
+    const projectedOverall = budgets.overallMonthlySpend - prevMonthly + nextMonthly;
+    const overallExceeded =
+      budgets.overallMonthlyLimit !== null && projectedOverall > budgets.overallMonthlyLimit;
+
+    const catBudget = categoryId
+      ? budgets.categories.find((c) => c.categoryId === categoryId)
+      : undefined;
+    const prevCatMonthly =
+      isEditing && subscription && subscription.categoryId === categoryId ? prevMonthly : 0;
+    const projectedCat = catBudget
+      ? catBudget.currentMonthlySpend - prevCatMonthly + nextMonthly
+      : 0;
+    const categoryExceeded =
+      catBudget !== undefined &&
+      catBudget.monthlyLimit !== null &&
+      projectedCat > catBudget.monthlyLimit;
+
+    if (!overallExceeded && !categoryExceeded) {
+      return null;
+    }
+
+    return {
+      baseCurrency: budgets.baseCurrency,
+      overallExceeded,
+      overallLimit: budgets.overallMonthlyLimit,
+      projectedOverall,
+      categoryExceeded,
+      categoryName: catBudget?.categoryName ?? '',
+      categoryLimit: catBudget?.monthlyLimit ?? null,
+      projectedCat,
+    };
+  }, [
+    budgetsQuery.data,
+    status,
+    currency,
+    amount,
+    intervalUnit,
+    parsedCount,
+    isEditing,
+    subscription,
+    categoryId,
+  ]);
 
   const applyTemplate = (service: CatalogService, plan: CatalogPlan | null) => {
     const matchedCategory = categories.find(
@@ -466,6 +606,10 @@ function SubscriptionModalBody({
       nextErrors.cancelUrl = t('subscriptionModal.validation.invalidUrl');
     }
 
+    if ((noticePeriodDays.trim() !== '' || autoRenewMonths.trim() !== '') && !contractEndDate) {
+      nextErrors.contractEndDate = t('contracts.validation.endDateRequired');
+    }
+
     setFieldErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
@@ -501,6 +645,15 @@ function SubscriptionModalBody({
       promoEndsOn: hasPromoEndsOn ? promoEndsOn : null,
       isUnderReview: status !== 'Cancelled' && isUnderReview,
       auditIntervalMonths: auditIntervalMonths ? Number.parseInt(auditIntervalMonths, 10) : null,
+      contractEndDate: contractEndDate || null,
+      noticePeriodDays:
+        contractEndDate && noticePeriodDays.trim() !== ''
+          ? Math.max(0, Math.min(365, Number.parseInt(noticePeriodDays, 10) || 0))
+          : null,
+      autoRenewMonths:
+        contractEndDate && autoRenewMonths.trim() !== ''
+          ? Math.max(1, Math.min(120, Number.parseInt(autoRenewMonths, 10) || 1))
+          : null,
     };
 
     const handleMutationError = (error: unknown) => {
@@ -1321,6 +1474,146 @@ function SubscriptionModalBody({
               </div>
             </fieldset>
 
+            <fieldset className="space-y-4 border-t border-[var(--ui-border)] pt-5">
+              <legend className="sr-only">{t('contracts.groupTitle')}</legend>
+              <h2 className="text-xs font-medium text-[var(--ui-text-muted)]">
+                {t('contracts.groupTitle')}
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-contract-end"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('contracts.fields.endDate')}
+                  </label>
+                  <input
+                    id="sub-contract-end"
+                    name="contractEndDate"
+                    type="date"
+                    aria-invalid={fieldErrors.contractEndDate ? 'true' : undefined}
+                    aria-describedby={
+                      fieldErrors.contractEndDate ? 'sub-contract-end-error' : undefined
+                    }
+                    value={contractEndDate}
+                    onChange={(event) => {
+                      setContractEndDate(event.target.value);
+                      if (fieldErrors.contractEndDate) {
+                        setFieldErrors((prev) => ({ ...prev, contractEndDate: undefined }));
+                      }
+                    }}
+                    className="ui-input tabular-nums"
+                  />
+                  {fieldErrors.contractEndDate ? (
+                    <p id="sub-contract-end-error" className="mt-1 text-xs text-[var(--ui-danger)]">
+                      {fieldErrors.contractEndDate}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-notice-days"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('contracts.fields.noticeDays')}
+                  </label>
+                  <input
+                    id="sub-notice-days"
+                    name="noticePeriodDays"
+                    type="number"
+                    min={0}
+                    max={365}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="30"
+                    value={noticePeriodDays}
+                    onChange={(event) => setNoticePeriodDays(event.target.value)}
+                    className="ui-input tabular-nums"
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="sub-auto-renew"
+                    className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+                  >
+                    {t('contracts.fields.autoRenewMonths')}
+                  </label>
+                  <input
+                    id="sub-auto-renew"
+                    name="autoRenewMonths"
+                    type="number"
+                    min={1}
+                    max={120}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="12"
+                    value={autoRenewMonths}
+                    onChange={(event) => setAutoRenewMonths(event.target.value)}
+                    className="ui-input tabular-nums"
+                  />
+                </div>
+              </div>
+
+              {cancellationDeadlinePreview ? (
+                <p className="ui-inset px-3.5 py-2 text-xs text-[var(--ui-text-secondary)] tabular-nums">
+                  {t('contracts.deadlinePreview', {
+                    date: formatDateOnly(cancellationDeadlinePreview, i18n.language),
+                  })}
+                </p>
+              ) : null}
+            </fieldset>
+
+            {budgetWarning ? (
+              <div
+                role="status"
+                className="ui-alert-warning flex items-start gap-2.5 px-4 py-3 text-xs"
+              >
+                <AlertTriangle
+                  size={15}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  {budgetWarning.overallExceeded && budgetWarning.overallLimit !== null ? (
+                    <p>
+                      {t('budgets.modalWarningOverall', {
+                        projected: formatMoney(
+                          budgetWarning.projectedOverall,
+                          budgetWarning.baseCurrency,
+                          i18n.language,
+                        ),
+                        limit: formatMoney(
+                          budgetWarning.overallLimit,
+                          budgetWarning.baseCurrency,
+                          i18n.language,
+                        ),
+                      })}
+                    </p>
+                  ) : null}
+                  {budgetWarning.categoryExceeded && budgetWarning.categoryLimit !== null ? (
+                    <p>
+                      {t('budgets.modalWarningCategory', {
+                        category: budgetWarning.categoryName,
+                        projected: formatMoney(
+                          budgetWarning.projectedCat,
+                          budgetWarning.baseCurrency,
+                          i18n.language,
+                        ),
+                        limit: formatMoney(
+                          budgetWarning.categoryLimit,
+                          budgetWarning.baseCurrency,
+                          i18n.language,
+                        ),
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
             {activeMutation.isError ? (
               <p role="alert" className="ui-alert-error px-3.5 py-2.5 text-sm">
                 {resolveApiError(activeMutation.error)}
@@ -1328,10 +1621,21 @@ function SubscriptionModalBody({
             ) : null}
 
             {isEditing && subscription ? (
-              <SubscriptionPriceHistorySection
-                subscriptionId={subscription.id}
-                privacyMode={privacyMode}
-              />
+              <>
+                <SubscriptionSharesSection
+                  subscriptionId={subscription.id}
+                  fullAmount={Number.parseFloat(amount) || subscription.amount}
+                  currency={currency.toUpperCase()}
+                  privacyMode={privacyMode}
+                />
+                <SubscriptionPriceHistorySection
+                  subscriptionId={subscription.id}
+                  subscriptionCurrency={currency.toUpperCase()}
+                  baseCurrency={defaultCurrency}
+                  defaultAmount={Number.parseFloat(amount) || subscription.amount}
+                  privacyMode={privacyMode}
+                />
+              </>
             ) : null}
           </form>
         )}

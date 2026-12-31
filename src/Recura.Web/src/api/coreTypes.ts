@@ -8,12 +8,14 @@ export interface Category {
   colorHex: string;
   icon: string | null;
   updatedAt: string;
+  monthlyBudgetLimit?: number | null;
 }
 
 export interface CategoryRequest {
   name: string;
   colorHex: string;
   icon?: string | null;
+  monthlyBudgetLimit?: number | null;
 }
 
 export interface PaymentMethod {
@@ -52,6 +54,9 @@ export interface SubscriptionRequest {
   cancelUrl?: string | null;
   isUnderReview?: boolean;
   auditIntervalMonths?: number | null;
+  contractEndDate?: string | null;
+  noticePeriodDays?: number | null;
+  autoRenewMonths?: number | null;
 }
 
 export interface Subscription {
@@ -82,6 +87,12 @@ export interface Subscription {
   lastAuditedAt?: string | null;
   nextAuditDate?: string | null;
   cancelledAt?: string | null;
+  contractEndDate?: string | null;
+  noticePeriodDays?: number | null;
+  autoRenewMonths?: number | null;
+  cancellationDeadline?: string | null;
+  activeSharesCount?: number;
+  ownerAmountOriginal?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -135,6 +146,38 @@ export interface UpcomingPaymentItem {
   isTrialEnding: boolean;
 }
 
+export interface CategoryBudgetItem {
+  categoryId: string;
+  categoryName: string;
+  colorHex: string;
+  monthlyLimit: number | null;
+  currentMonthlySpend: number;
+  utilizationPercent: number | null;
+  isWarning: boolean;
+  isExceeded: boolean;
+}
+
+export interface BudgetSummaryResponse {
+  baseCurrency: string;
+  overallMonthlyLimit: number | null;
+  overallMonthlySpend: number;
+  overallUtilizationPercent: number | null;
+  isOverallWarning: boolean;
+  isOverallExceeded: boolean;
+  categories: CategoryBudgetItem[];
+}
+
+export interface UpcomingContractDeadlineItem {
+  subscriptionId: string;
+  name: string;
+  icon: string | null;
+  contractEndDate: string;
+  cancellationDeadline: string;
+  daysUntilDeadline: number;
+  noticePeriodDays: number;
+  autoRenewMonths: number | null;
+}
+
 export interface DashboardResponse {
   baseCurrency: string;
   asOfDate: string;
@@ -151,4 +194,11 @@ export interface DashboardResponse {
   upcoming30Days: UpcomingPaymentItem[];
   underReviewCount?: number;
   underReviewMonthlyTotal?: number;
+  ownerNormalizedMonthlyTotal?: number;
+  ownerNormalizedYearlyTotal?: number;
+  hasSharedSubscriptions?: boolean;
+  pendingSettlementsTotal?: number;
+  pendingSettlementsCount?: number;
+  budgetSummary?: BudgetSummaryResponse | null;
+  upcomingContractDeadlines?: UpcomingContractDeadlineItem[];
 }

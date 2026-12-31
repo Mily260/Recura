@@ -490,7 +490,9 @@
       "CardExpiring": "Wygasająca karta",
       "UsageAudit": "Audyt użycia",
       "MonthlySummary": "Podsumowanie miesiąca",
-      "YearlySummary": "Podsumowanie roku"
+      "YearlySummary": "Podsumowanie roku",
+      "BudgetExceeded": "Przekroczony budżet",
+      "ContractNotice": "Termin wypowiedzenia umowy"
     },
     "webhookPresetLabel": "Preset",
     "webhookChatIdLabel": "Telegram Chat ID",
@@ -876,7 +878,9 @@
         "CardExpiring": "Wygasająca karta",
         "UsageAudit": "Audyt użycia",
         "MonthlySummary": "Podsumowanie miesiąca",
-        "YearlySummary": "Podsumowanie roku"
+        "YearlySummary": "Podsumowanie roku",
+        "BudgetExceeded": "Przekroczony budżet",
+        "ContractNotice": "Termin wypowiedzenia umowy"
       },
       "columns": {
         "time": "Czas",
@@ -974,6 +978,120 @@
       "priceIncreases": "Brak wykrytych podwyżek cen w tym okresie.",
       "cancelledSavings": "Brak anulowanych usług w tym okresie.",
       "categories": "Brak zapisanych płatności w tym okresie."
+    }
+  },
+  "budgets": {
+    "dashboardTitle": "Budżety miesięczne",
+    "ownerBasisHint": "Liczone od Twojego udziału",
+    "overallLabel": "Budżet ogólny (miesięczny)",
+    "settingsTitle": "Budżety i limity miesięczne",
+    "settingsSubtitle": "Ustaw opcjonalny limit ogólny oraz limity dla kategorii. Powiadomienie wyśle się automatycznie po przekroczeniu limitu przez Twój udział.",
+    "overallInputLabel": "Miesięczny limit ogólny ({{currency}})",
+    "perCategoryHeading": "Miesięczne limity kategorii",
+    "noLimitPlaceholder": "Brak limitu",
+    "save": "Zapisz budżety",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano budżety miesięczne.",
+    "saveError": "Nie udało się zapisać budżetów.",
+    "modalWarningOverall": "Zapisanie tej subskrypcji podniesie koszt miesięczny do ~{{projected}}, powyżej budżetu {{limit}}.",
+    "modalWarningCategory": "Zapisanie tej subskrypcji podniesie wydatki w kategorii {{category}} do ~{{projected}}, powyżej limitu {{limit}}.",
+    "validation": {
+      "positive": "Limity budżetu muszą być liczbami dodatnimi."
+    }
+  },
+  "shares": {
+    "title": "Dzielenie kosztów (rodzina / znajomi)",
+    "subtitle": "Podziel subskrypcję z innymi osobami. Budżety i symulator What-if liczą wyłącznie Twój udział.",
+    "addParticipant": "Dodaj osobę",
+    "empty": "Subskrypcja nie jest dzielona. Dodaj uczestnika, aby śledzić podział i zwroty.",
+    "fields": {
+      "name": "Imię / nazwa uczestnika",
+      "namePlaceholder": "np. Anna",
+      "email": "E-mail (opcjonalnie)",
+      "emailPlaceholder": "Połączy z kontem w Recura",
+      "splitType": "Rodzaj podziału",
+      "percent": "Procent (%)",
+      "fixedAmount": "Kwota ({{currency}})"
+    },
+    "splitTypes": {
+      "Equal": "Po równo",
+      "FixedAmount": "Stała kwota",
+      "Percentage": "Procentowo"
+    },
+    "linkedAccount": "Połączone konto",
+    "remove": "Usuń",
+    "removeAria": "Usuń {{name}}",
+    "yourSharePreview": "Twój udział",
+    "yourShareShort": "Twój udział:",
+    "outOf": "z",
+    "save": "Zapisz podział",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano podział kosztów.",
+    "saveError": "Nie udało się zapisać podziału kosztów.",
+    "badgeCount": "Podział ({{count}})",
+    "dashboardToggleLabel": "Widok kosztów miesięcznych",
+    "viewOwner": "Twój udział",
+    "viewFull": "Pełny koszt",
+    "fullTotalHint": "Pełna kwota:",
+    "ownerTotalHint": "Twój udział:",
+    "validation": {
+      "nameRequired": "Każdy uczestnik musi mieć podane imię lub nazwę.",
+      "valuePositive": "Podaj dodatnią kwotę lub procent podziału.",
+      "percentRange": "Udział procentowy musi mieścić się w przedziale 0–100."
+    }
+  },
+  "settlements": {
+    "dashboardTitle": "Oczekujące zwroty",
+    "markPaid": "Opłacone"
+  },
+  "contracts": {
+    "groupTitle": "Umowa terminowa i okres wypowiedzenia",
+    "fields": {
+      "endDate": "Koniec umowy",
+      "noticeDays": "Wypowiedzenie (dni)",
+      "autoRenewMonths": "Auto-przedłużenie (mies.)"
+    },
+    "deadlinePreview": "Ostateczny termin wypowiedzenia: {{date}}",
+    "deadlineBadge": "Wypowiedź do {{date}}",
+    "upcomingTitle": "Zbliżające się terminy wypowiedzenia umów",
+    "deadlineOn": "wypowiedź do {{date}}",
+    "autoRenewShort": "auto-przedłużenie +{{months}} mies.",
+    "validation": {
+      "endDateRequired": "Podaj datę końca umowy, jeśli ustawiasz wypowiedzenie lub auto-przedłużenie."
+    }
+  },
+  "paymentHistory": {
+    "addPayment": "Dodaj płatność",
+    "cancelAdd": "Anuluj",
+    "addTitle": "Dodaj historyczną płatność",
+    "saveManual": "Zapisz płatność",
+    "saveOverride": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "addError": "Nie udało się dodać wpisu płatności.",
+    "updateError": "Nie udało się zaktualizować wpisu płatności.",
+    "netLabel": "Netto:",
+    "editAria": "Edytuj płatność z {{date}}",
+    "deleteAria": "Usuń ręczną płatność z {{date}}",
+    "badges": {
+      "manual": "Ręczna",
+      "overridden": "Skorygowana",
+      "refunded": "Zwrot"
+    },
+    "fields": {
+      "billingDate": "Data obciążenia",
+      "amountOriginal": "Kwota ({{currency}})",
+      "amountBaseOptional": "Faktyczna kwota w {{currency}} (opcjonalnie)",
+      "amountBaseActual": "Faktycznie pobrano ({{currency}})",
+      "autoRatePlaceholder": "Kurs z API",
+      "isRefunded": "Oznacz jako zwróconą (refund)",
+      "partialRefundOptional": "Częściowy zwrot ({{currency}}, puste = całość)",
+      "fullRefundPlaceholder": "Pełny zwrot",
+      "notes": "Notatka (opcjonalnie)",
+      "notesPlaceholder": "np. Spread bankowy, korekta"
+    },
+    "validation": {
+      "invalidAmount": "Podaj poprawną, nieujemną kwotę i datę.",
+      "invalidRefund": "Kwota zwrotu musi być dodatnia i nie może przekraczać kwoty płatności."
     }
   }
 }

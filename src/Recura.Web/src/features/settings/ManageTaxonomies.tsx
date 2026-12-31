@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PaymentMethodType } from '../../api/coreTypes';
+import { useBudgetsQuery, useUpdateBudgetsMutation } from '../../api/finance';
 import {
   useCategoriesQuery,
   useCreateCategoryMutation,
@@ -21,9 +22,36 @@ export function ManageTaxonomies() {
   const createCategoryMutation = useCreateCategoryMutation();
   const deleteCategoryMutation = useDeleteCategoryMutation();
 
+  const budgetsQuery = useBudgetsQuery();
+  const updateBudgetsMutation = useUpdateBudgetsMutation();
+
   const paymentMethodsQuery = usePaymentMethodsQuery();
   const createPaymentMethodMutation = useCreatePaymentMethodMutation();
   const deletePaymentMethodMutation = useDeletePaymentMethodMutation();
+
+  const [overallBudgetInput, setOverallBudgetInput] = useState('');
+  const [categoryBudgetsInput, setCategoryBudgetsInput] = useState<Record<string, string>>({});
+  const [budgetsInitialized, setBudgetsInitialized] = useState(false);
+  const [budgetFeedback, setBudgetFeedback] = useState<{
+    kind: 'ok' | 'error';
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!budgetsInitialized && budgetsQuery.data) {
+      setOverallBudgetInput(
+        budgetsQuery.data.overallMonthlyLimit !== null
+          ? String(budgetsQuery.data.overallMonthlyLimit)
+          : '',
+      );
+      const map: Record<string, string> = {};
+      for (const cat of budgetsQuery.data.categories) {
+        map[cat.categoryId] = cat.monthlyLimit !== null ? String(cat.monthlyLimit) : '';
+      }
+      setCategoryBudgetsInput(map);
+      setBudgetsInitialized(true);
+    }
+  }, [budgetsInitialized, budgetsQuery.data]);
 
   const [categoryName, setCategoryName] = useState('');
   const [categoryColor, setCategoryColor] = useState('#047857');
@@ -131,9 +159,149 @@ export function ManageTaxonomies() {
 
   const categories = categoriesQuery.data ?? [];
   const paymentMethods = paymentMethodsQuery.data ?? [];
+  const budgetCurrency = budgetsQuery.data?.baseCurrency ?? '';
+
+  const handleSaveBudgets = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBudgetFeedback(null);
+
+    const parsedOverall =
+      overallBudgetInput.trim() === '' ? null : Number.parseFloat(overallBudgetInput);
+    if (parsedOverall !== null && (!Number.isFinite(parsedOverall) || parsedOverall <= 0)) {
+      setBudgetFeedback({ kind: 'error', message: t('budgets.validation.positive') });
+      return;
+    }
+
+    const categoryLimits: Array<{ categoryId: string; monthlyBudgetLimit: number | null }> = [];
+    for (const cat of categories) {
+      const raw = (categoryBudgetsInput[cat.id] ?? '').trim();
+      if (raw === '') {
+        categoryLimits.push({ categoryId: cat.id, monthlyBudgetLimit: null });
+      } else {
+        const val = Number.parseFloat(raw);
+        if (!Number.isFinite(val) || val <= 0) {
+          setBudgetFeedback({ kind: 'error', message: t('budgets.validation.positive') });
+          return;
+        }
+        categoryLimits.push({ categoryId: cat.id, monthlyBudgetLimit: val });
+      }
+    }
+
+    updateBudgetsMutation.mutate(
+      { overallMonthlyLimit: parsedOverall, categoryLimits },
+      {
+        onSuccess: () => {
+          setBudgetFeedback({ kind: 'ok', message: t('budgets.saved') });
+        },
+        onError: () => {
+          setBudgetFeedback({ kind: 'error', message: t('budgets.saveError') });
+        },
+      },
+    );
+  };
 
   return (
     <div className="space-y-12">
+      <section aria-labelledby="manage-budgets-title" className="space-y-5">
+        <div className="border-b border-[var(--ui-border)] pb-4">
+          <h2 id="manage-budgets-title" className="text-lg font-medium text-[var(--ui-text)]">
+            {t('budgets.settingsTitle')}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
+            {t('budgets.settingsSubtitle')}
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveBudgets} className="space-y-4">
+          <div className="max-w-xs">
+            <label
+              htmlFor="overall-monthly-budget"
+              className="mb-1.5 block text-sm font-medium text-[var(--ui-text-secondary)]"
+            >
+              {t('budgets.overallInputLabel', { currency: budgetCurrency || '—' })}
+            </label>
+            <input
+              id="overall-monthly-budget"
+              type="number"
+              step="0.01"
+              min="0.01"
+              inputMode="decimal"
+              value={overallBudgetInput}
+              onChange={(event) => {
+                setOverallBudgetInput(event.target.value);
+                setBudgetFeedback(null);
+              }}
+              placeholder={t('budgets.noLimitPlaceholder')}
+              className="ui-input tabular-nums"
+            />
+          </div>
+
+          {categories.length > 0 ? (
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium text-[var(--ui-text-secondary)]">
+                {t('budgets.perCategoryHeading')}
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {categories.map((cat) => (
+                  <div key={cat.id} className="min-w-0">
+                    <label
+                      htmlFor={`cat-budget-${cat.id}`}
+                      className="mb-1 flex items-center gap-2 text-xs font-medium text-[var(--ui-text-secondary)]"
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: cat.colorHex }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{cat.name}</span>
+                    </label>
+                    <input
+                      id={`cat-budget-${cat.id}`}
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      inputMode="decimal"
+                      value={categoryBudgetsInput[cat.id] ?? ''}
+                      onChange={(event) => {
+                        setCategoryBudgetsInput((prev) => ({
+                          ...prev,
+                          [cat.id]: event.target.value,
+                        }));
+                        setBudgetFeedback(null);
+                      }}
+                      placeholder={t('budgets.noLimitPlaceholder')}
+                      className="ui-input text-xs tabular-nums"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={updateBudgetsMutation.isPending}
+              className="ui-btn-primary text-xs"
+            >
+              {updateBudgetsMutation.isPending ? t('budgets.saving') : t('budgets.save')}
+            </button>
+          </div>
+
+          {budgetFeedback ? (
+            <p
+              role={budgetFeedback.kind === 'error' ? 'alert' : 'status'}
+              className={
+                budgetFeedback.kind === 'error'
+                  ? 'ui-alert-error px-3.5 py-2.5 text-sm'
+                  : 'ui-alert-success px-3.5 py-2.5 text-sm'
+              }
+            >
+              {budgetFeedback.message}
+            </p>
+          ) : null}
+        </form>
+      </section>
       <section aria-labelledby="manage-categories-title" className="space-y-5">
         <div className="border-b border-[var(--ui-border)] pb-4">
           <h2 id="manage-categories-title" className="text-lg font-medium text-[var(--ui-text)]">

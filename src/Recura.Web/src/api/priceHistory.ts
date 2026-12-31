@@ -5,6 +5,12 @@ export interface PricePoint {
   billingDate: string;
   amountOriginal: number;
   currencyOriginal: string;
+  paymentRecordId?: string | null;
+  amountBase?: number | null;
+  netAmountBase?: number | null;
+  isManualOverride?: boolean;
+  isManualEntry?: boolean;
+  isRefunded?: boolean;
 }
 
 export interface PriceChangeSummary {
