@@ -10,10 +10,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# NOTE: Pin action tags to 40-char commit SHAs and add Trivy image scan
+# once online action/tag lookup is available.
 jobs:
   docker:
     name: Build Production Image
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 

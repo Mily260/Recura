@@ -67,7 +67,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Recura binds to `127.0.0.1:8080` by default with automatic database migrations (`AUTO_MIGRATE=true`). Set `APP_BIND_ADDRESS=0.0.0.0` only when exposing it through a TLS reverse proxy or trusted LAN, and configure `ForwardedHeaders__KnownProxies__0` to your proxy IP so client IPs and HTTPS scheme are preserved. Check container health with `docker compose ps` (both `postgres` and `recura` include built-in healthchecks).
+Recura binds to `127.0.0.1:8080` by default with automatic database migrations (`AUTO_MIGRATE=true`). Set `APP_BIND_ADDRESS=0.0.0.0` only when exposing it through a TLS reverse proxy or trusted LAN, and configure `ForwardedHeaders__KnownProxies__0` (single proxy IP) or `ForwardedHeaders__KnownIPNetworks__0` (CIDR subnet, e.g. Docker bridge network) so client IPs and HTTPS scheme are preserved. Check container health with `docker compose ps` (both `postgres` and `recura` include built-in healthchecks).
 
 ### Environment Variables
 
@@ -79,12 +79,15 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 | `APP_PORT` | `8080` | Host port mapped to container port `8080`. |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | ASP.NET Core runtime environment. |
 | `AUTO_MIGRATE` | `true` | Automatically applies pending EF Core database migrations on startup. |
-| `ALLOW_REGISTRATION` | `true` | Enables public account registration. Set to `false` on private instances after creating your account(s). |
+| `ALLOW_REGISTRATION` | `true` | Enables public account registration. Set to `false` on private instances after creating your admin account (or pre-configuring `ADMIN_EMAIL`). |
 | `ALLOW_LAN_HTTP_WEBHOOKS` | `false` | Allows plain HTTP webhook URLs for private LAN/Docker/loopback hosts only. HTTPS is allowed everywhere except cloud metadata endpoints. |
+| `ForwardedHeaders__KnownProxies__0` | *(empty)* | Optional reverse proxy IP trusted for `X-Forwarded-For` / `X-Forwarded-Proto`. |
+| `ForwardedHeaders__KnownIPNetworks__0` | *(empty)* | Optional reverse proxy CIDR subnet (e.g. `172.16.0.0/12`) trusted for `X-Forwarded-For` / `X-Forwarded-Proto`. |
+| `ALLOWED_HOSTS` | `*` | Accepted `Host` headers (semicolon-separated). Set to your domain behind a reverse proxy. |
 | `POSTGRES_DB` | `recura` | PostgreSQL database name. |
 | `POSTGRES_USER` | `recura` | PostgreSQL username. |
 | `POSTGRES_PASSWORD` | *(required)* | PostgreSQL password. Must be set in `.env` before starting Compose. |
-| `POSTGRES_PORT` | `5432` | Host port bound to `127.0.0.1` for PostgreSQL. |
+| `POSTGRES_PORT` | `5432` | Loopback host port used only with `docker-compose.dev.yml` (`make dev-db` / `scripts/sandbox.sh`). Not exposed in production `docker-compose.yml`. |
 | `JWT_SECRET` | *(required)* | Signing key for JWT access tokens (cryptographically random, >= 32 bytes, non-placeholder). Must be set in `.env`. |
 | `JWT_ISSUER` | `recura` | Expected JWT issuer claim. |
 | `JWT_AUDIENCE` | `recura` | Expected JWT audience claim. |
@@ -106,12 +109,11 @@ All variables mirror [`.env.example`](./.env.example) and [`docker-compose.yml`]
 **Updating:**
 
 ```bash
-# When building locally from this repository
+# Rebuild and restart locally from this repository
 git pull && docker compose up -d --build
-
-# Or when using a prebuilt registry image
-docker compose pull && docker compose up -d
 ```
+
+No prebuilt registry image is published by CI yet, so updates are built locally from source.
 
 With `AUTO_MIGRATE=true`, pending PostgreSQL schema migrations run automatically when the container starts.
 

@@ -1,8 +1,16 @@
 # Docker Compose override used by scripts/sandbox.sh to attach Mailpit for local e-mail testing.
+# NOTE: Pin image tags to @sha256 digests once online registry lookup is available.
 services:
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${MAILPIT_PORT:-8025}:8025"
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
@@ -22,4 +30,4 @@ services:
       Smtp__From: noreply@recura.local
       Smtp__UseSsl: "false"
       Smtp__AllowInsecurePlaintext: "true"
-      PUBLIC_BASE_URL: "http://${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8088}"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://127.0.0.1:${APP_PORT:-8088}}"

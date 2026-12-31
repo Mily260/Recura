@@ -92,11 +92,30 @@ require_cmd() {
   }
 }
 
+require_arg() {
+  if [[ "$1" -lt 2 ]]; then
+    log_err "Option $2 requires a value."
+    exit 1
+  fi
+}
+
+sandbox_public_base_url() {
+  if [[ -n "${SANDBOX_PUBLIC_BASE_URL:-}" ]]; then
+    echo "${SANDBOX_PUBLIC_BASE_URL}"
+  elif [[ "${APP_BIND_ADDRESS}" == "0.0.0.0" || "${APP_BIND_ADDRESS}" == "::" ]]; then
+    echo "http://127.0.0.1:${APP_PORT}"
+  else
+    echo "http://${APP_BIND_ADDRESS}:${APP_PORT}"
+  fi
+}
+
 compose() {
-  local compose_files=(-f docker-compose.yml)
+  local compose_files=(-f docker-compose.yml -f docker-compose.dev.yml)
   if [[ "${USE_MAILPIT}" -eq 1 ]]; then
     compose_files+=(-f docker-compose.sandbox.yml)
   fi
+  local public_base_url
+  public_base_url="$(sandbox_public_base_url)"
   (
     cd "${REPO_ROOT}"
     POSTGRES_DB="${POSTGRES_DB}" \
@@ -108,6 +127,16 @@ compose() {
     MAILPIT_PORT="${MAILPIT_PORT}" \
     MAILPIT_SMTP_PORT="${MAILPIT_SMTP_PORT}" \
     JWT_SECRET="${JWT_SECRET}" \
+    PUBLIC_BASE_URL="${public_base_url}" \
+    SMTP_HOST="" \
+    SMTP_USERNAME="" \
+    SMTP_PASSWORD="" \
+    SMTP_FROM="" \
+    SMTP_USE_SSL="false" \
+    ENCRYPTION_KEY="" \
+    WEBPUSH_SUBJECT="" \
+    WEBPUSH_PUBLIC_KEY="" \
+    WEBPUSH_PRIVATE_KEY="" \
     ALLOW_REGISTRATION="true" \
     AUTO_MIGRATE="true" \
     ALLOW_LAN_HTTP_WEBHOOKS="true" \
@@ -135,16 +164,19 @@ wait_for_health() {
 }
 
 ensure_fallback_exchange_rates() {
-  local pg_container="${PROJECT}-postgres-1"
-  if ! docker ps --format '{{.Names}}' | grep -qx "${pg_container}"; then
+  if [[ -z "$(compose ps -q --status running postgres 2>/dev/null)" ]]; then
     return 0
   fi
 
   local count
-  count="$(docker exec "${pg_container}" psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -tAc "SELECT COUNT(*) FROM exchange_rates;" 2>/dev/null || echo "0")"
+  if ! count="$(compose exec -T postgres psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -tAc "SELECT COUNT(*) FROM exchange_rates;")"; then
+    log_err "Failed to query exchange_rates table in sandbox PostgreSQL."
+    return 1
+  fi
+  count="$(echo "${count}" | tr -d '[:space:]')"
   if [[ "${count}" == "0" ]]; then
     log_info "No exchange rates synced yet — inserting fallback FX rates (EUR/PLN/USD/GBP) for offline sandbox..."
-    docker exec -i "${pg_container}" psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null <<'SQL'
+    compose exec -T postgres psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" >/dev/null <<'SQL'
 INSERT INTO exchange_rates (id, base_currency, target_currency, rate_date, rate, fetched_at)
 VALUES
   (gen_random_uuid(), 'EUR', 'PLN', CURRENT_DATE, 4.280000, NOW()),
@@ -662,6 +694,11 @@ cmd_up() {
     compose build --no-cache recura
   fi
 
+  if [[ "${APP_BIND_ADDRESS}" == "0.0.0.0" || "${APP_BIND_ADDRESS}" == "::" ]]; then
+    log_warn "Binding to ${APP_BIND_ADDRESS} exposes default-credential sandbox Recura (and unauthenticated Mailpit UI if enabled) to the network."
+    log_warn "PUBLIC_BASE_URL is set to $(sandbox_public_base_url) (override with SANDBOX_PUBLIC_BASE_URL for reachable links)."
+  fi
+
   log_info "Starting sandbox '${PROJECT}' on ${APP_BIND_ADDRESS}:${APP_PORT} (Postgres :${POSTGRES_PORT})..."
   compose up -d --build --wait
   wait_for_health
@@ -765,18 +802,18 @@ shift
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -p|--port)        APP_PORT="$2"; shift 2 ;;
-    --bind)           APP_BIND_ADDRESS="$2"; shift 2 ;;
-    --pg-port)        POSTGRES_PORT="$2"; shift 2 ;;
-    --mailpit-port)   MAILPIT_PORT="$2"; shift 2 ;;
-    --smtp-port)      MAILPIT_SMTP_PORT="$2"; shift 2 ;;
+    -p|--port)        require_arg "$#" "$1"; APP_PORT="$2"; shift 2 ;;
+    --bind)           require_arg "$#" "$1"; APP_BIND_ADDRESS="$2"; shift 2 ;;
+    --pg-port)        require_arg "$#" "$1"; POSTGRES_PORT="$2"; shift 2 ;;
+    --mailpit-port)   require_arg "$#" "$1"; MAILPIT_PORT="$2"; shift 2 ;;
+    --smtp-port)      require_arg "$#" "$1"; MAILPIT_SMTP_PORT="$2"; shift 2 ;;
     --no-mailpit)     USE_MAILPIT=0; shift ;;
-    --project)        PROJECT="$2"; shift 2 ;;
-    --profile)        PROFILE="$2"; shift 2 ;;
-    --locale)         LOCALE="$2"; shift 2 ;;
-    --currency)       CURRENCY="$2"; shift 2 ;;
-    --email)          DEMO_EMAIL="$2"; shift 2 ;;
-    --password)       DEMO_PASSWORD="$2"; shift 2 ;;
+    --project)        require_arg "$#" "$1"; PROJECT="$2"; shift 2 ;;
+    --profile)        require_arg "$#" "$1"; PROFILE="$2"; shift 2 ;;
+    --locale)         require_arg "$#" "$1"; LOCALE="$2"; shift 2 ;;
+    --currency)       require_arg "$#" "$1"; CURRENCY="$2"; shift 2 ;;
+    --email)          require_arg "$#" "$1"; DEMO_EMAIL="$2"; shift 2 ;;
+    --password)       require_arg "$#" "$1"; DEMO_PASSWORD="$2"; shift 2 ;;
     --no-seed)        NO_SEED=1; shift ;;
     --fresh)          FRESH=1; shift ;;
     --pull)           DO_PULL=1; shift ;;

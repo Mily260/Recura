@@ -1,0 +1,6 @@
+# Local development override exposing PostgreSQL on loopback only.
+# Used by `make dev-db` and `scripts/sandbox.sh`.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

@@ -16,25 +16,39 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# NOTE: Pin action tags to 40-char commit SHAs once online lookup is available.
 jobs:
   release-apk:
     name: Build & Publish Signed APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: android-release
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
       - name: Resolve release version
         id: version
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION_NAME="${{ inputs.version_name }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION_NAME="$INPUT_VERSION_NAME"
             TAG_NAME="android-v${VERSION_NAME}"
-            CUSTOM_CODE="${{ inputs.version_code }}"
+            CUSTOM_CODE="$INPUT_VERSION_CODE"
           else
-            TAG_NAME="${GITHUB_REF_NAME}"
+            TAG_NAME="$REF_NAME"
             VERSION_NAME="${TAG_NAME#android-v}"
             CUSTOM_CODE=""
           fi
@@ -44,10 +58,14 @@ jobs:
             exit 1
           fi
 
-          MAJOR="${BASH_REMATCH[1]}"
-          MINOR="${BASH_REMATCH[2]}"
-          PATCH="${BASH_REMATCH[3]}"
+          MAJOR=$(( 10#${BASH_REMATCH[1]} ))
+          MINOR=$(( 10#${BASH_REMATCH[2]} ))
+          PATCH=$(( 10#${BASH_REMATCH[3]} ))
           if [ -n "$CUSTOM_CODE" ]; then
+            if ! [[ "$CUSTOM_CODE" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::version_code '$CUSTOM_CODE' must be a positive integer."
+              exit 1
+            fi
             VERSION_CODE="$CUSTOM_CODE"
           else
             VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
@@ -56,6 +74,23 @@ jobs:
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure release tag does not already exist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG_NAME: ${{ steps.version.outputs.tag_name }}
+        run: |
+          STATUS="$(gh api -i "repos/${REPO}/releases/tags/${TAG_NAME}" 2>/dev/null | head -n 1 | awk '{print $2}' || true)"
+          if [ "$STATUS" = "200" ]; then
+            echo "::error::Release '$TAG_NAME' already exists; refusing to overwrite existing assets."
+            exit 1
+          fi
+          if [ -n "$STATUS" ] && [ "$STATUS" != "404" ]; then
+            echo "::error::Unexpected HTTP status '$STATUS' while checking existing release '$TAG_NAME'."
+            exit 1
+          fi
 
       - name: Validate signing secrets
         shell: bash
@@ -95,18 +130,22 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest lintDebug assembleRelease \
-            -PrecuraVersionName="${{ steps.version.outputs.version_name }}" \
-            -PrecuraVersionCode="${{ steps.version.outputs.version_code }}" \
+            -PrecuraVersionName="$VERSION_NAME" \
+            -PrecuraVersionCode="$VERSION_CODE" \
             --console=plain
 
       - name: Verify APK signature and generate checksums
         shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
-          APK_OUT="recura-android-${{ steps.version.outputs.version_name }}.apk"
+          APK_OUT="recura-android-${VERSION_NAME}.apk"
           cp "$APK_SRC" "$APK_OUT"
 
           APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)"

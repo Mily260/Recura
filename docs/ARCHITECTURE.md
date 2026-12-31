@@ -43,27 +43,29 @@ graph TD
 recura/
 ├── AGENTS.md                   # Instrukcje dla agenta AI
 ├── Makefile                    # Komendy pomocnicze (make check, make dev, make docker)
-├── docker-compose.yml          # Uruchomienie produkcyjne / lokalne (Recura + Postgres)
+├── docker-compose.yml          # Uruchomienie produkcyjne (Recura + Postgres, bez portu DB na hoście)
+├── docker-compose.dev.yml      # Nadpisanie lokalne udostępniające Postgres na 127.0.0.1:5432
+├── docker-compose.sandbox.yml  # Nadpisanie sandboxa (Mailpit) używane przez scripts/sandbox.sh
 ├── Dockerfile                  # Multi-stage build (Node build -> .NET build -> .NET runtime)
 ├── catalog/                    # Otwarty katalog szablonów usług (JSON + ikony SVG)
 │   ├── icons/
 │   └── services/
 ├── docs/                       # Dokumentacja projektu (SPEC, ARCHITECTURE, DATABASE, ROADMAP)
-└── src/
-    ├── Backend/
-    │   ├── Recura.Domain/          # Encje, Value Objects, Silnik dat i walut (zero zależności od EF/HTTP)
-    │   ├── Recura.Application/     # Przypadki użycia, DTO, walidatory (FluentValidation), interfejsy
-    │   ├── Recura.Infrastructure/  # EF Core (DbContext, migracje), klienci HTTP, SMTP, WebPush, Worker
-    │   ├── Recura.Api/             # Endpointy REST, konfiguracja JWT, OpenAPI, serwowanie SPA
-    │   └── Recura.Tests/           # Testy jednostkowe (Domain/App) i integracyjne (Testcontainers)
-    └── Web/                        # Frontend React + TypeScript + Vite + Tailwind + PWA
-        ├── src/
-        │   ├── api/                # Auto-generowane typy z OpenAPI + klient fetch
-        │   ├── components/         # Komponenty UI
-        │   ├── features/           # Moduły (auth, dashboard, subscriptions, settings)
-        │   ├── locales/            # Pliki tłumaczeń (en.json, pl.json)
-        │   └── main.tsx
-        └── package.json
+├── src/
+│   ├── Recura.Domain/          # Encje, Value Objects, Silnik dat i walut (zero zależności od EF/HTTP)
+│   ├── Recura.Application/     # Przypadki użycia, DTO, walidatory (FluentValidation), interfejsy
+│   ├── Recura.Infrastructure/  # EF Core (DbContext, migracje), klienci HTTP, SMTP, WebPush, Worker
+│   ├── Recura.Api/             # Endpointy REST, konfiguracja JWT, OpenAPI, serwowanie SPA
+│   └── Recura.Web/             # Frontend React + TypeScript + Vite + Tailwind + PWA
+│       ├── src/
+│       │   ├── api/            # Klient fetch i moduły API
+│       │   ├── components/     # Komponenty UI
+│       │   ├── features/       # Moduły (auth, dashboard, subscriptions, settings, analytics)
+│       │   ├── locales/        # Pliki tłumaczeń (en.json, pl.json)
+│       │   └── main.tsx
+│       └── package.json
+└── tests/
+    └── Recura.Tests/           # Testy jednostkowe i integracyjne
 ```
 
 ---
@@ -100,4 +102,4 @@ Zamiast dokładać zewnętrzne kolejki (Redis/RabbitMQ), wykorzystujemy wbudowan
   1. Etap 1 (`node:22-alpine`): buduje aplikację React PWA (`npm run build`).
   2. Etap 2 (`mcr.microsoft.com/dotnet/sdk:10.0`): buduje i publikuje backend .NET (`Recura.Api`).
   3. Etap 3 (`mcr.microsoft.com/dotnet/aspnet:10.0`): lekki obraz uruchomieniowy kopiujący binarki .NET, katalog `/catalog` oraz zbudowany frontend do `wwwroot/`.
-* Przy starcie kontenera aplikacja może automatycznie uruchamiać zaległe migracje EF Core (sterowane zmienną `AUTO_MIGRATE=true`), co sprawia, że aktualizacja self-hosted sprowadza się do `docker compose pull && docker compose up -d`.
+* Przy starcie kontenera aplikacja może automatycznie uruchamiać zaległe migracje EF Core (sterowane zmienną `AUTO_MIGRATE=true`), co sprawia, że aktualizacja self-hosted sprowadza się do `git pull && docker compose up -d --build`.

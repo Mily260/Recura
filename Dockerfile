@@ -1,9 +1,10 @@
+# NOTE: Pin base image tags to @sha256 digests once online registry lookup is available.
 # Stage 1: Build React + Vite PWA
 FROM node:22-alpine AS web-build
 WORKDIR /src/Recura.Web
 
-COPY src/Recura.Web/package.json src/Recura.Web/package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+COPY src/Recura.Web/package.json src/Recura.Web/package-lock.json ./
+RUN npm ci
 
 COPY src/Recura.Web/ ./
 RUN npm run build
@@ -51,7 +52,7 @@ COPY catalog/ ./catalog
 
 USER $APP_UID
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --retries=3 \
     CMD ["dotnet", "/app/Recura.Api.dll", "--healthcheck"]
 
 ENTRYPOINT ["dotnet", "Recura.Api.dll"]

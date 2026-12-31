@@ -13,8 +13,8 @@ appsettings.*.Local.json
 *.jks
 *.keystore
 Library/
-.vscode/
 .nuget/
+.wrangler/
 
 # ==============================================================================
 # .NET / C# (Backend & Tests)

@@ -42,11 +42,11 @@ check-android:
 
 check-ios:
 	python3 ios/scripts/sync_catalog_icons.py --check
-	@SIM_ID=$$(xcrun simctl list devices available iPhone -j | python3 -c 'import json,sys; devs=[d for rs in json.load(sys.stdin)["devices"].values() for d in rs if d.get("isAvailable")]; print(devs[0]["udid"])') && \
+	@SIM_ID=$$(xcrun simctl list devices available iPhone -j | python3 -c 'import json,sys; devs=[d for rs in json.load(sys.stdin)["devices"].values() for d in rs if d.get("isAvailable")]; print(devs[0]["udid"]) if devs else sys.exit("No available iPhone simulator found.")') && \
 	xcodebuild test -project ios/Recura.xcodeproj -scheme Recura -destination "id=$$SIM_ID" CODE_SIGNING_ALLOWED=NO
 
 dev-db:
-	docker compose up -d postgres
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres
 
 dev-backend:
 	dotnet watch --project src/Recura.Api/Recura.Api.csproj run
