@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { vi } from 'vitest';
 import type { UserProfile } from '../../api/authTypes';
@@ -96,6 +96,7 @@ describe('Auth flow', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
     clearTokens();
   });
@@ -533,7 +534,9 @@ describe('Auth flow', () => {
 
     // 3. Session expiry (401 on refresh) clears tokens and cached data cleanly.
     failSession = true;
-    clearTokens();
+    act(() => {
+      clearTokens();
+    });
     expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
     expect(screen.queryByText('https://bob-safe.example/hook')).not.toBeInTheDocument();
   });
@@ -638,7 +641,9 @@ describe('Auth flow', () => {
 
     const nextRaw = JSON.stringify({ accessToken: bobJwt, refreshToken: 'bob-refresh' });
     window.localStorage.setItem('recura.auth', nextRaw);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'recura.auth', newValue: nextRaw }));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'recura.auth', newValue: nextRaw }));
+    });
 
     await waitFor(() => {
       expect(screen.queryByText(/1 active/i)).not.toBeInTheDocument();

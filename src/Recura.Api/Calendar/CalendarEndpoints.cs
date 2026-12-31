@@ -52,18 +52,20 @@ public static class CalendarEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         feed.MapPost("/", CreateFeedTokenAsync)
-            .RequireAuthorization()
+            .RequireAuthorization("JwtOnly")
             .WithName("CreateCalendarFeed")
             .WithSummary("Creates or rotates the secret iCal feed URL. The URL is returned only once.")
             .Produces<CalendarFeedCreatedResponse>()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         feed.MapDelete("/", DeleteFeedTokenAsync)
-            .RequireAuthorization()
+            .RequireAuthorization("JwtOnly")
             .WithName("DeleteCalendarFeed")
             .WithSummary("Disables the iCal feed.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         feed.MapGet("/{token}.ics", GetFeedAsync)
             .AllowAnonymous()

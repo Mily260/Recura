@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using Recura.Application.Notifications;
+using Recura.Infrastructure.Notifications;
 
 namespace Recura.Tests.Notifications;
 
@@ -131,6 +133,55 @@ public sealed class WebhookUrlValidatorTests
         Assert.True(result.IsValid);
         Assert.NotNull(result.ResolvedAddresses);
         Assert.Equal([expected], result.ResolvedAddresses);
+    }
+
+    [Fact]
+    public async Task OutboundHandlerLoopbackOriginModePinsOnlyLoopbackHttp()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        Task acceptTask = Task.Run(async () =>
+        {
+            using TcpClient accepted = await listener.AcceptTcpClientAsync();
+            await using NetworkStream stream = accepted.GetStream();
+            byte[] buffer = new byte[1024];
+            _ = await stream.ReadAsync(buffer);
+            byte[] response = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+            await stream.WriteAsync(response);
+        });
+
+        WebhookUrlValidator nonLoopbackDns = CreateValidator(new()
+        {
+            ["localhost"] = [IPAddress.Parse("10.0.0.5")],
+        });
+        using HttpClient blockedNonLoopbackClient = new(OutboundHttpHandlerFactory.Create(
+            nonLoopbackDns,
+            () => true,
+            allowPrivateHttps: true,
+            allowLoopbackHttpOnlyForLoopbackOrigin: true));
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            blockedNonLoopbackClient.GetAsync($"http://192.168.1.50:{port}/oidc"));
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            blockedNonLoopbackClient.GetAsync($"http://localhost:{port}/oidc"));
+
+        WebhookUrlValidator mixedDns = CreateValidator(new()
+        {
+            ["localhost"] = [IPAddress.Parse("10.0.0.5"), IPAddress.Loopback],
+        });
+        using SocketsHttpHandler handler = OutboundHttpHandlerFactory.Create(
+            mixedDns,
+            () => false,
+            allowPrivateHttps: true,
+            allowLoopbackHttpOnlyForLoopbackOrigin: true);
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.False(handler.UseProxy);
+        Assert.Equal(TimeSpan.FromMinutes(2), handler.PooledConnectionLifetime);
+
+        using HttpClient loopbackClient = new(handler);
+        Assert.Equal("ok", await loopbackClient.GetStringAsync($"http://localhost:{port}/oidc"));
+        await acceptTask;
     }
 
     private sealed class FakeDnsResolver(Dictionary<string, IPAddress[]> map) : IDnsResolver

@@ -4,12 +4,13 @@ using Recura.Application.Notifications;
 
 namespace Recura.Infrastructure.Notifications;
 
-internal static class OutboundHttpHandlerFactory
+public static class OutboundHttpHandlerFactory
 {
     public static SocketsHttpHandler Create(
         WebhookUrlValidator urlValidator,
         Func<bool> allowLanHttp,
-        bool allowPrivateHttps) =>
+        bool allowPrivateHttps,
+        bool allowLoopbackHttpOnlyForLoopbackOrigin = false) =>
         new()
         {
             AllowAutoRedirect = false,
@@ -18,9 +19,17 @@ internal static class OutboundHttpHandlerFactory
             ConnectCallback = async (context, cancellationToken) =>
             {
                 Uri? requestUri = context.InitialRequestMessage?.RequestUri;
+                bool isLoopbackHttp = allowLoopbackHttpOnlyForLoopbackOrigin
+                    && requestUri is not null
+                    && string.Equals(requestUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+                    && requestUri.IsLoopback;
+                bool effectiveAllowLanHttp = allowLoopbackHttpOnlyForLoopbackOrigin
+                    ? isLoopbackHttp
+                    : allowLanHttp();
+
                 WebhookUrlValidationResult validation = await urlValidator.ValidateAsync(
                     requestUri?.ToString(),
-                    allowLanHttp(),
+                    effectiveAllowLanHttp,
                     cancellationToken,
                     requireDnsResolution: true,
                     allowPrivateHttps: allowPrivateHttps);
@@ -30,9 +39,17 @@ internal static class OutboundHttpHandlerFactory
                     throw new HttpRequestException(validation.ErrorMessage ?? "Outbound connection target is not allowed.");
                 }
 
+                IReadOnlyList<IPAddress> allowedIps = isLoopbackHttp
+                    ? validation.ResolvedAddresses.Where(IPAddress.IsLoopback).ToList()
+                    : validation.ResolvedAddresses;
+                if (allowedIps.Count == 0)
+                {
+                    throw new HttpRequestException("Outbound loopback HTTP target resolved to a non-loopback address.");
+                }
+
                 // Pin socket connect directly to the validated IP(s) to eliminate DNS rebinding (TOCTOU) while preserving TLS SNI.
                 Exception? lastError = null;
-                foreach (IPAddress ip in validation.ResolvedAddresses)
+                foreach (IPAddress ip in allowedIps)
                 {
                     Socket socket = new(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
                     {

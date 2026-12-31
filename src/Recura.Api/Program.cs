@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -27,6 +26,7 @@ using Recura.Application;
 using Recura.Application.Notifications;
 using Recura.Infrastructure;
 using Recura.Infrastructure.Catalog;
+using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
@@ -85,69 +85,11 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<PasswordResetEmail
 builder.Services.AddHttpClient(OidcFlowService.HttpClientName, client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
-}).ConfigurePrimaryHttpMessageHandler(sp =>
-{
-    WebhookUrlValidator urlValidator = sp.GetRequiredService<WebhookUrlValidator>();
-    return new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseProxy = false,
-        PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-        ConnectCallback = async (context, cancellationToken) =>
-        {
-            Uri? requestUri = context.InitialRequestMessage?.RequestUri;
-            bool isLoopbackHttp = requestUri is not null
-                && string.Equals(requestUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-                && requestUri.IsLoopback;
-
-            WebhookUrlValidationResult validation = await urlValidator.ValidateAsync(
-                requestUri?.ToString(),
-                allowLanHttp: isLoopbackHttp,
-                cancellationToken,
-                requireDnsResolution: true,
-                allowPrivateHttps: true);
-
-            if (!validation.IsValid || validation.ResolvedAddresses is null || validation.ResolvedAddresses.Count == 0)
-            {
-                throw new HttpRequestException(validation.ErrorMessage ?? "Outbound OIDC connection target is not allowed.");
-            }
-
-            List<IPAddress> allowedIps = isLoopbackHttp
-                ? validation.ResolvedAddresses.Where(IPAddress.IsLoopback).ToList()
-                : validation.ResolvedAddresses.ToList();
-            if (allowedIps.Count == 0)
-            {
-                throw new HttpRequestException("Outbound OIDC loopback HTTP target resolved to a non-loopback address.");
-            }
-
-            Exception? lastError = null;
-            foreach (IPAddress ip in allowedIps)
-            {
-                Socket socket = new(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
-                {
-                    NoDelay = true,
-                };
-                try
-                {
-                    await socket.ConnectAsync(ip, context.DnsEndPoint.Port, cancellationToken);
-                    return new NetworkStream(socket, ownsSocket: true);
-                }
-                catch (Exception ex) when (ex is SocketException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
-                {
-                    socket.Dispose();
-                    lastError = ex;
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            }
-
-            throw new HttpRequestException("Failed to connect to validated OIDC host.", lastError);
-        },
-    };
-});
+}).ConfigurePrimaryHttpMessageHandler(sp => OutboundHttpHandlerFactory.Create(
+    sp.GetRequiredService<WebhookUrlValidator>(),
+    () => false,
+    allowPrivateHttps: true,
+    allowLoopbackHttpOnlyForLoopbackOrigin: true));
 builder.Services.AddScoped<OidcFlowService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Recura.Application.Calendar;
 using Recura.Domain.Billing;
 using Recura.Domain.ExchangeRates;
 using Recura.Domain.Subscriptions;
+using Recura.Domain.Users;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Tests.Calendar;
@@ -93,6 +95,32 @@ public sealed class CalendarEndpointsTests
 
             Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/calendar/feed")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(second.Url)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task ReadWritePatCannotMutateFeedWhileJwtCan()
+    {
+        (WebApplicationFactory<Program> factory, HttpClient jwtClient, _) = await SetUpAsync();
+        using (factory)
+        using (jwtClient)
+        {
+            HttpResponseMessage created = await jwtClient.PostAsJsonAsync(
+                "/api/v1/auth/tokens",
+                new CreateApiTokenRequest("Calendar Script", ApiTokenScope.ReadWrite, ExpiresInDays: 30),
+                TestAppFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            CreateApiTokenResponse? tokenRes = await created.Content.ReadFromJsonAsync<CreateApiTokenResponse>(TestAppFactory.JsonOptions);
+
+            using HttpClient patClient = factory.CreateClient();
+            patClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenRes!.PlaintextToken);
+
+            Assert.Equal(HttpStatusCode.OK, (await patClient.GetAsync("/api/v1/calendar/feed")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await patClient.PostAsync("/api/v1/calendar/feed", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await patClient.DeleteAsync("/api/v1/calendar/feed")).StatusCode);
+
+            Assert.Equal(HttpStatusCode.OK, (await jwtClient.PostAsync("/api/v1/calendar/feed", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await jwtClient.DeleteAsync("/api/v1/calendar/feed")).StatusCode);
         }
     }
 }
