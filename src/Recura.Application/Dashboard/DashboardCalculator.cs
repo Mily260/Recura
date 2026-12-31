@@ -1,3 +1,4 @@
+using Recura.Application.Budgets;
 using Recura.Domain.Billing;
 using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
@@ -16,7 +17,11 @@ public static class DashboardCalculator
         IReadOnlyDictionary<string, decimal> ratesPerPivot,
         string pivotCurrency,
         IEnumerable<Subscription> subscriptions,
-        IEnumerable<PaymentRecord>? currentMonthPayments = null)
+        IEnumerable<PaymentRecord>? currentMonthPayments = null,
+        decimal? overallMonthlyBudgetLimit = null,
+        IEnumerable<Category>? categories = null,
+        decimal pendingSettlementsTotal = 0m,
+        int pendingSettlementsCount = 0)
     {
         ArgumentNullException.ThrowIfNull(ratesPerPivot);
         ArgumentNullException.ThrowIfNull(subscriptions);
@@ -48,7 +53,7 @@ public static class DashboardCalculator
                     recordedPayments.Add((payment.SubscriptionId, payment.BillingDate));
                     if (string.Equals(payment.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase))
                     {
-                        currentMonthSpent += payment.AmountBase;
+                        currentMonthSpent += payment.GetNetAmountBase();
                     }
                     else
                     {
@@ -56,7 +61,10 @@ public static class DashboardCalculator
                         decimal? converted = TryConvertToBase(payment.AmountOriginal, originalCurrency, normalizedBase, rates, normalizedPivot);
                         if (converted is not null)
                         {
-                            currentMonthSpent += converted.Value;
+                            decimal net = payment.IsRefunded
+                                ? Math.Max(0m, converted.Value - (payment.RefundedAmountBase ?? converted.Value))
+                                : converted.Value;
+                            currentMonthSpent += net;
                         }
                         else
                         {
@@ -71,16 +79,22 @@ public static class DashboardCalculator
         CategoryAccumulator? uncategorizedBucket = null;
         List<UpcomingPaymentItem> upcoming7Days = [];
         List<UpcomingPaymentItem> upcoming30Days = [];
+        List<UpcomingContractDeadlineItem> upcomingContracts = [];
 
         decimal normalizedMonthlyTotal = 0m;
         decimal normalizedYearlyTotal = 0m;
+        decimal ownerNormalizedMonthlyTotal = 0m;
+        decimal ownerNormalizedYearlyTotal = 0m;
+        bool hasSharedSubscriptions = false;
         decimal currentMonthRemaining = 0m;
         int activeCount = 0;
         int trialCount = 0;
         int underReviewCount = 0;
         decimal underReviewMonthlyTotal = 0m;
 
-        foreach (Subscription sub in subscriptions)
+        List<Subscription> subscriptionList = [.. subscriptions];
+
+        foreach (Subscription sub in subscriptionList)
         {
             if (sub.DeletedAt is not null ||
                 (sub.Status != SubscriptionStatus.Active && sub.Status != SubscriptionStatus.Trial))
@@ -97,13 +111,22 @@ public static class DashboardCalculator
 
             decimal currentAmount = sub.GetEffectiveAmount(asOfDate);
             decimal? amountBase = TryConvertToBase(currentAmount, currency, normalizedBase, rates, normalizedPivot);
+            bool isShared = sub.Shares.Any(sh => sh.IsActive);
+            if (isShared)
+            {
+                hasSharedSubscriptions = true;
+            }
+
+            CostSplitBreakdown? split = amountBase is decimal baseVal
+                ? CostSplitCalculator.Compute(currentAmount, baseVal, sub.Shares)
+                : null;
 
             if (sub.IsUnderReview)
             {
                 underReviewCount++;
-                if (amountBase is not null)
+                if (split is not null)
                 {
-                    underReviewMonthlyTotal += CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+                    underReviewMonthlyTotal += CostNormalizer.ToMonthly(split.OwnerAmountBase, sub.IntervalUnit, sub.IntervalCount);
                 }
             }
 
@@ -111,7 +134,24 @@ public static class DashboardCalculator
             {
                 activeCount++;
 
-                if (amountBase is null)
+                if (sub.GetCancellationDeadline() is DateOnly deadline && sub.ContractEndDate is DateOnly contractEnd)
+                {
+                    int daysUntilDeadline = deadline.DayNumber - asOfDate.DayNumber;
+                    if (daysUntilDeadline is >= 0 and <= 60)
+                    {
+                        upcomingContracts.Add(new UpcomingContractDeadlineItem(
+                            sub.Id,
+                            sub.Name,
+                            sub.Icon,
+                            contractEnd,
+                            deadline,
+                            daysUntilDeadline,
+                            sub.NoticePeriodDays ?? 0,
+                            sub.AutoRenewMonths));
+                    }
+                }
+
+                if (amountBase is null || split is null)
                 {
                     missingCurrencies.Add(currency);
                 }
@@ -119,8 +159,12 @@ public static class DashboardCalculator
                 {
                     decimal monthly = CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
                     decimal yearly = CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+                    decimal ownerMonthly = CostNormalizer.ToMonthly(split.OwnerAmountBase, sub.IntervalUnit, sub.IntervalCount);
+                    decimal ownerYearly = CostNormalizer.ToYearly(split.OwnerAmountBase, sub.IntervalUnit, sub.IntervalCount);
                     normalizedMonthlyTotal += monthly;
                     normalizedYearlyTotal += yearly;
+                    ownerNormalizedMonthlyTotal += ownerMonthly;
+                    ownerNormalizedYearlyTotal += ownerYearly;
 
                     if (asOfDate <= lastOfMonth)
                     {
@@ -209,6 +253,22 @@ public static class DashboardCalculator
 
         upcoming7Days.Sort(CompareUpcomingItems);
         upcoming30Days.Sort(CompareUpcomingItems);
+        upcomingContracts.Sort(static (a, b) =>
+        {
+            int byDays = a.DaysUntilDeadline.CompareTo(b.DaysUntilDeadline);
+            return byDays != 0 ? byDays : StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
+        });
+
+        BudgetSummaryResponse? budgetSummary = categories is not null || overallMonthlyBudgetLimit.HasValue
+            ? BudgetCalculator.Compute(
+                normalizedBase,
+                asOfDate,
+                rates,
+                normalizedPivot,
+                overallMonthlyBudgetLimit,
+                categories ?? [],
+                subscriptionList)
+            : null;
 
         return new DashboardResponse(
             normalizedBase,
@@ -225,7 +285,14 @@ public static class DashboardCalculator
             upcoming7Days,
             upcoming30Days,
             underReviewCount,
-            underReviewMonthlyTotal);
+            underReviewMonthlyTotal,
+            ownerNormalizedMonthlyTotal,
+            ownerNormalizedYearlyTotal,
+            hasSharedSubscriptions,
+            pendingSettlementsTotal,
+            pendingSettlementsCount,
+            budgetSummary,
+            upcomingContracts);
     }
 
     internal static decimal? TryConvertToBase(

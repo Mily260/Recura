@@ -33,6 +33,7 @@ public sealed partial class BillingCycleProcessor(
 
         List<Subscription> subscriptions = await dbContext.Subscriptions
             .Include(s => s.User)
+            .Include(s => s.Shares)
             .Where(s => s.DeletedAt == null &&
                         (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
             .ToListAsync(cancellationToken);
@@ -54,12 +55,28 @@ public sealed partial class BillingCycleProcessor(
         int paymentsRecorded = 0;
         int trialsConverted = 0;
         int skippedMissingRate = 0;
+        int contractsRenewed = 0;
 
         foreach (Subscription sub in subscriptions)
         {
             try
             {
                 DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, sub.User.Timezone);
+
+                if (sub.Status == SubscriptionStatus.Active &&
+                    sub.ContractEndDate is DateOnly contractEnd &&
+                    contractEnd < userToday &&
+                    sub.AutoRenewMonths is int renewMonths &&
+                    renewMonths > 0)
+                {
+                    sub.ContractEndDate = BillingDateCalculator.GetNextBillingDate(
+                        contractEnd,
+                        BillingIntervalUnit.Month,
+                        renewMonths,
+                        userToday);
+                    sub.UpdatedAt = utcNow;
+                    contractsRenewed++;
+                }
 
                 if (sub.Status == SubscriptionStatus.Trial)
                 {
@@ -118,7 +135,7 @@ public sealed partial class BillingCycleProcessor(
 
                     decimal effectiveAmount = sub.GetEffectiveAmount(billingDate);
                     decimal amountBase = CurrencyConverter.Convert(effectiveAmount, rate.Value);
-                    dbContext.PaymentRecords.Add(new PaymentRecord
+                    PaymentRecord record = new()
                     {
                         SubscriptionId = sub.Id,
                         UserId = sub.UserId,
@@ -129,7 +146,29 @@ public sealed partial class BillingCycleProcessor(
                         AmountBase = amountBase,
                         CurrencyBase = toCurrency,
                         CreatedAt = utcNow,
-                    });
+                        UpdatedAt = utcNow,
+                    };
+                    dbContext.PaymentRecords.Add(record);
+
+                    CostSplitBreakdown split = CostSplitCalculator.Compute(effectiveAmount, amountBase, sub.Shares);
+                    foreach (ShareAllocation share in split.ParticipantShares)
+                    {
+                        dbContext.ShareSettlements.Add(new ShareSettlement
+                        {
+                            PaymentRecordId = record.Id,
+                            SubscriptionShareId = share.ShareId,
+                            UserId = sub.UserId,
+                            ParticipantName = share.ParticipantName,
+                            AmountOriginal = share.AmountOriginal,
+                            CurrencyOriginal = fromCurrency,
+                            AmountBase = share.AmountBase,
+                            CurrencyBase = toCurrency,
+                            IsPaid = false,
+                            CreatedAt = utcNow,
+                            UpdatedAt = utcNow,
+                        });
+                    }
+
                     paymentsRecorded++;
                 }
 
@@ -143,7 +182,7 @@ public sealed partial class BillingCycleProcessor(
             }
         }
 
-        if (paymentsRecorded > 0 || trialsConverted > 0)
+        if (paymentsRecorded > 0 || trialsConverted > 0 || contractsRenewed > 0)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
             LogCycleSummary(logger, paymentsRecorded, trialsConverted, skippedMissingRate);

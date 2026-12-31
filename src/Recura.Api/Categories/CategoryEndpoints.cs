@@ -64,7 +64,7 @@ public static class CategoryEndpoints
             .AsNoTracking()
             .Where(c => c.UserId == userId && c.DeletedAt == null)
             .OrderBy(c => c.Name)
-            .Select(c => new CategoryResponse(c.Id, c.Name, c.ColorHex, c.Icon, c.UpdatedAt))
+            .Select(c => new CategoryResponse(c.Id, c.Name, c.ColorHex, c.Icon, c.UpdatedAt, c.MonthlyBudgetLimit))
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(categories);
@@ -96,6 +96,9 @@ public static class CategoryEndpoints
             Name = request.Name.Trim(),
             ColorHex = request.ColorHex.Trim().ToUpperInvariant(),
             Icon = NormalizeOptional(request.Icon),
+            MonthlyBudgetLimit = request.MonthlyBudgetLimit is decimal lim
+                ? decimal.Round(lim, 2, MidpointRounding.AwayFromZero)
+                : null,
             UpdatedAt = utcNow,
         };
 
@@ -137,6 +140,9 @@ public static class CategoryEndpoints
         category.Name = request.Name.Trim();
         category.ColorHex = request.ColorHex.Trim().ToUpperInvariant();
         category.Icon = NormalizeOptional(request.Icon);
+        category.MonthlyBudgetLimit = request.MonthlyBudgetLimit is decimal lim
+            ? decimal.Round(lim, 2, MidpointRounding.AwayFromZero)
+            : null;
         category.UpdatedAt = timeProvider.GetUtcNow();
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -182,7 +188,7 @@ public static class CategoryEndpoints
     }
 
     private static CategoryResponse ToResponse(Category category) =>
-        new(category.Id, category.Name, category.ColorHex, category.Icon, category.UpdatedAt);
+        new(category.Id, category.Name, category.ColorHex, category.Icon, category.UpdatedAt, category.MonthlyBudgetLimit);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

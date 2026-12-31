@@ -29,10 +29,16 @@ public static class WebhookPayloadFormatter
                 request.Headers.TryAddWithoutValidation("Title", SanitizeHeader(payload.Title));
                 request.Headers.TryAddWithoutValidation(
                     "Priority",
-                    payload.Kind is NotificationKind.TrialEnding or NotificationKind.CardExpiring ? "high" : "default");
+                    payload.Kind is NotificationKind.TrialEnding or NotificationKind.CardExpiring or NotificationKind.ContractNotice ? "high" : "default");
                 request.Headers.TryAddWithoutValidation(
                     "Tags",
-                    payload.Kind == NotificationKind.CardExpiring ? "credit_card" : "bell");
+                    payload.Kind switch
+                    {
+                        NotificationKind.CardExpiring => "credit_card",
+                        NotificationKind.ContractNotice => "warning",
+                        NotificationKind.BudgetExceeded => "chart_with_upwards_trend",
+                        _ => "bell",
+                    });
                 if (!string.IsNullOrWhiteSpace(config.Token))
                 {
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.Token.Trim());
@@ -45,7 +51,7 @@ public static class WebhookPayloadFormatter
                 {
                     title = payload.Title,
                     message = payload.Message,
-                    priority = payload.Kind is NotificationKind.TrialEnding or NotificationKind.CardExpiring ? 8 : 5,
+                    priority = payload.Kind is NotificationKind.TrialEnding or NotificationKind.CardExpiring or NotificationKind.ContractNotice ? 8 : 5,
                 });
                 if (!string.IsNullOrWhiteSpace(config.Token))
                 {

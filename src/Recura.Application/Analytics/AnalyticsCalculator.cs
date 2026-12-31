@@ -67,8 +67,9 @@ public static class AnalyticsCalculator
                 continue;
             }
 
-            decimal monthly = CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
-            decimal yearly = CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+            CostSplitBreakdown split = CostSplitCalculator.Compute(effectiveAmount, amountBase.Value, sub.Shares);
+            decimal monthly = CostNormalizer.ToMonthly(split.OwnerAmountBase, sub.IntervalUnit, sub.IntervalCount);
+            decimal yearly = CostNormalizer.ToYearly(split.OwnerAmountBase, sub.IntervalUnit, sub.IntervalCount);
             currentMonthly += monthly;
             currentYearly += yearly;
 
@@ -617,7 +618,7 @@ public static class AnalyticsCalculator
     {
         if (string.Equals(record.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase))
         {
-            return record.AmountBase;
+            return record.GetNetAmountBase();
         }
 
         string originalCurrency = record.CurrencyOriginal.Trim().ToUpperInvariant();
@@ -626,9 +627,12 @@ public static class AnalyticsCalculator
         if (converted is null)
         {
             missingCurrencies.Add(originalCurrency);
+            return null;
         }
 
-        return converted;
+        return record.IsRefunded
+            ? Math.Max(0m, converted.Value - (record.RefundedAmountBase ?? converted.Value))
+            : converted.Value;
     }
 
     private static void AddCategorySpend(

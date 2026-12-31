@@ -112,6 +112,7 @@ public static class SubscriptionEndpoints
             .AsNoTracking()
             .Include(s => s.Category)
             .Include(s => s.PaymentMethod)
+            .Include(s => s.Shares)
             .Where(s => s.UserId == userId && s.DeletedAt == null);
 
         if (status.HasValue)
@@ -166,6 +167,7 @@ public static class SubscriptionEndpoints
             .AsNoTracking()
             .Include(s => s.Category)
             .Include(s => s.PaymentMethod)
+            .Include(s => s.Shares)
             .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
 
         if (subscription is null)
@@ -252,6 +254,9 @@ public static class SubscriptionEndpoints
             IsUnderReview = request.Status != SubscriptionStatus.Cancelled && request.IsUnderReview,
             AuditIntervalMonths = request.AuditIntervalMonths,
             NextAuditDate = nextAuditDate,
+            ContractEndDate = request.ContractEndDate,
+            NoticePeriodDays = request.NoticePeriodDays,
+            AutoRenewMonths = request.AutoRenewMonths,
             CancelledAt = request.Status == SubscriptionStatus.Cancelled ? utcNow : null,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
@@ -262,7 +267,7 @@ public static class SubscriptionEndpoints
 
         return TypedResults.Created(
             $"/api/v1/subscriptions/{subscription.Id}",
-            ToResponse(subscription, category, paymentMethod, nextBillingDate));
+            ToResponse(subscription, category, paymentMethod, nextBillingDate, userToday));
     }
 
     private static async Task<IResult> UpdateAsync(
@@ -286,6 +291,7 @@ public static class SubscriptionEndpoints
         }
 
         Subscription? subscription = await dbContext.Subscriptions
+            .Include(s => s.Shares)
             .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
 
         if (subscription is null)
@@ -337,6 +343,9 @@ public static class SubscriptionEndpoints
         subscription.CancelUrl = NormalizeOptional(request.CancelUrl);
         subscription.IsUnderReview = request.Status != SubscriptionStatus.Cancelled && request.IsUnderReview;
         subscription.AuditIntervalMonths = request.AuditIntervalMonths;
+        subscription.ContractEndDate = request.ContractEndDate;
+        subscription.NoticePeriodDays = request.NoticePeriodDays;
+        subscription.AutoRenewMonths = request.AutoRenewMonths;
 
         if (request.Status == SubscriptionStatus.Cancelled)
         {
@@ -364,7 +373,7 @@ public static class SubscriptionEndpoints
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(ToResponse(subscription, category, paymentMethod, nextBillingDate));
+        return TypedResults.Ok(ToResponse(subscription, category, paymentMethod, nextBillingDate, userToday));
     }
 
     private static async Task<IResult> DeleteAsync(
@@ -380,6 +389,7 @@ public static class SubscriptionEndpoints
         }
 
         Subscription? subscription = await dbContext.Subscriptions
+            .Include(s => s.Shares)
             .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
 
         if (subscription is null)
@@ -411,6 +421,7 @@ public static class SubscriptionEndpoints
         Subscription? subscription = await dbContext.Subscriptions
             .Include(s => s.Category)
             .Include(s => s.PaymentMethod)
+            .Include(s => s.Shares)
             .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
 
         if (subscription is null)
@@ -447,6 +458,7 @@ public static class SubscriptionEndpoints
         Subscription? subscription = await dbContext.Subscriptions
             .Include(s => s.Category)
             .Include(s => s.PaymentMethod)
+            .Include(s => s.Shares)
             .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId && s.DeletedAt == null, cancellationToken);
 
         if (subscription is null)
@@ -628,15 +640,27 @@ public static class SubscriptionEndpoints
             subscription,
             subscription.Category is { DeletedAt: null } ? subscription.Category : null,
             subscription.PaymentMethod is { DeletedAt: null } ? subscription.PaymentMethod : null,
-            nextBillingDate);
+            nextBillingDate,
+            userToday);
     }
 
     private static SubscriptionResponse ToResponse(
         Subscription subscription,
         Category? category,
         PaymentMethod? paymentMethod,
-        DateOnly nextBillingDate) =>
-        new(
+        DateOnly nextBillingDate,
+        DateOnly userToday)
+    {
+        int activeSharesCount = subscription.Shares.Count(s => s.IsActive);
+        decimal? ownerAmountOriginal = null;
+        if (activeSharesCount > 0)
+        {
+            decimal effectiveAmount = subscription.GetEffectiveAmount(userToday);
+            CostSplitBreakdown split = CostSplitCalculator.Compute(effectiveAmount, effectiveAmount, subscription.Shares);
+            ownerAmountOriginal = split.OwnerAmountOriginal;
+        }
+
+        return new(
             subscription.Id,
             subscription.Name,
             subscription.Notes,
@@ -665,7 +689,14 @@ public static class SubscriptionEndpoints
             subscription.AuditIntervalMonths,
             subscription.LastAuditedAt,
             subscription.NextAuditDate,
-            subscription.CancelledAt);
+            subscription.CancelledAt,
+            subscription.ContractEndDate,
+            subscription.NoticePeriodDays,
+            subscription.AutoRenewMonths,
+            subscription.GetCancellationDeadline(),
+            activeSharesCount,
+            ownerAmountOriginal);
+    }
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

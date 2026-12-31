@@ -204,9 +204,39 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,6)")
                         .HasColumnName("exchange_rate_used");
 
+                    b.Property<bool>("IsManualEntry")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_manual_entry");
+
+                    b.Property<bool>("IsManualOverride")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_manual_override");
+
+                    b.Property<bool>("IsRefunded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_refunded");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal?>("RefundedAmountBase")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("refunded_amount_base");
+
                     b.Property<Guid>("SubscriptionId")
                         .HasColumnType("uuid")
                         .HasColumnName("subscription_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
@@ -222,6 +252,82 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payment_records_user_billing_date");
 
                     b.ToTable("payment_records", (string)null);
+                });
+
+            modelBuilder.Entity("Recura.Domain.Payments.ShareSettlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AmountBase")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount_base");
+
+                    b.Property<decimal>("AmountOriginal")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount_original");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrencyBase")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_base");
+
+                    b.Property<string>("CurrencyOriginal")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_original");
+
+                    b.Property<bool>("IsPaid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_paid");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("ParticipantName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("participant_name");
+
+                    b.Property<Guid>("PaymentRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_record_id");
+
+                    b.Property<Guid?>("SubscriptionShareId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_share_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentRecordId")
+                        .HasDatabaseName("ix_share_settlements_payment_record_id");
+
+                    b.HasIndex("SubscriptionShareId")
+                        .HasDatabaseName("ix_share_settlements_subscription_share_id");
+
+                    b.HasIndex("UserId", "IsPaid")
+                        .HasDatabaseName("ix_share_settlements_user_paid");
+
+                    b.ToTable("share_settlements", (string)null);
                 });
 
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
@@ -244,6 +350,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("icon");
+
+                    b.Property<decimal?>("MonthlyBudgetLimit")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("monthly_budget_limit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -327,6 +437,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("audit_interval_months");
 
+                    b.Property<int?>("AutoRenewMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("auto_renew_months");
+
                     b.Property<DateOnly>("BillingAnchorDate")
                         .HasColumnType("date")
                         .HasColumnName("billing_anchor_date");
@@ -348,6 +462,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
+
+                    b.Property<DateOnly?>("ContractEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("contract_end_date");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -406,6 +524,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
+                    b.Property<int?>("NoticePeriodDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("notice_period_days");
+
                     b.Property<int>("NotifyDaysBefore")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -457,6 +579,66 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_subscriptions_interval_count_positive", "interval_count > 0");
                         });
+                });
+
+            modelBuilder.Entity("Recura.Domain.Subscriptions.SubscriptionShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid?>("LinkedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_user_id");
+
+                    b.Property<string>("ParticipantEmail")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("participant_email");
+
+                    b.Property<string>("ParticipantName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("participant_name");
+
+                    b.Property<string>("SplitType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("split_type");
+
+                    b.Property<decimal>("SplitValue")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("split_value");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkedUserId")
+                        .HasDatabaseName("ix_subscription_shares_linked_user_id");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("ix_subscription_shares_subscription_id");
+
+                    b.ToTable("subscription_shares", (string)null);
                 });
 
             modelBuilder.Entity("Recura.Domain.Users.ApiToken", b =>
@@ -720,6 +902,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("en")
                         .HasColumnName("locale");
 
+                    b.Property<decimal?>("MonthlyBudgetLimit")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("monthly_budget_limit");
+
                     b.Property<bool>("MonthlySummaryEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -922,6 +1108,32 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Recura.Domain.Payments.ShareSettlement", b =>
+                {
+                    b.HasOne("Recura.Domain.Payments.PaymentRecord", "PaymentRecord")
+                        .WithMany("Settlements")
+                        .HasForeignKey("PaymentRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Recura.Domain.Subscriptions.SubscriptionShare", "SubscriptionShare")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionShareId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Recura.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PaymentRecord");
+
+                    b.Navigation("SubscriptionShare");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
                 {
                     b.HasOne("Recura.Domain.Users.User", "User")
@@ -967,6 +1179,24 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Navigation("PaymentMethod");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Recura.Domain.Subscriptions.SubscriptionShare", b =>
+                {
+                    b.HasOne("Recura.Domain.Users.User", "LinkedUser")
+                        .WithMany()
+                        .HasForeignKey("LinkedUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Recura.Domain.Subscriptions.Subscription", "Subscription")
+                        .WithMany("Shares")
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LinkedUser");
+
+                    b.Navigation("Subscription");
                 });
 
             modelBuilder.Entity("Recura.Domain.Users.ApiToken", b =>
@@ -1031,6 +1261,11 @@ namespace Recura.Infrastructure.Persistence.Migrations
                     b.Navigation("TriggeredByUser");
                 });
 
+            modelBuilder.Entity("Recura.Domain.Payments.PaymentRecord", b =>
+                {
+                    b.Navigation("Settlements");
+                });
+
             modelBuilder.Entity("Recura.Domain.Subscriptions.Category", b =>
                 {
                     b.Navigation("Subscriptions");
@@ -1044,6 +1279,8 @@ namespace Recura.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Recura.Domain.Subscriptions.Subscription", b =>
                 {
                     b.Navigation("PaymentRecords");
+
+                    b.Navigation("Shares");
                 });
 
             modelBuilder.Entity("Recura.Domain.Users.User", b =>
