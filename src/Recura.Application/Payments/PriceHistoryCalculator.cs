@@ -23,14 +23,23 @@ public static class PriceHistoryCalculator
 
         foreach (PaymentRecord record in ordered)
         {
+            decimal netBase = record.GetNetAmountBase();
             points.Add(new PricePoint(
                 record.BillingDate,
                 record.AmountOriginal,
-                record.CurrencyOriginal.Trim().ToUpperInvariant()));
+                record.CurrencyOriginal.Trim().ToUpperInvariant(),
+                record.Id,
+                record.AmountBase,
+                netBase,
+                record.IsManualOverride,
+                record.IsManualEntry,
+                record.IsRefunded,
+                record.RefundedAmountBase,
+                record.Notes));
 
             if (string.Equals(record.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase))
             {
-                lifetimeSpend += record.AmountBase;
+                lifetimeSpend += netBase;
             }
             else
             {

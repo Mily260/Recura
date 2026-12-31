@@ -1,3 +1,4 @@
+using Recura.Application.Budgets;
 using Recura.Domain.Subscriptions;
 
 namespace Recura.Application.Dashboard;
@@ -23,6 +24,16 @@ public sealed record UpcomingPaymentItem(
     decimal? AmountBase,
     bool IsTrialEnding);
 
+public sealed record UpcomingContractDeadlineItem(
+    Guid SubscriptionId,
+    string Name,
+    string? Icon,
+    DateOnly ContractEndDate,
+    DateOnly CancellationDeadline,
+    int DaysUntilDeadline,
+    int NoticePeriodDays,
+    int? AutoRenewMonths);
+
 public sealed record DashboardResponse(
     string BaseCurrency,
     DateOnly AsOfDate,
@@ -38,4 +49,11 @@ public sealed record DashboardResponse(
     IReadOnlyList<UpcomingPaymentItem> Upcoming7Days,
     IReadOnlyList<UpcomingPaymentItem> Upcoming30Days,
     int UnderReviewCount = 0,
-    decimal UnderReviewMonthlyTotal = 0m);
+    decimal UnderReviewMonthlyTotal = 0m,
+    decimal OwnerNormalizedMonthlyTotal = 0m,
+    decimal OwnerNormalizedYearlyTotal = 0m,
+    bool HasSharedSubscriptions = false,
+    decimal PendingSettlementsTotal = 0m,
+    int PendingSettlementsCount = 0,
+    BudgetSummaryResponse? BudgetSummary = null,
+    IReadOnlyList<UpcomingContractDeadlineItem>? UpcomingContractDeadlines = null);

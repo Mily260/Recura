@@ -1,8 +1,9 @@
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarClock, Check, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../api/authTypes';
 import type { UpcomingPaymentItem } from '../../api/coreTypes';
+import { useSettlementsQuery, useUpdateSettlementMutation } from '../../api/finance';
 import { usePriceChangesQuery } from '../../api/priceHistory';
 import { useDashboardQuery } from '../../api/subscriptions';
 import { MaskedMoney } from '../../components/MaskedMoney';
@@ -59,16 +60,40 @@ export function DashboardPage({
 }: DashboardPageProps) {
   const { t, i18n } = useTranslation();
   const [upcomingRange, setUpcomingRange] = useState<7 | 30>(7);
+  const [shareView, setShareView] = useState<'owner' | 'full'>('owner');
   const dashboardQuery = useDashboardQuery();
   const priceChangesQuery = usePriceChangesQuery();
+  const dashboard = dashboardQuery.data;
+  const settlementsQuery = useSettlementsQuery(
+    { unpaidOnly: true },
+    (dashboard?.pendingSettlementsCount ?? 0) > 0,
+  );
+  const updateSettlementMutation = useUpdateSettlementMutation();
 
   const priceChangesBySub = useMemo(
     () => new Map((priceChangesQuery.data ?? []).map((change) => [change.subscriptionId, change])),
     [priceChangesQuery.data],
   );
 
-  const dashboard = dashboardQuery.data;
   const baseCurrency = dashboard?.baseCurrency ?? user.baseCurrency;
+  const hasShared = Boolean(dashboard?.hasSharedSubscriptions);
+  const displayedMonthly =
+    hasShared && shareView === 'owner'
+      ? (dashboard?.ownerNormalizedMonthlyTotal ?? dashboard?.normalizedMonthlyTotal ?? 0)
+      : (dashboard?.normalizedMonthlyTotal ?? 0);
+  const displayedYearly =
+    hasShared && shareView === 'owner'
+      ? (dashboard?.ownerNormalizedYearlyTotal ?? dashboard?.normalizedYearlyTotal ?? 0)
+      : (dashboard?.normalizedYearlyTotal ?? 0);
+  const budgetSummary = dashboard?.budgetSummary ?? null;
+  const configuredCategoryBudgets = (budgetSummary?.categories ?? []).filter(
+    (c) => c.monthlyLimit !== null,
+  );
+  const hasConfiguredBudgets =
+    budgetSummary !== null &&
+    (budgetSummary.overallMonthlyLimit !== null || configuredCategoryBudgets.length > 0);
+  const contractDeadlines = dashboard?.upcomingContractDeadlines ?? [];
+  const unpaidSettlements = settlementsQuery.data?.items ?? [];
   const hiddenLabel = t('privacy.hiddenValue');
   const hiddenPercentLabel = t('privacy.hiddenPercent');
 
@@ -216,12 +241,38 @@ export function DashboardPage({
           >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm text-[var(--ui-text-secondary)]">
-                  {t('dashboard.kpi.monthlyBurn')}
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm text-[var(--ui-text-secondary)]">
+                    {t('dashboard.kpi.monthlyBurn')}
+                  </p>
+                  {hasShared ? (
+                    <div
+                      role="group"
+                      aria-label={t('shares.dashboardToggleLabel')}
+                      className="ui-segmented"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={shareView === 'owner'}
+                        onClick={() => setShareView('owner')}
+                        className="ui-segmented-btn px-2.5 py-1 text-xs"
+                      >
+                        {t('shares.viewOwner')}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={shareView === 'full'}
+                        onClick={() => setShareView('full')}
+                        className="ui-segmented-btn px-2.5 py-1 text-xs"
+                      >
+                        {t('shares.viewFull')}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
                 <p className="mt-2 font-display text-[2.25rem] leading-[1.08] font-medium tracking-[-0.02em] text-[var(--ui-text)] sm:text-[2.75rem]">
                   <MaskedMoney
-                    amount={dashboard.normalizedMonthlyTotal}
+                    amount={displayedMonthly}
                     currency={baseCurrency}
                     locale={i18n.language}
                     privacyMode={privacyMode}
@@ -230,6 +281,27 @@ export function DashboardPage({
                 </p>
                 <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
                   {t('dashboard.kpi.normalizedHint', { currency: baseCurrency })}
+                  {hasShared ? (
+                    <>
+                      {' · '}
+                      {shareView === 'owner'
+                        ? t('shares.fullTotalHint')
+                        : t('shares.ownerTotalHint')}{' '}
+                      <MaskedMoney
+                        amount={
+                          shareView === 'owner'
+                            ? dashboard.normalizedMonthlyTotal
+                            : (dashboard.ownerNormalizedMonthlyTotal ??
+                              dashboard.normalizedMonthlyTotal)
+                        }
+                        currency={baseCurrency}
+                        locale={i18n.language}
+                        privacyMode={privacyMode}
+                        hiddenLabel={hiddenLabel}
+                        className="font-medium text-[var(--ui-text-secondary)]"
+                      />
+                    </>
+                  ) : null}
                 </p>
               </div>
 
@@ -239,7 +311,7 @@ export function DashboardPage({
                 </p>
                 <p className="mt-1 text-lg font-medium text-[var(--ui-text)] tabular-nums">
                   <MaskedMoney
-                    amount={dashboard.normalizedYearlyTotal}
+                    amount={displayedYearly}
                     currency={baseCurrency}
                     locale={i18n.language}
                     privacyMode={privacyMode}
@@ -342,7 +414,270 @@ export function DashboardPage({
                 </button>
               </div>
             ) : null}
+
+            {contractDeadlines.length > 0 ? (
+              <div
+                aria-label={t('contracts.upcomingTitle')}
+                className="ui-alert-warning space-y-2.5 px-4 py-3 text-sm"
+              >
+                <div className="flex items-center gap-2 font-medium">
+                  <CalendarClock size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('contracts.upcomingTitle')}</span>
+                </div>
+                <ul className="space-y-1.5 text-xs">
+                  {contractDeadlines.map((item) => (
+                    <li
+                      key={`${item.subscriptionId}-${item.cancellationDeadline}`}
+                      className="flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="font-medium">
+                        {item.name}
+                        {' · '}
+                        {t('contracts.deadlineOn', {
+                          date: formatDateOnly(item.cancellationDeadline, i18n.language),
+                        })}
+                      </span>
+                      <span className="tabular-nums opacity-90">
+                        {item.daysUntilDeadline === 0
+                          ? t('dashboard.upcoming.today')
+                          : item.daysUntilDeadline === 1
+                            ? t('dashboard.upcoming.tomorrow')
+                            : t('dashboard.upcoming.inDays', { count: item.daysUntilDeadline })}
+                        {item.autoRenewMonths
+                          ? ` · ${t('contracts.autoRenewShort', { months: item.autoRenewMonths })}`
+                          : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
+
+          {hasConfiguredBudgets || (dashboard.pendingSettlementsCount ?? 0) > 0 ? (
+            <div className="grid grid-cols-1 gap-8 border-b border-[var(--ui-border)] pb-8 lg:grid-cols-12">
+              {hasConfiguredBudgets && budgetSummary ? (
+                <section
+                  aria-labelledby="dashboard-budgets-title"
+                  className={
+                    (dashboard.pendingSettlementsCount ?? 0) > 0
+                      ? 'min-w-0 space-y-4 lg:col-span-7'
+                      : 'min-w-0 space-y-4 lg:col-span-12'
+                  }
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2
+                      id="dashboard-budgets-title"
+                      className="text-base font-medium text-[var(--ui-text)]"
+                    >
+                      {t('budgets.dashboardTitle')}
+                    </h2>
+                    <span className="text-xs text-[var(--ui-text-muted)]">
+                      {t('budgets.ownerBasisHint')}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {budgetSummary.overallMonthlyLimit !== null ? (
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <span className="font-medium text-[var(--ui-text)]">
+                            {t('budgets.overallLabel')}
+                          </span>
+                          <span className="tabular-nums text-[var(--ui-text-secondary)]">
+                            <MaskedMoney
+                              amount={budgetSummary.overallMonthlySpend}
+                              currency={budgetSummary.baseCurrency}
+                              locale={i18n.language}
+                              privacyMode={privacyMode}
+                              hiddenLabel={hiddenLabel}
+                              className="font-medium text-[var(--ui-text)]"
+                            />
+                            {' / '}
+                            <MaskedMoney
+                              amount={budgetSummary.overallMonthlyLimit}
+                              currency={budgetSummary.baseCurrency}
+                              locale={i18n.language}
+                              privacyMode={privacyMode}
+                              hiddenLabel={hiddenLabel}
+                            />
+                            {!privacyMode && budgetSummary.overallUtilizationPercent !== null
+                              ? ` (${formatPercent(budgetSummary.overallUtilizationPercent, i18n.language, 0)})`
+                              : ''}
+                          </span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-label={t('budgets.overallLabel')}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={
+                            privacyMode
+                              ? 0
+                              : Math.min(
+                                  100,
+                                  Math.round(budgetSummary.overallUtilizationPercent ?? 0),
+                                )
+                          }
+                          className="h-2 w-full overflow-hidden rounded-full bg-[var(--ui-surface-low)] ring-1 ring-inset ring-[var(--ui-border)]"
+                        >
+                          <div
+                            className={`h-full rounded-full ${
+                              budgetSummary.isOverallExceeded
+                                ? 'bg-[var(--ui-danger)]'
+                                : budgetSummary.isOverallWarning
+                                  ? 'bg-[var(--ui-warning)]'
+                                  : 'bg-[var(--ui-accent)]'
+                            }`}
+                            style={{
+                              width: privacyMode
+                                ? '0%'
+                                : `${Math.min(100, Math.max(0, budgetSummary.overallUtilizationPercent ?? 0))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {configuredCategoryBudgets.map((cat) => (
+                      <div key={cat.categoryId} className="space-y-1.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: cat.colorHex }}
+                              aria-hidden="true"
+                            />
+                            {cat.categoryName}
+                          </span>
+                          <span className="tabular-nums text-[var(--ui-text-secondary)]">
+                            <MaskedMoney
+                              amount={cat.currentMonthlySpend}
+                              currency={budgetSummary.baseCurrency}
+                              locale={i18n.language}
+                              privacyMode={privacyMode}
+                              hiddenLabel={hiddenLabel}
+                              className="font-medium text-[var(--ui-text)]"
+                            />
+                            {' / '}
+                            <MaskedMoney
+                              amount={cat.monthlyLimit ?? 0}
+                              currency={budgetSummary.baseCurrency}
+                              locale={i18n.language}
+                              privacyMode={privacyMode}
+                              hiddenLabel={hiddenLabel}
+                            />
+                            {!privacyMode && cat.utilizationPercent !== null
+                              ? ` (${formatPercent(cat.utilizationPercent, i18n.language, 0)})`
+                              : ''}
+                          </span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-label={cat.categoryName}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={
+                            privacyMode ? 0 : Math.min(100, Math.round(cat.utilizationPercent ?? 0))
+                          }
+                          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ui-surface-low)]"
+                        >
+                          <div
+                            className={`h-full rounded-full ${
+                              cat.isExceeded
+                                ? 'bg-[var(--ui-danger)]'
+                                : cat.isWarning
+                                  ? 'bg-[var(--ui-warning)]'
+                                  : 'bg-[var(--ui-accent)]'
+                            }`}
+                            style={{
+                              width: privacyMode
+                                ? '0%'
+                                : `${Math.min(100, Math.max(0, cat.utilizationPercent ?? 0))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {(dashboard.pendingSettlementsCount ?? 0) > 0 ? (
+                <section
+                  aria-labelledby="dashboard-settlements-title"
+                  className={
+                    hasConfiguredBudgets
+                      ? 'min-w-0 space-y-4 lg:col-span-5'
+                      : 'min-w-0 space-y-4 lg:col-span-12'
+                  }
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2
+                      id="dashboard-settlements-title"
+                      className="flex items-center gap-2 text-base font-medium text-[var(--ui-text)]"
+                    >
+                      <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{t('settlements.dashboardTitle')}</span>
+                    </h2>
+                    <span className="text-sm font-medium text-[var(--ui-accent)] tabular-nums">
+                      <MaskedMoney
+                        amount={dashboard.pendingSettlementsTotal ?? 0}
+                        currency={baseCurrency}
+                        locale={i18n.language}
+                        privacyMode={privacyMode}
+                        hiddenLabel={hiddenLabel}
+                      />
+                    </span>
+                  </div>
+
+                  {unpaidSettlements.length > 0 ? (
+                    <ul className="ui-ledger-list text-xs">
+                      {unpaidSettlements.slice(0, 6).map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex items-center justify-between gap-3 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-[var(--ui-text)]">
+                              {item.participantName}
+                            </p>
+                            <p className="truncate text-[var(--ui-text-muted)] tabular-nums">
+                              {item.subscriptionName}
+                              {' · '}
+                              {formatShortDate(item.billingDate, i18n.language)}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="font-medium text-[var(--ui-text)] tabular-nums">
+                              <MaskedMoney
+                                amount={item.amountBase}
+                                currency={item.currencyBase}
+                                locale={i18n.language}
+                                privacyMode={privacyMode}
+                                hiddenLabel={hiddenLabel}
+                              />
+                            </span>
+                            <button
+                              type="button"
+                              disabled={updateSettlementMutation.isPending}
+                              onClick={() =>
+                                updateSettlementMutation.mutate({ id: item.id, isPaid: true })
+                              }
+                              className="ui-btn-secondary min-h-7 px-2.5 text-[11px]"
+                            >
+                              <Check size={11} strokeWidth={2} aria-hidden="true" />
+                              <span>{t('settlements.markPaid')}</span>
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </section>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <section aria-labelledby="upcoming-payments-title" className="min-w-0 lg:col-span-7">

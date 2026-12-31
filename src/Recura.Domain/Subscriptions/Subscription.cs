@@ -31,6 +31,9 @@ public sealed class Subscription
     public DateTimeOffset? LastAuditedAt { get; set; }
     public DateOnly? NextAuditDate { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
+    public DateOnly? ContractEndDate { get; set; }
+    public int? NoticePeriodDays { get; set; }
+    public int? AutoRenewMonths { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
@@ -38,9 +41,15 @@ public sealed class Subscription
     public Category? Category { get; set; }
     public PaymentMethod? PaymentMethod { get; set; }
     public ICollection<PaymentRecord> PaymentRecords { get; } = [];
+    public ICollection<SubscriptionShare> Shares { get; } = [];
 
     public decimal GetEffectiveAmount(DateOnly onDate) =>
         PromoAmount is decimal promo && PromoEndsOn is DateOnly endsOn && onDate <= endsOn
             ? promo
             : Amount;
+
+    public DateOnly? GetCancellationDeadline() =>
+        ContractEndDate is DateOnly end && NoticePeriodDays is int days
+            ? end.AddDays(-days)
+            : null;
 }

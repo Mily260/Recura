@@ -50,7 +50,7 @@ public static class CalendarCalculator
             recorded.Add((payment.SubscriptionId, payment.BillingDate));
             string currency = payment.CurrencyOriginal.Trim().ToUpperInvariant();
             decimal? amountBase = string.Equals(payment.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase)
-                ? payment.AmountBase
+                ? payment.GetNetAmountBase()
                 : DashboardCalculator.TryConvertToBase(payment.AmountOriginal, currency, normalizedBase, rates, normalizedPivot);
             AddItem(items, missing, payment.SubscriptionId, payment.Subscription.Name, payment.Subscription.Icon,
                 payment.BillingDate, payment.AmountOriginal, currency, amountBase, CalendarItemKind.Paid);

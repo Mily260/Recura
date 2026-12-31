@@ -32,10 +32,12 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> optionsAccessor) : IEm
         message.Body = new TextPart("plain") { Text = body };
 
         using SmtpClient client = new();
-        // Require TLS/STARTTLS unconditionally so credentials and messages never fall back to plaintext.
+        // Require TLS/STARTTLS by default; plaintext is only allowed when explicitly opted in (e.g. local Mailpit sandbox).
         SecureSocketOptions socketOptions = options.UseSsl
             ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTls;
+            : options.AllowInsecurePlaintext
+                ? SecureSocketOptions.StartTlsWhenAvailable
+                : SecureSocketOptions.StartTls;
 
         await client.ConnectAsync(options.Host.Trim(), options.Port, socketOptions, cancellationToken);
 

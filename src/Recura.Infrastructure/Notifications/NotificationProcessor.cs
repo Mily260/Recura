@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Recura.Application.Analytics;
+using Recura.Application.Budgets;
 using Recura.Application.Common;
 using Recura.Application.Notifications;
 using Recura.Domain.ExchangeRates;
@@ -29,6 +30,7 @@ public sealed partial class NotificationProcessor(
     IOptions<ExchangeRateOptions>? exchangeRateOptions = null)
 {
     private const int CardExpiryWarningDays = 30;
+    private const int ContractNoticeWarningDays = 14;
     private const int MaxErrorLength = 1000;
 
     private readonly Dictionary<NotificationChannelType, INotificationProvider> _providers =
@@ -39,8 +41,10 @@ public sealed partial class NotificationProcessor(
         List<User> users = await dbContext.Users
             .AsNoTracking()
             .Include(u => u.NotificationChannels.Where(c => c.IsEnabled))
+            .Include(u => u.Categories.Where(c => c.DeletedAt == null))
             .Include(u => u.Subscriptions.Where(s => s.DeletedAt == null &&
                 (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial)))
+                .ThenInclude(s => s.Shares)
             .Include(u => u.PaymentMethods.Where(pm => pm.DeletedAt == null))
             .Where(u => u.NotificationChannels.Any(c => c.IsEnabled))
             .ToListAsync(cancellationToken);
@@ -96,6 +100,7 @@ public sealed partial class NotificationProcessor(
             DateOnly localToday = DateOnly.FromDateTime(localNow.DateTime);
             List<PendingAlert> alerts = BuildDueAlerts(user, localToday);
             await AppendSummaryAlertsAsync(user, localToday, alerts, cancellationToken);
+            await AppendBudgetAlertAsync(user, localToday, alerts, cancellationToken);
 
             foreach (PendingAlert alert in alerts)
             {
@@ -385,6 +390,72 @@ public sealed partial class NotificationProcessor(
         }
     }
 
+    private async Task AppendBudgetAlertAsync(
+        User user,
+        DateOnly localToday,
+        List<PendingAlert> alerts,
+        CancellationToken cancellationToken)
+    {
+        bool hasAnyBudget = user.MonthlyBudgetLimit.HasValue ||
+                            user.Categories.Any(c => c.MonthlyBudgetLimit.HasValue);
+        if (!hasAnyBudget)
+        {
+            return;
+        }
+
+        string pivotCurrency = (exchangeRateOptions?.Value.BaseCurrency ?? "EUR").Trim().ToUpperInvariant();
+        (_, Dictionary<string, decimal> rates) = await LoadLatestRatesAsync(pivotCurrency, cancellationToken);
+
+        BudgetSummaryResponse summary = BudgetCalculator.Compute(
+            user.BaseCurrency,
+            localToday,
+            rates,
+            pivotCurrency,
+            user.MonthlyBudgetLimit,
+            user.Categories,
+            user.Subscriptions);
+
+        List<CategoryBudgetItemResponse> exceededCategories = summary.Categories
+            .Where(c => c.IsExceeded)
+            .ToList();
+
+        if (!summary.IsOverallExceeded && exceededCategories.Count == 0)
+        {
+            return;
+        }
+
+        bool polish = string.Equals(user.Locale, "pl", StringComparison.OrdinalIgnoreCase);
+        List<string> lines = [];
+        if (summary.IsOverallExceeded && summary.OverallMonthlyLimit is decimal overallLimit)
+        {
+            lines.Add(polish
+                ? $"Budżet łączny: {summary.OverallMonthlySpend:0.00} / {overallLimit:0.00} {summary.BaseCurrency}."
+                : $"Overall monthly budget: {summary.OverallMonthlySpend:0.00} / {overallLimit:0.00} {summary.BaseCurrency}.");
+        }
+
+        foreach (CategoryBudgetItemResponse cat in exceededCategories)
+        {
+            lines.Add(polish
+                ? $"{cat.CategoryName}: {cat.CurrentMonthlySpend:0.00} / {cat.MonthlyLimit:0.00} {summary.BaseCurrency}."
+                : $"{cat.CategoryName}: {cat.CurrentMonthlySpend:0.00} / {cat.MonthlyLimit:0.00} {summary.BaseCurrency}.");
+        }
+
+        string title = polish
+            ? "Recura — przekroczony budżet miesięczny"
+            : "Recura — monthly budget exceeded";
+
+        alerts.Add(new PendingAlert(
+            null,
+            null,
+            new NotificationPayload(
+                NotificationKind.BudgetExceeded,
+                title,
+                string.Join('\n', lines),
+                new DateOnly(localToday.Year, localToday.Month, 1),
+                Amount: summary.OverallMonthlySpend,
+                Currency: summary.BaseCurrency)));
+    }
+
     private async Task<(DateOnly? RateDate, Dictionary<string, decimal> Rates)> LoadLatestRatesAsync(
         string pivotCurrency,
         CancellationToken cancellationToken)
@@ -530,6 +601,33 @@ public sealed partial class NotificationProcessor(
                             SubscriptionName: sub.Name,
                             Amount: effectiveAmount,
                             Currency: sub.Currency)));
+                }
+
+                if (sub.GetCancellationDeadline() is DateOnly cancelDeadline && sub.ContractEndDate is DateOnly contractEnd)
+                {
+                    int daysToDeadline = cancelDeadline.DayNumber - localToday.DayNumber;
+                    int noticeWindow = Math.Max(ContractNoticeWarningDays, sub.NotifyDaysBefore);
+                    if (daysToDeadline >= 0 && daysToDeadline <= noticeWindow)
+                    {
+                        string title = polish
+                            ? $"Pilne: termin wypowiedzenia umowy — {sub.Name}"
+                            : $"Urgent: contract notice deadline — {sub.Name}";
+                        string body = polish
+                            ? $"Ostateczny termin wypowiedzenia dla {sub.Name} mija {cancelDeadline:yyyy-MM-dd} (koniec umowy {contractEnd:yyyy-MM-dd})."
+                            : $"Final notice deadline for {sub.Name} is {cancelDeadline:yyyy-MM-dd} (contract ends {contractEnd:yyyy-MM-dd}).";
+
+                        alerts.Add(new PendingAlert(
+                            sub.Id,
+                            null,
+                            new NotificationPayload(
+                                NotificationKind.ContractNotice,
+                                title,
+                                body,
+                                cancelDeadline,
+                                SubscriptionName: sub.Name,
+                                Amount: sub.GetEffectiveAmount(localToday),
+                                Currency: sub.Currency)));
+                    }
                 }
             }
             else if (sub.Status == SubscriptionStatus.Trial && sub.TrialEndDate is DateOnly trialEnd)

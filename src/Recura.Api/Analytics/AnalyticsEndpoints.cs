@@ -96,6 +96,7 @@ public static class AnalyticsEndpoints
 
         List<Subscription> subscriptions = await dbContext.Subscriptions
             .AsNoTracking()
+            .Include(s => s.Shares)
             .Where(s => s.UserId == userId && s.DeletedAt == null && s.Status == SubscriptionStatus.Active)
             .ToListAsync(cancellationToken);
 

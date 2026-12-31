@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Flag, Scissors, Search, X } from 'lucide-react';
+import { CalendarClock, Check, ExternalLink, Flag, Scissors, Search, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWhatIfQuery } from '../../api/analytics';
@@ -559,6 +559,26 @@ export function SubscriptionsPage({
                             {priceChange ? (
                               <PriceChangeBadge change={priceChange} privacyMode={privacyMode} />
                             ) : null}
+                            {(sub.activeSharesCount ?? 0) > 0 ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ui-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-accent-soft-text)]">
+                                <Users size={10} strokeWidth={2} aria-hidden="true" />
+                                <span>
+                                  {t('shares.badgeCount', {
+                                    count: (sub.activeSharesCount ?? 0) + 1,
+                                  })}
+                                </span>
+                              </span>
+                            ) : null}
+                            {sub.cancellationDeadline ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ui-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-warning-text)] tabular-nums">
+                                <CalendarClock size={10} strokeWidth={2} aria-hidden="true" />
+                                <span>
+                                  {t('contracts.deadlineBadge', {
+                                    date: formatShortDate(sub.cancellationDeadline, i18n.language),
+                                  })}
+                                </span>
+                              </span>
+                            ) : null}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ui-text-muted)] lg:hidden tabular-nums">
@@ -680,6 +700,20 @@ export function SubscriptionsPage({
                               hiddenLabel={hiddenLabel}
                             />
                           </p>
+                          {(sub.activeSharesCount ?? 0) > 0 &&
+                          sub.ownerAmountOriginal !== null &&
+                          sub.ownerAmountOriginal !== undefined ? (
+                            <p className="text-[11px] font-medium text-[var(--ui-accent-soft-text)]">
+                              {t('shares.yourShareShort')}{' '}
+                              <MaskedMoney
+                                amount={sub.ownerAmountOriginal}
+                                currency={sub.currency}
+                                locale={i18n.language}
+                                privacyMode={privacyMode}
+                                hiddenLabel={hiddenLabel}
+                              />
+                            </p>
+                          ) : null}
                           {hasActivePromo && sub.promoEndsOn ? (
                             <p className="text-[11px] text-[var(--ui-accent-soft-text)]">
                               <span className="line-through opacity-70">

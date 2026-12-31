@@ -2,14 +2,19 @@ using FluentValidation;
 
 namespace Recura.Application.Categories;
 
-public sealed record CategoryRequest(string Name, string ColorHex, string? Icon = null);
+public sealed record CategoryRequest(
+    string Name,
+    string ColorHex,
+    string? Icon = null,
+    decimal? MonthlyBudgetLimit = null);
 
 public sealed record CategoryResponse(
     Guid Id,
     string Name,
     string ColorHex,
     string? Icon,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    decimal? MonthlyBudgetLimit = null);
 
 public sealed class CategoryRequestValidator : AbstractValidator<CategoryRequest>
 {
@@ -27,5 +32,10 @@ public sealed class CategoryRequestValidator : AbstractValidator<CategoryRequest
         RuleFor(x => x.Icon)
             .MaximumLength(50)
             .When(x => x.Icon is not null);
+
+        RuleFor(x => x.MonthlyBudgetLimit)
+            .GreaterThan(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.MonthlyBudgetLimit.HasValue);
     }
 }

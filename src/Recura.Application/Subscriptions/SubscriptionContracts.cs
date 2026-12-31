@@ -24,7 +24,10 @@ public sealed record SubscriptionRequest(
     decimal? PromoAmount = null,
     DateOnly? PromoEndsOn = null,
     bool IsUnderReview = false,
-    int? AuditIntervalMonths = null);
+    int? AuditIntervalMonths = null,
+    DateOnly? ContractEndDate = null,
+    int? NoticePeriodDays = null,
+    int? AutoRenewMonths = null);
 
 public sealed record SubscriptionResponse(
     Guid Id,
@@ -55,7 +58,13 @@ public sealed record SubscriptionResponse(
     int? AuditIntervalMonths = null,
     DateTimeOffset? LastAuditedAt = null,
     DateOnly? NextAuditDate = null,
-    DateTimeOffset? CancelledAt = null);
+    DateTimeOffset? CancelledAt = null,
+    DateOnly? ContractEndDate = null,
+    int? NoticePeriodDays = null,
+    int? AutoRenewMonths = null,
+    DateOnly? CancellationDeadline = null,
+    int ActiveSharesCount = 0,
+    decimal? OwnerAmountOriginal = null);
 
 public sealed record SetSubscriptionReviewRequest(bool IsUnderReview);
 
@@ -154,6 +163,23 @@ public sealed class SubscriptionRequestValidator : AbstractValidator<Subscriptio
         RuleFor(x => x.AuditIntervalMonths)
             .InclusiveBetween(1, 24)
             .When(x => x.AuditIntervalMonths.HasValue);
+
+        RuleFor(x => x.ContractEndDate)
+            .Must(d => !d.HasValue || IsAllowedDate(d.Value))
+            .WithMessage($"ContractEndDate must be between {MinAllowedDate:yyyy-MM-dd} and {MaxAllowedDate:yyyy-MM-dd}.");
+
+        RuleFor(x => x.NoticePeriodDays)
+            .InclusiveBetween(0, 365)
+            .When(x => x.NoticePeriodDays.HasValue);
+
+        RuleFor(x => x.ContractEndDate)
+            .NotNull()
+            .When(x => x.NoticePeriodDays.HasValue || x.AutoRenewMonths.HasValue)
+            .WithMessage("ContractEndDate is required when NoticePeriodDays or AutoRenewMonths is set.");
+
+        RuleFor(x => x.AutoRenewMonths)
+            .InclusiveBetween(1, 120)
+            .When(x => x.AutoRenewMonths.HasValue);
     }
 
     public static bool IsAllowedIntervalCount(BillingIntervalUnit unit, int count) =>

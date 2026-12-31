@@ -79,6 +79,7 @@ export function useCreateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -98,6 +99,7 @@ export function useUpdateSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -116,6 +118,7 @@ export function useDeleteSubscriptionMutation() {
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -190,6 +193,7 @@ export function useBulkCancelSubscriptionsMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -224,6 +228,7 @@ export function useCreateCategoryMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.categories });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -241,6 +246,7 @@ export function useUpdateCategoryMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.categories });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }
@@ -257,6 +263,7 @@ export function useDeleteCategoryMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.categories });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
 }

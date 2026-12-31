@@ -19,8 +19,10 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionShare> SubscriptionShares => Set<SubscriptionShare>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
+    public DbSet<ShareSettlement> ShareSettlements => Set<ShareSettlement>();
     public DbSet<NotificationChannel> NotificationChannels => Set<NotificationChannel>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
     public DbSet<WorkerRun> WorkerRuns => Set<WorkerRun>();
@@ -90,6 +92,10 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnName("yearly_summary_enabled")
                 .HasDefaultValue(true)
                 .IsRequired();
+
+            entity.Property(u => u.MonthlyBudgetLimit)
+                .HasColumnName("monthly_budget_limit")
+                .HasColumnType("numeric(12,2)");
 
             entity.Property(u => u.CalendarFeedTokenHash)
                 .HasColumnName("calendar_feed_token_hash")
@@ -269,6 +275,10 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
             entity.Property(c => c.Icon)
                 .HasColumnName("icon")
                 .HasMaxLength(50);
+
+            entity.Property(c => c.MonthlyBudgetLimit)
+                .HasColumnName("monthly_budget_limit")
+                .HasColumnType("numeric(12,2)");
 
             entity.Property(c => c.UpdatedAt)
                 .HasColumnName("updated_at")
@@ -460,6 +470,16 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnName("cancelled_at")
                 .HasColumnType("timestamp with time zone");
 
+            entity.Property(s => s.ContractEndDate)
+                .HasColumnName("contract_end_date")
+                .HasColumnType("date");
+
+            entity.Property(s => s.NoticePeriodDays)
+                .HasColumnName("notice_period_days");
+
+            entity.Property(s => s.AutoRenewMonths)
+                .HasColumnName("auto_renew_months");
+
             entity.Property(s => s.CreatedAt)
                 .HasColumnName("created_at")
                 .HasColumnType("timestamp with time zone")
@@ -572,8 +592,36 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasMaxLength(3)
                 .IsRequired();
 
+            entity.Property(pr => pr.IsManualOverride)
+                .HasColumnName("is_manual_override")
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            entity.Property(pr => pr.IsManualEntry)
+                .HasColumnName("is_manual_entry")
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            entity.Property(pr => pr.IsRefunded)
+                .HasColumnName("is_refunded")
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            entity.Property(pr => pr.RefundedAmountBase)
+                .HasColumnName("refunded_amount_base")
+                .HasColumnType("numeric(12,2)");
+
+            entity.Property(pr => pr.Notes)
+                .HasColumnName("notes")
+                .HasColumnType("text");
+
             entity.Property(pr => pr.CreatedAt)
                 .HasColumnName("created_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(pr => pr.UpdatedAt)
+                .HasColumnName("updated_at")
                 .HasColumnType("timestamp with time zone")
                 .IsRequired();
 
@@ -787,6 +835,165 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .WithMany()
                 .HasForeignKey(r => r.TriggeredByUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<SubscriptionShare>(entity =>
+        {
+            entity.ToTable("subscription_shares");
+            entity.HasKey(sh => sh.Id);
+
+            entity.Property(sh => sh.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(sh => sh.SubscriptionId)
+                .HasColumnName("subscription_id")
+                .IsRequired();
+
+            entity.HasIndex(sh => sh.SubscriptionId)
+                .HasDatabaseName("ix_subscription_shares_subscription_id");
+
+            entity.Property(sh => sh.ParticipantName)
+                .HasColumnName("participant_name")
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(sh => sh.ParticipantEmail)
+                .HasColumnName("participant_email")
+                .HasMaxLength(255);
+
+            entity.Property(sh => sh.LinkedUserId)
+                .HasColumnName("linked_user_id");
+
+            entity.HasIndex(sh => sh.LinkedUserId)
+                .HasDatabaseName("ix_subscription_shares_linked_user_id");
+
+            entity.Property(sh => sh.SplitType)
+                .HasColumnName("split_type")
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(sh => sh.SplitValue)
+                .HasColumnName("split_value")
+                .HasColumnType("numeric(12,2)")
+                .IsRequired();
+
+            entity.Property(sh => sh.IsActive)
+                .HasColumnName("is_active")
+                .HasDefaultValue(true)
+                .IsRequired();
+
+            entity.Property(sh => sh.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(sh => sh.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.HasOne(sh => sh.Subscription)
+                .WithMany(s => s.Shares)
+                .HasForeignKey(sh => sh.SubscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(sh => sh.LinkedUser)
+                .WithMany()
+                .HasForeignKey(sh => sh.LinkedUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ShareSettlement>(entity =>
+        {
+            entity.ToTable("share_settlements");
+            entity.HasKey(st => st.Id);
+
+            entity.Property(st => st.Id)
+                .HasColumnName("id")
+                .ValueGeneratedNever();
+
+            entity.Property(st => st.PaymentRecordId)
+                .HasColumnName("payment_record_id")
+                .IsRequired();
+
+            entity.HasIndex(st => st.PaymentRecordId)
+                .HasDatabaseName("ix_share_settlements_payment_record_id");
+
+            entity.Property(st => st.SubscriptionShareId)
+                .HasColumnName("subscription_share_id");
+
+            entity.HasIndex(st => st.SubscriptionShareId)
+                .HasDatabaseName("ix_share_settlements_subscription_share_id");
+
+            entity.Property(st => st.UserId)
+                .HasColumnName("user_id")
+                .IsRequired();
+
+            entity.HasIndex(st => new { st.UserId, st.IsPaid })
+                .HasDatabaseName("ix_share_settlements_user_paid");
+
+            entity.Property(st => st.ParticipantName)
+                .HasColumnName("participant_name")
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(st => st.AmountOriginal)
+                .HasColumnName("amount_original")
+                .HasColumnType("numeric(12,2)")
+                .IsRequired();
+
+            entity.Property(st => st.CurrencyOriginal)
+                .HasColumnName("currency_original")
+                .HasColumnType("char(3)")
+                .HasMaxLength(3)
+                .IsRequired();
+
+            entity.Property(st => st.AmountBase)
+                .HasColumnName("amount_base")
+                .HasColumnType("numeric(12,2)")
+                .IsRequired();
+
+            entity.Property(st => st.CurrencyBase)
+                .HasColumnName("currency_base")
+                .HasColumnType("char(3)")
+                .HasMaxLength(3)
+                .IsRequired();
+
+            entity.Property(st => st.IsPaid)
+                .HasColumnName("is_paid")
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            entity.Property(st => st.PaidAt)
+                .HasColumnName("paid_at")
+                .HasColumnType("timestamp with time zone");
+
+            entity.Property(st => st.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.Property(st => st.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+
+            entity.HasOne(st => st.PaymentRecord)
+                .WithMany(pr => pr.Settlements)
+                .HasForeignKey(st => st.PaymentRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(st => st.SubscriptionShare)
+                .WithMany()
+                .HasForeignKey(st => st.SubscriptionShareId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(st => st.User)
+                .WithMany()
+                .HasForeignKey(st => st.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

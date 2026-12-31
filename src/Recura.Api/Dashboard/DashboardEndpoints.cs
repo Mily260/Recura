@@ -61,8 +61,20 @@ public static class DashboardEndpoints
         List<Subscription> subscriptions = await dbContext.Subscriptions
             .AsNoTracking()
             .Include(s => s.Category)
+            .Include(s => s.Shares)
             .Where(s => s.UserId == userId && s.DeletedAt == null
                 && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
+            .ToListAsync(cancellationToken);
+
+        List<Category> categories = await dbContext.Categories
+            .AsNoTracking()
+            .Where(c => c.UserId == userId && c.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<decimal> unpaidSettlementAmounts = await dbContext.ShareSettlements
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && !s.IsPaid)
+            .Select(s => s.AmountBase)
             .ToListAsync(cancellationToken);
 
         DateOnly firstOfMonth = new(userToday.Year, userToday.Month, 1);
@@ -80,7 +92,11 @@ public static class DashboardEndpoints
             latestRates.Rates,
             pivotCurrency,
             subscriptions,
-            currentMonthPayments);
+            currentMonthPayments,
+            user.MonthlyBudgetLimit,
+            categories,
+            unpaidSettlementAmounts.Sum(),
+            unpaidSettlementAmounts.Count);
 
         return TypedResults.Ok(dashboard);
     }

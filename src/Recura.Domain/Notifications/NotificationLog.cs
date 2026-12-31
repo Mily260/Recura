@@ -11,6 +11,8 @@ public enum NotificationKind
     UsageAudit,
     MonthlySummary,
     YearlySummary,
+    BudgetExceeded,
+    ContractNotice,
 }
 
 public enum NotificationDeliveryStatus

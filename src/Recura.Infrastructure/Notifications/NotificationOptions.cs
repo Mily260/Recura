@@ -10,6 +10,7 @@ public sealed class SmtpOptions
     public string Password { get; set; } = string.Empty;
     public string From { get; set; } = string.Empty;
     public bool UseSsl { get; set; }
+    public bool AllowInsecurePlaintext { get; set; }
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(From);

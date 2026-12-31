@@ -16,6 +16,7 @@ public sealed class User
     public TimeOnly NotifyTimeLocal { get; set; } = new(9, 0);
     public bool MonthlySummaryEnabled { get; set; } = true;
     public bool YearlySummaryEnabled { get; set; } = true;
+    public decimal? MonthlyBudgetLimit { get; set; }
     // SHA-256 hash of the secret iCal feed token; the raw token is shown to the user only once.
     public string? CalendarFeedTokenHash { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
