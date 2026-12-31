@@ -19,13 +19,17 @@ public sealed record ExportProfile(
     string BaseCurrency,
     string Timezone,
     string Locale,
-    TimeOnly NotifyTimeLocal);
+    TimeOnly NotifyTimeLocal,
+    decimal? MonthlyBudgetLimit = null,
+    bool? MonthlySummaryEnabled = null,
+    bool? YearlySummaryEnabled = null);
 
 public sealed record ExportCategory(
     Guid Id,
     string Name,
     string ColorHex,
-    string? Icon);
+    string? Icon,
+    decimal? MonthlyBudgetLimit = null);
 
 public sealed record ExportPaymentMethod(
     Guid Id,
@@ -53,7 +57,25 @@ public sealed record ExportSubscription(
     int NotifyDaysBefore,
     string? CancelUrl,
     decimal? PromoAmount = null,
-    DateOnly? PromoEndsOn = null);
+    DateOnly? PromoEndsOn = null,
+    bool IsUnderReview = false,
+    int? AuditIntervalMonths = null,
+    DateTimeOffset? LastAuditedAt = null,
+    DateOnly? NextAuditDate = null,
+    DateTimeOffset? CancelledAt = null,
+    DateOnly? ContractEndDate = null,
+    int? NoticePeriodDays = null,
+    int? AutoRenewMonths = null);
+
+public sealed record ExportSubscriptionShare(
+    Guid Id,
+    Guid SubscriptionId,
+    string ParticipantName,
+    string? ParticipantEmail,
+    ShareSplitType SplitType,
+    decimal SplitValue,
+    bool IsActive,
+    DateTimeOffset CreatedAt);
 
 public sealed record ExportPaymentRecord(
     Guid SubscriptionId,
@@ -63,6 +85,24 @@ public sealed record ExportPaymentRecord(
     decimal ExchangeRateUsed,
     decimal AmountBase,
     string CurrencyBase,
+    DateTimeOffset CreatedAt,
+    Guid? Id = null,
+    bool IsManualOverride = false,
+    bool IsManualEntry = false,
+    bool IsRefunded = false,
+    decimal? RefundedAmountBase = null,
+    string? Notes = null);
+
+public sealed record ExportShareSettlement(
+    Guid PaymentRecordId,
+    Guid? SubscriptionShareId,
+    string ParticipantName,
+    decimal AmountOriginal,
+    string CurrencyOriginal,
+    decimal AmountBase,
+    string CurrencyBase,
+    bool IsPaid,
+    DateTimeOffset? PaidAt,
     DateTimeOffset CreatedAt);
 
 public sealed record RecuraExportDocument(
@@ -72,7 +112,9 @@ public sealed record RecuraExportDocument(
     IReadOnlyList<ExportCategory> Categories,
     IReadOnlyList<ExportPaymentMethod> PaymentMethods,
     IReadOnlyList<ExportSubscription> Subscriptions,
-    IReadOnlyList<ExportPaymentRecord> PaymentRecords);
+    IReadOnlyList<ExportPaymentRecord> PaymentRecords,
+    IReadOnlyList<ExportSubscriptionShare>? SubscriptionShares = null,
+    IReadOnlyList<ExportShareSettlement>? ShareSettlements = null);
 
 public sealed record ImportDataRequest(
     ImportMode Mode,

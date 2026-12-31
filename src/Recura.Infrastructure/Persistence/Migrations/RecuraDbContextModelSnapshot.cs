@@ -48,6 +48,10 @@ namespace Recura.Infrastructure.Persistence.Migrations
 
                     b.HasKey("BaseCurrency", "TargetCurrency", "RateDate");
 
+                    b.HasIndex("BaseCurrency", "RateDate")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_exchange_rates_base_rate_date");
+
                     b.ToTable("exchange_rates", (string)null);
                 });
 

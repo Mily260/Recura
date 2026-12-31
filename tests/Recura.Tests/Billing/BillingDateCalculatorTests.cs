@@ -153,4 +153,17 @@ public sealed class BillingDateCalculatorTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             BillingDateCalculator.GetNextBillingDate(anchor, (BillingIntervalUnit)99, 1, earlier));
     }
+
+    [Fact]
+    public void GetOccurrencesInRangeTerminatesCleanlyAtDateOnlyMaxValue()
+    {
+        IReadOnlyList<DateOnly> dates = BillingDateCalculator.GetOccurrencesInRange(
+            new DateOnly(9999, 12, 30),
+            BillingIntervalUnit.Day,
+            1,
+            new DateOnly(9999, 12, 30),
+            DateOnly.MaxValue);
+
+        Assert.Equal([new DateOnly(9999, 12, 30), DateOnly.MaxValue], dates);
+    }
 }

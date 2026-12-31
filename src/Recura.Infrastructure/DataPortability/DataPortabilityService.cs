@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Recura.Application.Common;
 using Recura.Application.DataPortability;
 using Recura.Domain.Billing;
@@ -33,7 +34,7 @@ public sealed class DataPortabilityService(
             .AsNoTracking()
             .Where(c => c.UserId == userId && c.DeletedAt == null)
             .OrderBy(c => c.Name)
-            .Select(c => new ExportCategory(c.Id, c.Name, c.ColorHex, c.Icon))
+            .Select(c => new ExportCategory(c.Id, c.Name, c.ColorHex, c.Icon, c.MonthlyBudgetLimit))
             .ToListAsync(cancellationToken);
 
         List<ExportPaymentMethod> paymentMethods = await dbContext.PaymentMethods
@@ -77,8 +78,33 @@ public sealed class DataPortabilityService(
                 s.NotifyDaysBefore,
                 s.CancelUrl,
                 s.PromoAmount,
-                s.PromoEndsOn))
+                s.PromoEndsOn,
+                s.IsUnderReview,
+                s.AuditIntervalMonths,
+                s.LastAuditedAt?.ToUniversalTime(),
+                s.NextAuditDate,
+                s.CancelledAt?.ToUniversalTime(),
+                s.ContractEndDate,
+                s.NoticePeriodDays,
+                s.AutoRenewMonths))
             .ToList();
+
+        List<ExportSubscriptionShare> subscriptionShares = activeSubscriptionIds.Count == 0
+            ? []
+            : await dbContext.SubscriptionShares
+                .AsNoTracking()
+                .Where(sh => activeSubscriptionIds.Contains(sh.SubscriptionId))
+                .OrderBy(sh => sh.CreatedAt)
+                .Select(sh => new ExportSubscriptionShare(
+                    sh.Id,
+                    sh.SubscriptionId,
+                    sh.ParticipantName,
+                    sh.ParticipantEmail,
+                    sh.SplitType,
+                    sh.SplitValue,
+                    sh.IsActive,
+                    sh.CreatedAt.ToUniversalTime()))
+                .ToListAsync(cancellationToken);
 
         List<ExportPaymentRecord> paymentRecords = activeSubscriptionIds.Count == 0
             ? []
@@ -95,14 +121,47 @@ public sealed class DataPortabilityService(
                     pr.ExchangeRateUsed,
                     pr.AmountBase,
                     pr.CurrencyBase,
-                    pr.CreatedAt.ToUniversalTime()))
+                    pr.CreatedAt.ToUniversalTime(),
+                    pr.Id,
+                    pr.IsManualOverride,
+                    pr.IsManualEntry,
+                    pr.IsRefunded,
+                    pr.RefundedAmountBase,
+                    pr.Notes))
+                .ToListAsync(cancellationToken);
+
+        HashSet<Guid> exportedPaymentIds = paymentRecords
+            .Where(pr => pr.Id.HasValue)
+            .Select(pr => pr.Id!.Value)
+            .ToHashSet();
+
+        List<ExportShareSettlement> shareSettlements = exportedPaymentIds.Count == 0
+            ? []
+            : await dbContext.ShareSettlements
+                .AsNoTracking()
+                .Where(st => st.UserId == userId && exportedPaymentIds.Contains(st.PaymentRecordId))
+                .OrderBy(st => st.CreatedAt)
+                .Select(st => new ExportShareSettlement(
+                    st.PaymentRecordId,
+                    st.SubscriptionShareId,
+                    st.ParticipantName,
+                    st.AmountOriginal,
+                    st.CurrencyOriginal,
+                    st.AmountBase,
+                    st.CurrencyBase,
+                    st.IsPaid,
+                    st.PaidAt.HasValue ? st.PaidAt.Value.ToUniversalTime() : null,
+                    st.CreatedAt.ToUniversalTime()))
                 .ToListAsync(cancellationToken);
 
         ExportProfile profile = new(
             user.BaseCurrency,
             user.Timezone,
             user.Locale,
-            user.NotifyTimeLocal);
+            user.NotifyTimeLocal,
+            user.MonthlyBudgetLimit,
+            user.MonthlySummaryEnabled,
+            user.YearlySummaryEnabled);
 
         RecuraExportDocument document = new(
             RecuraExportDocumentValidator.CurrentVersion,
@@ -111,7 +170,9 @@ public sealed class DataPortabilityService(
             categories,
             paymentMethods,
             subscriptions,
-            paymentRecords);
+            paymentRecords,
+            subscriptionShares,
+            shareSettlements);
 
         string fileName = $"recura-backup-{userToday:yyyy-MM-dd}.json";
         return (document, fileName);
@@ -212,12 +273,37 @@ public sealed class DataPortabilityService(
         user.Timezone = data.Profile.Timezone.Trim();
         user.Locale = data.Profile.Locale.Trim().ToLowerInvariant();
         user.NotifyTimeLocal = data.Profile.NotifyTimeLocal;
+        if (request.Mode == ImportMode.Replace || data.Profile.MonthlyBudgetLimit.HasValue)
+        {
+            user.MonthlyBudgetLimit = data.Profile.MonthlyBudgetLimit is decimal budgetLimit
+                ? decimal.Round(budgetLimit, 2, MidpointRounding.AwayFromZero)
+                : null;
+        }
+
+        if (data.Profile.MonthlySummaryEnabled is bool monthlySummary)
+        {
+            user.MonthlySummaryEnabled = monthlySummary;
+        }
+
+        if (data.Profile.YearlySummaryEnabled is bool yearlySummary)
+        {
+            user.YearlySummaryEnabled = yearlySummary;
+        }
+
         user.UpdatedAt = utcNow;
 
         DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, user.Timezone);
 
         Dictionary<string, Category> activeCategoriesByName = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, PaymentMethod> activePaymentMethodsByName = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<SubscriptionMergeKey, Subscription> activeSubscriptionsByKey = [];
+        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> existingPaymentKeys = [];
+
+        bool isRelational = dbContext.Database.IsRelational();
+        await using IDbContextTransaction? transaction =
+            request.Mode == ImportMode.Replace && isRelational
+                ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
 
         if (request.Mode == ImportMode.Replace)
         {
@@ -248,10 +334,24 @@ public sealed class DataPortabilityService(
                 existingPm.UpdatedAt = utcNow;
             }
 
-            List<PaymentRecord> existingPayments = await dbContext.PaymentRecords
-                .Where(pr => pr.UserId == userId)
-                .ToListAsync(cancellationToken);
-            dbContext.PaymentRecords.RemoveRange(existingPayments);
+            if (isRelational)
+            {
+                await dbContext.PaymentRecords
+                    .Where(pr => pr.UserId == userId)
+                    .ExecuteDeleteAsync(cancellationToken);
+            }
+            else
+            {
+                List<ShareSettlement> existingSettlements = await dbContext.ShareSettlements
+                    .Where(st => st.UserId == userId)
+                    .ToListAsync(cancellationToken);
+                dbContext.ShareSettlements.RemoveRange(existingSettlements);
+
+                List<PaymentRecord> existingPayments = await dbContext.PaymentRecords
+                    .Where(pr => pr.UserId == userId)
+                    .ToListAsync(cancellationToken);
+                dbContext.PaymentRecords.RemoveRange(existingPayments);
+            }
         }
         else
         {
@@ -272,6 +372,28 @@ public sealed class DataPortabilityService(
             {
                 activePaymentMethodsByName.TryAdd(existingPm.Name.Trim(), existingPm);
             }
+
+            List<Subscription> existingActiveSubs = await dbContext.Subscriptions
+                .AsNoTracking()
+                .Where(s => s.UserId == userId && s.DeletedAt == null)
+                .ToListAsync(cancellationToken);
+            foreach (Subscription existingSub in existingActiveSubs)
+            {
+                activeSubscriptionsByKey.TryAdd(BuildSubscriptionMergeKey(
+                    existingSub.Name,
+                    existingSub.Currency,
+                    existingSub.BillingAnchorDate,
+                    existingSub.IntervalUnit,
+                    existingSub.IntervalCount,
+                    existingSub.Amount), existingSub);
+            }
+
+            List<(Guid SubscriptionId, DateOnly BillingDate)> existingPrKeys = await dbContext.PaymentRecords
+                .AsNoTracking()
+                .Where(pr => pr.UserId == userId)
+                .Select(pr => new ValueTuple<Guid, DateOnly>(pr.SubscriptionId, pr.BillingDate))
+                .ToListAsync(cancellationToken);
+            existingPaymentKeys = [.. existingPrKeys];
         }
 
         Dictionary<Guid, Guid> categoryIdMap = [];
@@ -295,6 +417,9 @@ public sealed class DataPortabilityService(
                     Name = trimmedName,
                     ColorHex = incomingCategory.ColorHex.Trim().ToUpperInvariant(),
                     Icon = NormalizeOptional(incomingCategory.Icon),
+                    MonthlyBudgetLimit = incomingCategory.MonthlyBudgetLimit is decimal catLimit
+                        ? decimal.Round(catLimit, 2, MidpointRounding.AwayFromZero)
+                        : null,
                     UpdatedAt = utcNow,
                 };
                 dbContext.Categories.Add(newCategory);
@@ -354,10 +479,31 @@ public sealed class DataPortabilityService(
         }
 
         Dictionary<Guid, Guid> subscriptionIdMap = [];
+        HashSet<Guid> newlyImportedSubIds = [];
         int subscriptionsImported = 0;
 
         foreach (ExportSubscription incomingSub in data.Subscriptions)
         {
+            decimal roundedAmount = decimal.Round(incomingSub.Amount, 2, MidpointRounding.AwayFromZero);
+            SubscriptionMergeKey mergeKey = BuildSubscriptionMergeKey(
+                incomingSub.Name,
+                incomingSub.Currency,
+                incomingSub.BillingAnchorDate,
+                incomingSub.IntervalUnit,
+                incomingSub.IntervalCount,
+                roundedAmount);
+
+            if (request.Mode == ImportMode.Merge &&
+                activeSubscriptionsByKey.TryGetValue(mergeKey, out Subscription? existingSub))
+            {
+                if (incomingSub.Id != Guid.Empty)
+                {
+                    subscriptionIdMap.TryAdd(incomingSub.Id, existingSub.Id);
+                }
+
+                continue;
+            }
+
             Guid? resolvedCategoryId = incomingSub.CategoryId.HasValue &&
                 categoryIdMap.TryGetValue(incomingSub.CategoryId.Value, out Guid mappedCategoryId)
                 ? mappedCategoryId
@@ -384,7 +530,7 @@ public sealed class DataPortabilityService(
                 Notes = NormalizeOptional(incomingSub.Notes),
                 Icon = NormalizeOptional(incomingSub.Icon),
                 Status = incomingSub.Status,
-                Amount = decimal.Round(incomingSub.Amount, 2, MidpointRounding.AwayFromZero),
+                Amount = roundedAmount,
                 PromoAmount = incomingSub.PromoAmount is decimal promo ? decimal.Round(promo, 2, MidpointRounding.AwayFromZero) : null,
                 PromoEndsOn = incomingSub.PromoEndsOn,
                 Currency = incomingSub.Currency.Trim().ToUpperInvariant(),
@@ -395,12 +541,26 @@ public sealed class DataPortabilityService(
                 TrialEndDate = incomingSub.TrialEndDate,
                 NotifyDaysBefore = incomingSub.NotifyDaysBefore,
                 CancelUrl = NormalizeOptional(incomingSub.CancelUrl),
+                IsUnderReview = incomingSub.IsUnderReview,
+                AuditIntervalMonths = incomingSub.AuditIntervalMonths,
+                LastAuditedAt = incomingSub.LastAuditedAt?.ToUniversalTime(),
+                NextAuditDate = incomingSub.NextAuditDate,
+                CancelledAt = incomingSub.CancelledAt?.ToUniversalTime(),
+                ContractEndDate = incomingSub.ContractEndDate,
+                NoticePeriodDays = incomingSub.NoticePeriodDays,
+                AutoRenewMonths = incomingSub.AutoRenewMonths,
                 CreatedAt = utcNow,
                 UpdatedAt = utcNow,
             };
 
             dbContext.Subscriptions.Add(newSubscription);
+            newlyImportedSubIds.Add(newSubscription.Id);
             subscriptionsImported++;
+
+            if (request.Mode == ImportMode.Merge)
+            {
+                activeSubscriptionsByKey.TryAdd(mergeKey, newSubscription);
+            }
 
             if (incomingSub.Id != Guid.Empty)
             {
@@ -408,7 +568,40 @@ public sealed class DataPortabilityService(
             }
         }
 
-        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> seenPaymentRecords = [];
+        Dictionary<Guid, Guid> shareIdMap = [];
+        if (data.SubscriptionShares is { Count: > 0 })
+        {
+            foreach (ExportSubscriptionShare incomingShare in data.SubscriptionShares)
+            {
+                if (!subscriptionIdMap.TryGetValue(incomingShare.SubscriptionId, out Guid targetSubId) ||
+                    !newlyImportedSubIds.Contains(targetSubId))
+                {
+                    continue;
+                }
+
+                // Never restore LinkedUserId from backups to avoid cross-user linking/enumeration.
+                SubscriptionShare newShare = new()
+                {
+                    SubscriptionId = targetSubId,
+                    ParticipantName = incomingShare.ParticipantName.Trim(),
+                    ParticipantEmail = NormalizeOptional(incomingShare.ParticipantEmail),
+                    LinkedUserId = null,
+                    SplitType = incomingShare.SplitType,
+                    SplitValue = decimal.Round(incomingShare.SplitValue, 2, MidpointRounding.AwayFromZero),
+                    IsActive = incomingShare.IsActive,
+                    CreatedAt = incomingShare.CreatedAt.ToUniversalTime(),
+                    UpdatedAt = utcNow,
+                };
+                dbContext.SubscriptionShares.Add(newShare);
+                if (incomingShare.Id != Guid.Empty)
+                {
+                    shareIdMap.TryAdd(incomingShare.Id, newShare.Id);
+                }
+            }
+        }
+
+        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> seenPaymentRecords = [.. existingPaymentKeys];
+        Dictionary<Guid, Guid> paymentRecordIdMap = [];
         int paymentRecordsImported = 0;
         int paymentRecordsSkipped = 0;
 
@@ -431,14 +624,64 @@ public sealed class DataPortabilityService(
                 ExchangeRateUsed = decimal.Round(incomingPr.ExchangeRateUsed, 6, MidpointRounding.AwayFromZero),
                 AmountBase = decimal.Round(incomingPr.AmountBase, 2, MidpointRounding.AwayFromZero),
                 CurrencyBase = incomingPr.CurrencyBase.Trim().ToUpperInvariant(),
+                IsManualOverride = incomingPr.IsManualOverride,
+                IsManualEntry = incomingPr.IsManualEntry,
+                IsRefunded = incomingPr.IsRefunded,
+                RefundedAmountBase = incomingPr.RefundedAmountBase is decimal refunded
+                    ? decimal.Round(refunded, 2, MidpointRounding.AwayFromZero)
+                    : null,
+                Notes = NormalizeOptional(incomingPr.Notes),
                 CreatedAt = incomingPr.CreatedAt.ToUniversalTime(),
+                UpdatedAt = utcNow,
             };
 
             dbContext.PaymentRecords.Add(newPaymentRecord);
             paymentRecordsImported++;
+
+            if (incomingPr.Id is Guid incomingPrId && incomingPrId != Guid.Empty)
+            {
+                paymentRecordIdMap.TryAdd(incomingPrId, newPaymentRecord.Id);
+            }
+        }
+
+        if (data.ShareSettlements is { Count: > 0 })
+        {
+            foreach (ExportShareSettlement incomingSt in data.ShareSettlements)
+            {
+                if (!paymentRecordIdMap.TryGetValue(incomingSt.PaymentRecordId, out Guid targetPrId))
+                {
+                    continue;
+                }
+
+                Guid? targetShareId = incomingSt.SubscriptionShareId.HasValue &&
+                    shareIdMap.TryGetValue(incomingSt.SubscriptionShareId.Value, out Guid mappedShareId)
+                    ? mappedShareId
+                    : null;
+
+                dbContext.ShareSettlements.Add(new ShareSettlement
+                {
+                    PaymentRecordId = targetPrId,
+                    SubscriptionShareId = targetShareId,
+                    UserId = userId,
+                    ParticipantName = incomingSt.ParticipantName.Trim(),
+                    AmountOriginal = decimal.Round(incomingSt.AmountOriginal, 2, MidpointRounding.AwayFromZero),
+                    CurrencyOriginal = incomingSt.CurrencyOriginal.Trim().ToUpperInvariant(),
+                    AmountBase = decimal.Round(incomingSt.AmountBase, 2, MidpointRounding.AwayFromZero),
+                    CurrencyBase = incomingSt.CurrencyBase.Trim().ToUpperInvariant(),
+                    IsPaid = incomingSt.IsPaid,
+                    PaidAt = incomingSt.PaidAt?.ToUniversalTime(),
+                    CreatedAt = incomingSt.CreatedAt.ToUniversalTime(),
+                    UpdatedAt = utcNow,
+                });
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return new ImportDataResponse(
             request.Mode,
@@ -448,6 +691,29 @@ public sealed class DataPortabilityService(
             paymentRecordsImported,
             paymentRecordsSkipped);
     }
+
+    private static SubscriptionMergeKey BuildSubscriptionMergeKey(
+        string name,
+        string currency,
+        DateOnly billingAnchorDate,
+        BillingIntervalUnit intervalUnit,
+        int intervalCount,
+        decimal amount) =>
+        new(
+            name.Trim().ToUpperInvariant(),
+            currency.Trim().ToUpperInvariant(),
+            billingAnchorDate,
+            intervalUnit,
+            intervalCount,
+            decimal.Round(amount, 2, MidpointRounding.AwayFromZero));
+
+    private sealed record SubscriptionMergeKey(
+        string NormalizedName,
+        string NormalizedCurrency,
+        DateOnly BillingAnchorDate,
+        BillingIntervalUnit IntervalUnit,
+        int IntervalCount,
+        decimal Amount);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

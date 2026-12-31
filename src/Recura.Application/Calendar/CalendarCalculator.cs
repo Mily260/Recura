@@ -27,14 +27,7 @@ public static class CalendarCalculator
 
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
-        Dictionary<string, decimal> rates = new(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
-        {
-            if (entry.Value > 0m)
-            {
-                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
-            }
-        }
+        Dictionary<string, decimal> rates = DashboardCalculator.NormalizeRates(ratesPerPivot);
 
         SortedSet<string> missing = new(StringComparer.Ordinal);
         List<CalendarItem> items = [];
@@ -49,11 +42,13 @@ public static class CalendarCalculator
 
             recorded.Add((payment.SubscriptionId, payment.BillingDate));
             string currency = payment.CurrencyOriginal.Trim().ToUpperInvariant();
-            decimal? amountBase = string.Equals(payment.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase)
+            decimal? converted = string.Equals(payment.CurrencyBase.Trim(), normalizedBase, StringComparison.OrdinalIgnoreCase)
                 ? payment.GetNetAmountBase()
-                : DashboardCalculator.TryConvertToBase(payment.AmountOriginal, currency, normalizedBase, rates, normalizedPivot);
+                : DashboardCalculator.TryConvertToBase(payment.AmountOriginal, currency, normalizedBase, rates, normalizedPivot) is decimal c
+                    ? DashboardCalculator.ComputeProportionalNetBase(payment, c)
+                    : null;
             AddItem(items, missing, payment.SubscriptionId, payment.Subscription.Name, payment.Subscription.Icon,
-                payment.BillingDate, payment.AmountOriginal, currency, amountBase, CalendarItemKind.Paid);
+                payment.BillingDate, payment.AmountOriginal, currency, converted, CalendarItemKind.Paid);
         }
 
         DateOnly projectedFrom = from > asOfDate ? from : asOfDate;

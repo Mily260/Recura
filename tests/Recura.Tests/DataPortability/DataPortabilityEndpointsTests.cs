@@ -515,4 +515,167 @@ public sealed class DataPortabilityEndpointsTests
             TestAppFactory.JsonOptions);
         Assert.Equal(HttpStatusCode.BadRequest, badSubResp.StatusCode);
     }
+
+    [Fact]
+    public async Task RoundTripReplacePreservesFinanceAuditShareSettlementFieldsAndRepeatedMergeIsIdempotent()
+    {
+        DateTimeOffset nowUtc = new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create(new FixedTimeProvider(nowUtc));
+        using HttpClient anon = factory.CreateClient();
+
+        AuthResponse friend = await TestAppFactory.RegisterUserAsync(anon, "rt-friend@example.com");
+        AuthResponse owner = await TestAppFactory.RegisterUserAsync(anon, "rt-owner@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, owner.AccessToken);
+
+        // Configure budgets, summary prefs, category budget, contract/audit sub, share, manual refunded payment & settlement.
+        await client.PutAsJsonAsync(
+            "/api/v1/notifications/summary-preferences",
+            new UpdateNotificationSummaryPreferencesRequest(false, true),
+            TestAppFactory.JsonOptions);
+
+        CategoryResponse category = (await (await client.PostAsJsonAsync(
+            "/api/v1/categories",
+            new CategoryRequest("Media", "#00D2FF", "tv", 150.00m),
+            TestAppFactory.JsonOptions)).Content.ReadFromJsonAsync<CategoryResponse>(TestAppFactory.JsonOptions))!;
+
+        SubscriptionResponse sub = (await (await client.PostAsJsonAsync(
+            "/api/v1/subscriptions",
+            new SubscriptionRequest(
+                "StreamX",
+                "Family",
+                null,
+                null,
+                category.Id,
+                null,
+                SubscriptionStatus.Active,
+                80.00m,
+                "PLN",
+                BillingIntervalUnit.Month,
+                1,
+                new DateOnly(2026, 1, 15),
+                null,
+                3,
+                null,
+                IsUnderReview: true,
+                AuditIntervalMonths: 6,
+                ContractEndDate: new DateOnly(2027, 6, 15),
+                NoticePeriodDays: 30,
+                AutoRenewMonths: 12),
+            TestAppFactory.JsonOptions)).Content.ReadFromJsonAsync<SubscriptionResponse>(TestAppFactory.JsonOptions))!;
+
+        await client.PutAsJsonAsync(
+            $"/api/v1/subscriptions/{sub.Id}/shares",
+            new UpsertSubscriptionSharesRequest(
+            [
+                new SubscriptionShareInput("Friend", friend.User.Email, ShareSplitType.Equal, 0m, true),
+            ]),
+            TestAppFactory.JsonOptions);
+
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            Recura.Domain.Users.User userEntity = db.Users.Single(u => u.Id == owner.User.Id);
+            userEntity.MonthlyBudgetLimit = 300.00m;
+            PaymentRecord pr = new()
+            {
+                SubscriptionId = sub.Id,
+                UserId = owner.User.Id,
+                BillingDate = new DateOnly(2026, 12, 15),
+                AmountOriginal = 80.00m,
+                CurrencyOriginal = "PLN",
+                ExchangeRateUsed = 1m,
+                AmountBase = 80.00m,
+                CurrencyBase = "PLN",
+                IsManualEntry = true,
+                IsManualOverride = true,
+                IsRefunded = true,
+                RefundedAmountBase = 20.00m,
+                Notes = "Partial refund",
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc,
+            };
+            db.PaymentRecords.Add(pr);
+            SubscriptionShare share = db.SubscriptionShares.Single(sh => sh.SubscriptionId == sub.Id);
+            db.ShareSettlements.Add(new ShareSettlement
+            {
+                PaymentRecordId = pr.Id,
+                SubscriptionShareId = share.Id,
+                UserId = owner.User.Id,
+                ParticipantName = "Friend",
+                AmountOriginal = 40.00m,
+                CurrencyOriginal = "PLN",
+                AmountBase = 40.00m,
+                CurrencyBase = "PLN",
+                IsPaid = true,
+                PaidAt = nowUtc,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        RecuraExportDocument? exported = await client.GetFromJsonAsync<RecuraExportDocument>(
+            "/api/v1/data/export/json",
+            TestAppFactory.JsonOptions);
+        Assert.NotNull(exported);
+        Assert.Equal(300.00m, exported.Profile.MonthlyBudgetLimit);
+        Assert.False(exported.Profile.MonthlySummaryEnabled);
+        Assert.True(exported.Profile.YearlySummaryEnabled);
+        Assert.NotNull(exported.SubscriptionShares);
+        Assert.Single(exported.SubscriptionShares);
+        Assert.NotNull(exported.ShareSettlements);
+        Assert.Single(exported.ShareSettlements);
+
+        // Repeated Merge must NOT duplicate the subscription, share, or payment record.
+        HttpResponseMessage mergeResp = await client.PostAsJsonAsync(
+            "/api/v1/data/import",
+            new ImportDataRequest(ImportMode.Merge, exported),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.OK, mergeResp.StatusCode);
+        ImportDataResponse? mergeResult = await mergeResp.Content.ReadFromJsonAsync<ImportDataResponse>(TestAppFactory.JsonOptions);
+        Assert.Equal(0, mergeResult!.SubscriptionsImported);
+        Assert.Equal(0, mergeResult.PaymentRecordsImported);
+        Assert.Equal(1, mergeResult.PaymentRecordsSkipped);
+
+        // Replace restores every Finance/Audit/Share/Settlement/Payment metadata field without LinkedUserId.
+        HttpResponseMessage replaceResp = await client.PostAsJsonAsync(
+            "/api/v1/data/import",
+            new ImportDataRequest(ImportMode.Replace, exported),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.OK, replaceResp.StatusCode);
+
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            Recura.Domain.Users.User restoredUser = db.Users.Single(u => u.Id == owner.User.Id);
+            Assert.Equal(300.00m, restoredUser.MonthlyBudgetLimit);
+            Assert.False(restoredUser.MonthlySummaryEnabled);
+            Assert.True(restoredUser.YearlySummaryEnabled);
+
+            Category restoredCat = db.Categories.Single(c => c.UserId == owner.User.Id && c.DeletedAt == null && c.Name == "Media");
+            Assert.Equal(150.00m, restoredCat.MonthlyBudgetLimit);
+
+            Subscription restoredSub = db.Subscriptions.Single(s => s.UserId == owner.User.Id && s.DeletedAt == null);
+            Assert.True(restoredSub.IsUnderReview);
+            Assert.Equal(6, restoredSub.AuditIntervalMonths);
+            Assert.Equal(new DateOnly(2027, 6, 15), restoredSub.ContractEndDate);
+            Assert.Equal(30, restoredSub.NoticePeriodDays);
+            Assert.Equal(12, restoredSub.AutoRenewMonths);
+
+            SubscriptionShare restoredShare = db.SubscriptionShares.Single(sh => sh.SubscriptionId == restoredSub.Id);
+            Assert.Null(restoredShare.LinkedUserId);
+
+            PaymentRecord restoredPr = db.PaymentRecords.Single(p => p.UserId == owner.User.Id);
+            Assert.True(restoredPr.IsManualEntry);
+            Assert.True(restoredPr.IsManualOverride);
+            Assert.True(restoredPr.IsRefunded);
+            Assert.Equal(20.00m, restoredPr.RefundedAmountBase);
+            Assert.Equal("Partial refund", restoredPr.Notes);
+            Assert.Equal(nowUtc, restoredPr.UpdatedAt);
+
+            ShareSettlement restoredSt = db.ShareSettlements.Single(st => st.PaymentRecordId == restoredPr.Id);
+            Assert.True(restoredSt.IsPaid);
+            Assert.Equal(restoredShare.Id, restoredSt.SubscriptionShareId);
+        }
+    }
 }

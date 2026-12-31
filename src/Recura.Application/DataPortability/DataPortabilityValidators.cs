@@ -1,5 +1,7 @@
 using FluentValidation;
+using FluentValidation.Results;
 using Recura.Application.Common;
+using Recura.Application.PaymentMethods;
 using Recura.Application.Subscriptions;
 using Recura.Domain.Subscriptions;
 
@@ -25,6 +27,8 @@ public sealed class RecuraExportDocumentValidator : AbstractValidator<RecuraExpo
     public const int MaxPaymentMethods = 500;
     public const int MaxSubscriptions = 2000;
     public const int MaxPaymentRecords = 20000;
+    public const int MaxSubscriptionShares = 10000;
+    public const int MaxShareSettlements = 50000;
 
     public RecuraExportDocumentValidator()
     {
@@ -75,6 +79,24 @@ public sealed class RecuraExportDocumentValidator : AbstractValidator<RecuraExpo
             .NotNull()
             .SetValidator(new ExportPaymentRecordValidator())
             .When(x => x.PaymentRecords is not null);
+
+        RuleFor(x => x.SubscriptionShares)
+            .Must(s => s is null || s.Count <= MaxSubscriptionShares)
+            .WithMessage($"SubscriptionShares collection cannot exceed {MaxSubscriptionShares} items.");
+
+        RuleForEach(x => x.SubscriptionShares)
+            .NotNull()
+            .SetValidator(new ExportSubscriptionShareValidator())
+            .When(x => x.SubscriptionShares is not null);
+
+        RuleFor(x => x.ShareSettlements)
+            .Must(s => s is null || s.Count <= MaxShareSettlements)
+            .WithMessage($"ShareSettlements collection cannot exceed {MaxShareSettlements} items.");
+
+        RuleForEach(x => x.ShareSettlements)
+            .NotNull()
+            .SetValidator(new ExportShareSettlementValidator())
+            .When(x => x.ShareSettlements is not null);
     }
 }
 
@@ -99,6 +121,11 @@ public sealed class ExportProfileValidator : AbstractValidator<ExportProfile>
             .NotEmpty()
             .Must(IsSupportedLocale)
             .WithMessage("Locale must be one of: en, pl.");
+
+        RuleFor(x => x.MonthlyBudgetLimit)
+            .GreaterThan(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.MonthlyBudgetLimit.HasValue);
     }
 
     private static bool IsValidTimezone(string? value) =>
@@ -125,126 +152,101 @@ public sealed class ExportCategoryValidator : AbstractValidator<ExportCategory>
         RuleFor(x => x.Icon)
             .MaximumLength(50)
             .When(x => x.Icon is not null);
+
+        RuleFor(x => x.MonthlyBudgetLimit)
+            .GreaterThan(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.MonthlyBudgetLimit.HasValue);
     }
 }
 
 public sealed class ExportPaymentMethodValidator : AbstractValidator<ExportPaymentMethod>
 {
+    private static readonly PaymentMethodRequestValidator SharedValidator = new();
+
     public ExportPaymentMethodValidator()
     {
-        RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(100);
-
-        RuleFor(x => x.Type)
-            .IsInEnum();
-
-        RuleFor(x => x)
-            .Must(x => x.ExpiryMonth.HasValue == x.ExpiryYear.HasValue)
-            .WithMessage("ExpiryMonth and ExpiryYear must both be provided or both be omitted.");
-
-        RuleFor(x => x.ExpiryMonth)
-            .InclusiveBetween((short)1, (short)12)
-            .When(x => x.ExpiryMonth.HasValue);
-
-        RuleFor(x => x.ExpiryYear)
-            .InclusiveBetween((short)2000, (short)2100)
-            .When(x => x.ExpiryYear.HasValue);
+        RuleFor(x => x).Custom((pm, context) =>
+        {
+            ValidationResult result = SharedValidator.Validate(
+                new PaymentMethodRequest(pm.Name, pm.Type, pm.ExpiryMonth, pm.ExpiryYear));
+            foreach (ValidationFailure failure in result.Errors)
+            {
+                context.AddFailure(failure.PropertyName, failure.ErrorMessage);
+            }
+        });
     }
 }
 
 public sealed class ExportSubscriptionValidator : AbstractValidator<ExportSubscription>
 {
+    private static readonly SubscriptionRequestValidator SharedValidator = new();
+
     public ExportSubscriptionValidator()
     {
-        RuleFor(x => x.Name)
+        RuleFor(x => x).Custom((sub, context) =>
+        {
+            ValidationResult result = SharedValidator.Validate(new SubscriptionRequest(
+                sub.Name,
+                sub.Notes,
+                sub.Icon,
+                sub.CatalogSlug,
+                sub.CategoryId,
+                sub.PaymentMethodId,
+                sub.Status,
+                sub.Amount,
+                sub.Currency,
+                sub.IntervalUnit,
+                sub.IntervalCount,
+                sub.BillingAnchorDate,
+                sub.TrialEndDate,
+                sub.NotifyDaysBefore,
+                sub.CancelUrl,
+                sub.PromoAmount,
+                sub.PromoEndsOn,
+                sub.IsUnderReview,
+                sub.AuditIntervalMonths,
+                sub.ContractEndDate,
+                sub.NoticePeriodDays,
+                sub.AutoRenewMonths));
+
+            foreach (ValidationFailure failure in result.Errors)
+            {
+                context.AddFailure(failure.PropertyName, failure.ErrorMessage);
+            }
+        });
+    }
+}
+
+public sealed class ExportSubscriptionShareValidator : AbstractValidator<ExportSubscriptionShare>
+{
+    public ExportSubscriptionShareValidator()
+    {
+        RuleFor(x => x.SubscriptionId).NotEmpty();
+
+        RuleFor(x => x.ParticipantName)
             .NotEmpty()
-            .MaximumLength(150);
+            .MaximumLength(100);
 
-        RuleFor(x => x.Notes)
-            .MaximumLength(2000)
-            .When(x => x.Notes is not null);
-
-        RuleFor(x => x.Icon)
+        RuleFor(x => x.ParticipantEmail)
+            .EmailAddress()
             .MaximumLength(255)
-            .When(x => x.Icon is not null);
+            .When(x => !string.IsNullOrWhiteSpace(x.ParticipantEmail));
 
-        RuleFor(x => x.CatalogSlug)
-            .MaximumLength(100)
-            .When(x => x.CatalogSlug is not null);
+        RuleFor(x => x.SplitType).IsInEnum();
 
-        RuleFor(x => x.Status)
-            .IsInEnum();
-
-        RuleFor(x => x.Amount)
+        RuleFor(x => x.SplitValue)
             .GreaterThanOrEqualTo(0m)
             .PrecisionScale(12, 2, ignoreTrailingZeros: true);
 
-        RuleFor(x => x.PromoAmount)
-            .GreaterThanOrEqualTo(0m)
-            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
-            .When(x => x.PromoAmount.HasValue);
+        RuleFor(x => x.SplitValue)
+            .GreaterThan(0m)
+            .LessThanOrEqualTo(100m)
+            .When(x => x.SplitType == ShareSplitType.Percentage && x.IsActive);
 
-        RuleFor(x => x.PromoEndsOn)
-            .NotNull()
-            .When(x => x.PromoAmount.HasValue)
-            .WithMessage("PromoEndsOn is required when PromoAmount is set.");
-
-        RuleFor(x => x.PromoAmount)
-            .NotNull()
-            .When(x => x.PromoEndsOn.HasValue)
-            .WithMessage("PromoAmount is required when PromoEndsOn is set.");
-
-        RuleFor(x => x.PromoEndsOn)
-            .Must(d => !d.HasValue || SubscriptionRequestValidator.IsAllowedDate(d.Value))
-            .WithMessage($"PromoEndsOn must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
-
-        RuleFor(x => x.Currency)
-            .NotEmpty()
-            .Must(UserTimeHelper.IsValidCurrencyCode)
-            .WithMessage("Currency must be a 3-letter ISO 4217 code.");
-
-        RuleFor(x => x.IntervalUnit)
-            .IsInEnum();
-
-        RuleFor(x => x.IntervalCount)
-            .GreaterThan(0)
-            .Must((sub, count) => SubscriptionRequestValidator.IsAllowedIntervalCount(sub.IntervalUnit, count))
-            .WithMessage("IntervalCount exceeds the allowed maximum for the selected billing unit.");
-
-        RuleFor(x => x.BillingAnchorDate)
-            .Must(SubscriptionRequestValidator.IsAllowedDate)
-            .WithMessage($"BillingAnchorDate must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
-
-        RuleFor(x => x.TrialEndDate)
-            .NotNull()
-            .When(x => x.Status == SubscriptionStatus.Trial)
-            .WithMessage("TrialEndDate is required when Status is Trial.");
-
-        RuleFor(x => x.TrialEndDate)
-            .Must(d => !d.HasValue || SubscriptionRequestValidator.IsAllowedDate(d.Value))
-            .WithMessage($"TrialEndDate must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
-
-        RuleFor(x => x.NotifyDaysBefore)
-            .InclusiveBetween(0, 365);
-
-        RuleFor(x => x.CancelUrl)
-            .MaximumLength(500)
-            .Must(IsValidHttpUrl)
-            .When(x => !string.IsNullOrWhiteSpace(x.CancelUrl))
-            .WithMessage("CancelUrl must be a valid HTTP or HTTPS URL.");
-    }
-
-    private static bool IsValidHttpUrl(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return true;
-        }
-
-        return Uri.TryCreate(value.Trim(), UriKind.Absolute, out Uri? uri)
-            && (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase));
+        RuleFor(x => x.SplitValue)
+            .GreaterThan(0m)
+            .When(x => x.SplitType == ShareSplitType.FixedAmount && x.IsActive);
     }
 }
 
@@ -254,6 +256,10 @@ public sealed class ExportPaymentRecordValidator : AbstractValidator<ExportPayme
     {
         RuleFor(x => x.SubscriptionId)
             .NotEmpty();
+
+        RuleFor(x => x.BillingDate)
+            .Must(SubscriptionRequestValidator.IsAllowedDate)
+            .WithMessage($"BillingDate must be between {SubscriptionRequestValidator.MinAllowedDate:yyyy-MM-dd} and {SubscriptionRequestValidator.MaxAllowedDate:yyyy-MM-dd}.");
 
         RuleFor(x => x.AmountOriginal)
             .GreaterThanOrEqualTo(0m)
@@ -267,6 +273,45 @@ public sealed class ExportPaymentRecordValidator : AbstractValidator<ExportPayme
         RuleFor(x => x.ExchangeRateUsed)
             .GreaterThan(0m)
             .PrecisionScale(12, 6, ignoreTrailingZeros: true);
+
+        RuleFor(x => x.AmountBase)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true);
+
+        RuleFor(x => x.CurrencyBase)
+            .NotEmpty()
+            .Must(UserTimeHelper.IsValidCurrencyCode)
+            .WithMessage("CurrencyBase must be a 3-letter ISO 4217 code.");
+
+        RuleFor(x => x.RefundedAmountBase)
+            .GreaterThan(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .When(x => x.RefundedAmountBase.HasValue);
+
+        RuleFor(x => x.Notes)
+            .MaximumLength(500)
+            .When(x => x.Notes is not null);
+    }
+}
+
+public sealed class ExportShareSettlementValidator : AbstractValidator<ExportShareSettlement>
+{
+    public ExportShareSettlementValidator()
+    {
+        RuleFor(x => x.PaymentRecordId).NotEmpty();
+
+        RuleFor(x => x.ParticipantName)
+            .NotEmpty()
+            .MaximumLength(100);
+
+        RuleFor(x => x.AmountOriginal)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true);
+
+        RuleFor(x => x.CurrencyOriginal)
+            .NotEmpty()
+            .Must(UserTimeHelper.IsValidCurrencyCode)
+            .WithMessage("CurrencyOriginal must be a 3-letter ISO 4217 code.");
 
         RuleFor(x => x.AmountBase)
             .GreaterThanOrEqualTo(0m)

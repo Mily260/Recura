@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +9,7 @@ using Recura.Api.Auth;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
 using Recura.Domain.Users;
+using Recura.Infrastructure.Auth;
 using Recura.Infrastructure.Notifications;
 using Recura.Infrastructure.Persistence;
 
@@ -14,6 +17,13 @@ namespace Recura.Api.Endpoints;
 
 public static class NotificationEndpoints
 {
+    private const int MaxChannelsPerUser = 20;
+
+    private static readonly JsonSerializerOptions ConfigJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
     public static RouteGroupBuilder MapNotificationEndpoints(this RouteGroupBuilder apiV1)
     {
         ArgumentNullException.ThrowIfNull(apiV1);
@@ -35,34 +45,42 @@ public static class NotificationEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/channels", UpsertChannelAsync)
+            .RequireAuthorization("JwtOnly")
             .WithName("UpsertNotificationChannel")
             .WithSummary("Creates or updates a notification channel.")
             .Produces<NotificationChannelResponse>(StatusCodes.Status201Created)
             .Produces<NotificationChannelResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapPut("/channels/{id:guid}", UpdateChannelAsync)
+            .RequireAuthorization("JwtOnly")
             .WithName("UpdateNotificationChannel")
             .WithSummary("Updates an existing notification channel.")
             .Produces<NotificationChannelResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/channels/{id:guid}", DeleteChannelAsync)
+            .RequireAuthorization("JwtOnly")
             .WithName("DeleteNotificationChannel")
             .WithSummary("Deletes a notification channel.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/channels/{id:guid}/test", TestChannelAsync)
+            .RequireAuthorization("JwtOnly")
             .RequireRateLimiting("notification-test")
             .WithName("TestNotificationChannel")
             .WithSummary("Sends a test notification through the specified channel.")
             .Produces<NotificationTestResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
@@ -79,10 +97,12 @@ public static class NotificationEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPut("/summary-preferences", UpdateSummaryPreferencesAsync)
+            .RequireAuthorization("JwtOnly")
             .WithName("UpdateNotificationSummaryPreferences")
             .WithSummary("Updates automatic monthly and yearly Recura Wrapped delivery preferences.")
             .Produces<NotificationSummaryPreferencesResponse>()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         return apiV1;
     }
@@ -176,6 +196,7 @@ public static class NotificationEndpoints
         UpsertNotificationChannelRequest request,
         IValidator<UpsertNotificationChannelRequest> validator,
         WebhookUrlValidator webhookUrlValidator,
+        ISecretProtector secretProtector,
         IOptions<NotificationOptions> notificationOptions,
         RecuraDbContext dbContext,
         TimeProvider timeProvider,
@@ -193,52 +214,58 @@ public static class NotificationEndpoints
             return Results.ValidationProblem(validation.ToDictionary());
         }
 
+        string? userEmail = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.Email)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (userEmail is null)
+        {
+            return Results.Unauthorized();
+        }
+
         string normalizedJson = NotificationChannelConfigParser.NormalizeConfigJson(request.Type, request.ConfigJson);
 
-        if (request.Type == NotificationChannelType.Webhook)
-        {
-            WebhookChannelConfig? webhookConfig = NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(normalizedJson);
-            WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
-                webhookConfig?.Url,
-                notificationOptions.Value.AllowLanHttpWebhooks,
-                cancellationToken);
+        List<NotificationChannel> existingForUser = await dbContext.NotificationChannels
+            .Where(c => c.UserId == userId)
+            .ToListAsync(cancellationToken);
 
-            if (!urlResult.IsValid)
+        List<NotificationChannel> existingOfType = existingForUser
+            .Where(c => c.Type == request.Type)
+            .ToList();
+
+        NotificationChannel? match = FindMatchingChannel(request.Type, normalizedJson, existingOfType);
+        if (match is null && existingForUser.Count >= MaxChannelsPerUser)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["configJson"] = [urlResult.ErrorMessage ?? "Invalid webhook URL."],
-                });
-            }
+                ["type"] = [$"You can configure at most {MaxChannelsPerUser} notification channels."],
+            });
         }
-        else if (request.Type == NotificationChannelType.WebPush)
-        {
-            WebPushChannelConfig? webPushConfig = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(normalizedJson);
-            WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
-                webPushConfig?.Endpoint,
-                allowLanHttp: false,
-                cancellationToken,
-                allowPrivateHttps: false);
 
-            if (!urlResult.IsValid)
+        (string? protectedJson, string? configError) = await ValidateAndProtectConfigJsonAsync(
+            request.Type,
+            normalizedJson,
+            match?.ConfigJson,
+            userEmail,
+            webhookUrlValidator,
+            secretProtector,
+            notificationOptions.Value.AllowLanHttpWebhooks,
+            cancellationToken);
+
+        if (configError is not null || protectedJson is null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["configJson"] = [urlResult.ErrorMessage ?? "Invalid Web Push endpoint URL."],
-                });
-            }
+                ["configJson"] = [configError ?? "Invalid notification channel configuration."],
+            });
         }
 
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
-        List<NotificationChannel> existingOfType = await dbContext.NotificationChannels
-            .Where(c => c.UserId == userId && c.Type == request.Type)
-            .ToListAsync(cancellationToken);
-
-        NotificationChannel? match = FindMatchingChannel(request.Type, normalizedJson, existingOfType);
         if (match is not null)
         {
             match.IsEnabled = request.IsEnabled;
-            match.ConfigJson = normalizedJson;
+            match.ConfigJson = protectedJson;
             match.UpdatedAt = utcNow;
             await dbContext.SaveChangesAsync(cancellationToken);
             return TypedResults.Ok(ToResponse(match));
@@ -249,7 +276,7 @@ public static class NotificationEndpoints
             UserId = userId,
             Type = request.Type,
             IsEnabled = request.IsEnabled,
-            ConfigJson = normalizedJson,
+            ConfigJson = protectedJson,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
         };
@@ -265,6 +292,7 @@ public static class NotificationEndpoints
         UpdateNotificationChannelRequest request,
         IValidator<UpdateNotificationChannelRequest> validator,
         WebhookUrlValidator webhookUrlValidator,
+        ISecretProtector secretProtector,
         IOptions<NotificationOptions> notificationOptions,
         RecuraDbContext dbContext,
         TimeProvider timeProvider,
@@ -301,58 +329,36 @@ public static class NotificationEndpoints
                 });
             }
 
+            string? userEmail = await dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.Email)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (userEmail is null)
+            {
+                return Results.Unauthorized();
+            }
+
             string normalizedJson = NotificationChannelConfigParser.NormalizeConfigJson(channel.Type, request.ConfigJson);
-            if (channel.Type == NotificationChannelType.Webhook)
+            (string? protectedJson, string? error) = await ValidateAndProtectConfigJsonAsync(
+                channel.Type,
+                normalizedJson,
+                channel.ConfigJson,
+                userEmail,
+                webhookUrlValidator,
+                secretProtector,
+                notificationOptions.Value.AllowLanHttpWebhooks,
+                cancellationToken);
+
+            if (error is not null || protectedJson is null)
             {
-                WebhookChannelConfig? webhookConfig = NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(normalizedJson);
-                WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
-                    webhookConfig?.Url,
-                    notificationOptions.Value.AllowLanHttpWebhooks,
-                    cancellationToken);
-
-                if (!urlResult.IsValid)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    return Results.ValidationProblem(new Dictionary<string, string[]>
-                    {
-                        ["configJson"] = [urlResult.ErrorMessage ?? "Invalid webhook URL."],
-                    });
-                }
-
-                // Preserve existing stored token when editing a webhook with the token field left blank.
-                if (webhookConfig is not null &&
-                    string.IsNullOrWhiteSpace(webhookConfig.Token) &&
-                    webhookConfig.Preset is WebhookPreset.Ntfy or WebhookPreset.Gotify)
-                {
-                    WebhookChannelConfig? existingWebhook =
-                        NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(channel.ConfigJson);
-                    if (!string.IsNullOrWhiteSpace(existingWebhook?.Token))
-                    {
-                        normalizedJson = NotificationChannelConfigParser.NormalizeConfigJson(
-                            NotificationChannelType.Webhook,
-                            System.Text.Json.JsonSerializer.Serialize(
-                                webhookConfig with { Token = existingWebhook.Token }));
-                    }
-                }
-            }
-            else if (channel.Type == NotificationChannelType.WebPush)
-            {
-                WebPushChannelConfig? webPushConfig = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(normalizedJson);
-                WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
-                    webPushConfig?.Endpoint,
-                    allowLanHttp: false,
-                    cancellationToken,
-                    allowPrivateHttps: false);
-
-                if (!urlResult.IsValid)
-                {
-                    return Results.ValidationProblem(new Dictionary<string, string[]>
-                    {
-                        ["configJson"] = [urlResult.ErrorMessage ?? "Invalid Web Push endpoint URL."],
-                    });
-                }
+                    ["configJson"] = [error ?? "Invalid notification channel configuration."],
+                });
             }
 
-            channel.ConfigJson = normalizedJson;
+            channel.ConfigJson = protectedJson;
         }
 
         channel.IsEnabled = request.IsEnabled;
@@ -360,6 +366,112 @@ public static class NotificationEndpoints
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return TypedResults.Ok(ToResponse(channel));
+    }
+
+    private static async Task<(string? ProtectedJson, string? ErrorMessage)> ValidateAndProtectConfigJsonAsync(
+        NotificationChannelType type,
+        string normalizedJson,
+        string? existingConfigJson,
+        string accountEmail,
+        WebhookUrlValidator webhookUrlValidator,
+        ISecretProtector secretProtector,
+        bool allowLanHttpWebhooks,
+        CancellationToken cancellationToken)
+    {
+        if (type == NotificationChannelType.Email)
+        {
+            EmailChannelConfig? emailConfig = NotificationChannelConfigParser.Deserialize<EmailChannelConfig>(normalizedJson);
+            if (!string.IsNullOrWhiteSpace(emailConfig?.Email) &&
+                !string.Equals(emailConfig.Email.Trim(), accountEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return (null, "Email override must match your account email address.");
+            }
+
+            return (normalizedJson, null);
+        }
+
+        if (type == NotificationChannelType.Webhook)
+        {
+            WebhookChannelConfig? webhookConfig = NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(normalizedJson);
+            if (webhookConfig is null || string.IsNullOrWhiteSpace(webhookConfig.Url))
+            {
+                return (null, "Webhook channel config must include a non-empty 'url'.");
+            }
+
+            WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
+                webhookConfig.Url,
+                allowLanHttpWebhooks,
+                cancellationToken);
+
+            if (!urlResult.IsValid)
+            {
+                return (null, urlResult.ErrorMessage ?? "Invalid webhook URL.");
+            }
+
+            string? storedToken;
+            if (!string.IsNullOrWhiteSpace(webhookConfig.Token))
+            {
+                storedToken = NotificationSecretHelper.EncryptIfPresent(webhookConfig.Token, secretProtector);
+            }
+            else
+            {
+                // Preserve existing stored token across all presets only when scheme+host+port remain unchanged.
+                WebhookChannelConfig? existingWebhook =
+                    NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(existingConfigJson);
+                storedToken = existingWebhook is not null &&
+                              !string.IsNullOrWhiteSpace(existingWebhook.Token) &&
+                              SameOrigin(existingWebhook.Url, webhookConfig.Url)
+                    ? NotificationSecretHelper.ProtectStoredIfPlaintext(existingWebhook.Token, secretProtector)
+                    : null;
+            }
+
+            WebhookChannelConfig protectedConfig = webhookConfig with { Token = storedToken };
+            return (JsonSerializer.Serialize(protectedConfig, ConfigJsonOptions), null);
+        }
+
+        if (type == NotificationChannelType.WebPush)
+        {
+            WebPushChannelConfig? webPushConfig = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(normalizedJson);
+            if (webPushConfig is null ||
+                string.IsNullOrWhiteSpace(webPushConfig.Endpoint) ||
+                string.IsNullOrWhiteSpace(webPushConfig.P256dh) ||
+                string.IsNullOrWhiteSpace(webPushConfig.Auth))
+            {
+                return (null, "WebPush channel config must include 'endpoint', 'p256dh', and 'auth'.");
+            }
+
+            WebhookUrlValidationResult urlResult = await webhookUrlValidator.ValidateAsync(
+                webPushConfig.Endpoint,
+                allowLanHttp: false,
+                cancellationToken,
+                allowPrivateHttps: false);
+
+            if (!urlResult.IsValid)
+            {
+                return (null, urlResult.ErrorMessage ?? "Invalid Web Push endpoint URL.");
+            }
+
+            WebPushChannelConfig protectedConfig = new(
+                webPushConfig.Endpoint.Trim(),
+                secretProtector.Encrypt(webPushConfig.P256dh.Trim()),
+                secretProtector.Encrypt(webPushConfig.Auth.Trim()));
+            return (JsonSerializer.Serialize(protectedConfig, ConfigJsonOptions), null);
+        }
+
+        return (null, "Unsupported notification channel type.");
+    }
+
+    private static bool SameOrigin(string? leftUrl, string? rightUrl)
+    {
+        if (!Uri.TryCreate(leftUrl?.Trim(), UriKind.Absolute, out Uri? left) ||
+            !Uri.TryCreate(rightUrl?.Trim(), UriKind.Absolute, out Uri? right))
+        {
+            return false;
+        }
+
+        return string.Equals(left.Scheme, right.Scheme, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(left.DnsSafeHost, right.DnsSafeHost, StringComparison.OrdinalIgnoreCase) &&
+               left.Port == right.Port;
     }
 
     private static async Task<IResult> DeleteChannelAsync(

@@ -68,10 +68,12 @@ public static class NotificationChannelConfigParser
             NotificationChannelType.Email => JsonSerializer.Serialize(
                 Deserialize<EmailChannelConfig>(configJson) ?? new EmailChannelConfig(null),
                 JsonOptions),
-            NotificationChannelType.Webhook => NormalizeWebhook(Deserialize<WebhookChannelConfig>(configJson)!),
-            NotificationChannelType.WebPush => JsonSerializer.Serialize(
-                Deserialize<WebPushChannelConfig>(configJson)!,
-                JsonOptions),
+            NotificationChannelType.Webhook => Deserialize<WebhookChannelConfig>(configJson) is WebhookChannelConfig webhook
+                ? NormalizeWebhook(webhook)
+                : "{}",
+            NotificationChannelType.WebPush => Deserialize<WebPushChannelConfig>(configJson) is WebPushChannelConfig webPush
+                ? JsonSerializer.Serialize(webPush, JsonOptions)
+                : "{}",
             _ => "{}",
         };
     }
@@ -109,7 +111,7 @@ public static class NotificationChannelConfigParser
         if (type == NotificationChannelType.Webhook)
         {
             WebhookChannelConfig? config = Deserialize<WebhookChannelConfig>(configJson);
-            if (config is null || string.IsNullOrWhiteSpace(config.Url))
+            if (config is null || string.IsNullOrWhiteSpace(config.Url) || config.Url.IndexOfAny(['\r', '\n']) >= 0)
             {
                 return "Webhook channel config must include a non-empty 'url'.";
             }
@@ -144,6 +146,7 @@ public static class NotificationChannelConfigParser
             WebPushChannelConfig? config = Deserialize<WebPushChannelConfig>(configJson);
             if (config is null ||
                 string.IsNullOrWhiteSpace(config.Endpoint) ||
+                config.Endpoint.IndexOfAny(['\r', '\n']) >= 0 ||
                 string.IsNullOrWhiteSpace(config.P256dh) ||
                 string.IsNullOrWhiteSpace(config.Auth))
             {

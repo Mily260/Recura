@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,6 +11,10 @@ public sealed partial class FrankfurterExchangeRateClient(
     ILogger<FrankfurterExchangeRateClient> logger) : IExchangeRateClient
 {
     private const int RateDecimals = 6;
+    private const int MaxResponseBytes = 1024 * 1024;
+    private const decimal MaxRateValue = 999_999.999999m;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ExchangeRateSnapshot?> FetchLatestAsync(CancellationToken cancellationToken)
     {
@@ -21,15 +24,44 @@ public sealed partial class FrankfurterExchangeRateClient(
 
         try
         {
-            using HttpResponseMessage response = await httpClient.GetAsync(requestUri, cancellationToken);
+            using HttpResponseMessage response = await httpClient.GetAsync(
+                requestUri,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 LogNonSuccessStatus(logger, (int)response.StatusCode, requestUri);
                 return null;
             }
 
-            FrankfurterResponse? payload = await response.Content.ReadFromJsonAsync<FrankfurterResponse>(
-                cancellationToken: cancellationToken);
+            if (response.Content.Headers.ContentLength is long contentLength && contentLength > MaxResponseBytes)
+            {
+                LogResponseTooLarge(logger, requestUri, MaxResponseBytes);
+                return null;
+            }
+
+            await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using MemoryStream buffer = new();
+            byte[] chunk = new byte[8192];
+            int totalRead = 0;
+            int read;
+            while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+            {
+                totalRead += read;
+                if (totalRead > MaxResponseBytes)
+                {
+                    LogResponseTooLarge(logger, requestUri, MaxResponseBytes);
+                    return null;
+                }
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            buffer.Position = 0;
+            FrankfurterResponse? payload = await JsonSerializer.DeserializeAsync<FrankfurterResponse>(
+                buffer,
+                JsonOptions,
+                cancellationToken);
 
             if (payload is null || payload.Rates is null || payload.Rates.Count == 0)
             {
@@ -47,7 +79,11 @@ public sealed partial class FrankfurterExchangeRateClient(
                 string code = entry.Key.Trim().ToUpperInvariant();
                 if (code.Length == 3 && code.All(char.IsAsciiLetter) && entry.Value > 0m)
                 {
-                    normalizedRates[code] = decimal.Round(entry.Value, RateDecimals, MidpointRounding.AwayFromZero);
+                    decimal rounded = decimal.Round(entry.Value, RateDecimals, MidpointRounding.AwayFromZero);
+                    if (rounded > 0m && rounded <= MaxRateValue)
+                    {
+                        normalizedRates[code] = rounded;
+                    }
                 }
             }
 
@@ -80,6 +116,9 @@ public sealed partial class FrankfurterExchangeRateClient(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Exchange rate provider returned HTTP {StatusCode} for {RequestUri}.")]
     private static partial void LogNonSuccessStatus(ILogger logger, int statusCode, Uri requestUri);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Exchange rate provider response exceeded {MaxBytes} bytes for {RequestUri}.")]
+    private static partial void LogResponseTooLarge(ILogger logger, Uri requestUri, int maxBytes);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Exchange rate provider returned an empty payload for {RequestUri}.")]
     private static partial void LogEmptyPayload(ILogger logger, Uri requestUri);

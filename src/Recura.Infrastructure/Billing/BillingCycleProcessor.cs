@@ -23,6 +23,8 @@ public sealed partial class BillingCycleProcessor(
     TimeProvider timeProvider,
     ILogger<BillingCycleProcessor> logger)
 {
+    private const decimal MaxAmountNumeric = 9_999_999_999.99m;
+
     public async Task<BillingCycleRunResult> ProcessDueCyclesAsync(CancellationToken cancellationToken)
     {
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
@@ -43,14 +45,22 @@ public sealed partial class BillingCycleProcessor(
             return new BillingCycleRunResult(0, 0, 0);
         }
 
-        List<Guid> subIds = subscriptions.Select(s => s.Id).ToList();
-        List<(Guid SubscriptionId, DateOnly BillingDate)> existingRows = await dbContext.PaymentRecords
-            .AsNoTracking()
-            .Where(pr => subIds.Contains(pr.SubscriptionId))
-            .Select(pr => new ValueTuple<Guid, DateOnly>(pr.SubscriptionId, pr.BillingDate))
-            .ToListAsync(cancellationToken);
+        List<Subscription> activeSubscriptions = subscriptions
+            .Where(s => s.Status == SubscriptionStatus.Active)
+            .ToList();
 
-        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> existingKeys = [.. existingRows];
+        HashSet<(Guid SubscriptionId, DateOnly BillingDate)> existingKeys = [];
+        if (activeSubscriptions.Count > 0)
+        {
+            List<Guid> activeSubIds = activeSubscriptions.Select(s => s.Id).ToList();
+            DateOnly minNextBillingDate = activeSubscriptions.Min(s => s.NextBillingDate);
+            List<(Guid SubscriptionId, DateOnly BillingDate)> existingRows = await dbContext.PaymentRecords
+                .AsNoTracking()
+                .Where(pr => activeSubIds.Contains(pr.SubscriptionId) && pr.BillingDate >= minNextBillingDate)
+                .Select(pr => new ValueTuple<Guid, DateOnly>(pr.SubscriptionId, pr.BillingDate))
+                .ToListAsync(cancellationToken);
+            existingKeys = [.. existingRows];
+        }
 
         int paymentsRecorded = 0;
         int trialsConverted = 0;
@@ -59,6 +69,18 @@ public sealed partial class BillingCycleProcessor(
 
         foreach (Subscription sub in subscriptions)
         {
+            List<PaymentRecord> stagedPayments = [];
+            List<ShareSettlement> stagedSettlements = [];
+            DateOnly originalNextBillingDate = sub.NextBillingDate;
+            DateOnly originalAnchorDate = sub.BillingAnchorDate;
+            SubscriptionStatus originalStatus = sub.Status;
+            DateOnly? originalContractEndDate = sub.ContractEndDate;
+            DateTimeOffset originalUpdatedAt = sub.UpdatedAt;
+            bool changed = false;
+            int subPayments = 0;
+            int subTrials = 0;
+            int subContracts = 0;
+
             try
             {
                 DateOnly userToday = UserTimeHelper.GetLocalToday(timeProvider, sub.User.Timezone);
@@ -75,7 +97,8 @@ public sealed partial class BillingCycleProcessor(
                         renewMonths,
                         userToday);
                     sub.UpdatedAt = utcNow;
-                    contractsRenewed++;
+                    subContracts++;
+                    changed = true;
                 }
 
                 if (sub.Status == SubscriptionStatus.Trial)
@@ -90,101 +113,154 @@ public sealed partial class BillingCycleProcessor(
                         sub.Status = SubscriptionStatus.Active;
                         sub.BillingAnchorDate = trialEnd;
                         sub.UpdatedAt = utcNow;
-                        trialsConverted++;
+                        subTrials++;
+                        changed = true;
                     }
-
-                    continue;
                 }
-
-                if (sub.NextBillingDate >= userToday)
+                else if (sub.NextBillingDate < userToday)
                 {
-                    continue;
-                }
+                    string fromCurrency = sub.Currency.Trim().ToUpperInvariant();
+                    string toCurrency = sub.User.BaseCurrency.Trim().ToUpperInvariant();
+                    decimal? rate = TryResolveRate(fromCurrency, toCurrency, latestRates.Rates, pivotCurrency);
 
-                string fromCurrency = sub.Currency.Trim().ToUpperInvariant();
-                string toCurrency = sub.User.BaseCurrency.Trim().ToUpperInvariant();
-                decimal? rate = TryResolveRate(fromCurrency, toCurrency, latestRates.Rates, pivotCurrency);
-
-                if (rate is null)
-                {
-                    skippedMissingRate++;
-                    LogMissingRate(logger, sub.Id, fromCurrency, toCurrency);
-                    continue;
-                }
-
-                DateOnly yesterday = userToday.AddDays(-1);
-                IReadOnlyList<DateOnly> dueDates = BillingDateCalculator.GetOccurrencesInRange(
-                    sub.BillingAnchorDate,
-                    sub.IntervalUnit,
-                    sub.IntervalCount,
-                    sub.NextBillingDate,
-                    yesterday);
-
-                DateOnly nextBillingDate = BillingDateCalculator.GetNextBillingDate(
-                    sub.BillingAnchorDate,
-                    sub.IntervalUnit,
-                    sub.IntervalCount,
-                    userToday);
-
-                foreach (DateOnly billingDate in dueDates)
-                {
-                    if (!existingKeys.Add((sub.Id, billingDate)))
+                    if (rate is null)
                     {
-                        continue;
+                        skippedMissingRate++;
+                        LogMissingRate(logger, sub.Id, fromCurrency, toCurrency);
                     }
-
-                    decimal effectiveAmount = sub.GetEffectiveAmount(billingDate);
-                    decimal amountBase = CurrencyConverter.Convert(effectiveAmount, rate.Value);
-                    PaymentRecord record = new()
+                    else if (rate.Value > ExchangeRateSyncService.MaxRateValue)
                     {
-                        SubscriptionId = sub.Id,
-                        UserId = sub.UserId,
-                        BillingDate = billingDate,
-                        AmountOriginal = effectiveAmount,
-                        CurrencyOriginal = fromCurrency,
-                        ExchangeRateUsed = rate.Value,
-                        AmountBase = amountBase,
-                        CurrencyBase = toCurrency,
-                        CreatedAt = utcNow,
-                        UpdatedAt = utcNow,
-                    };
-                    dbContext.PaymentRecords.Add(record);
-
-                    CostSplitBreakdown split = CostSplitCalculator.Compute(effectiveAmount, amountBase, sub.Shares);
-                    foreach (ShareAllocation share in split.ParticipantShares)
+                        LogSubscriptionOverflowError(logger, sub.Id, rate.Value);
+                    }
+                    else
                     {
-                        dbContext.ShareSettlements.Add(new ShareSettlement
+                        DateOnly yesterday = userToday.AddDays(-1);
+                        IReadOnlyList<DateOnly> dueDates = BillingDateCalculator.GetOccurrencesInRange(
+                            sub.BillingAnchorDate,
+                            sub.IntervalUnit,
+                            sub.IntervalCount,
+                            sub.NextBillingDate,
+                            yesterday);
+
+                        DateOnly nextBillingDate = BillingDateCalculator.GetNextBillingDate(
+                            sub.BillingAnchorDate,
+                            sub.IntervalUnit,
+                            sub.IntervalCount,
+                            userToday);
+
+                        bool overflowed = false;
+                        foreach (DateOnly billingDate in dueDates)
                         {
-                            PaymentRecordId = record.Id,
-                            SubscriptionShareId = share.ShareId,
-                            UserId = sub.UserId,
-                            ParticipantName = share.ParticipantName,
-                            AmountOriginal = share.AmountOriginal,
-                            CurrencyOriginal = fromCurrency,
-                            AmountBase = share.AmountBase,
-                            CurrencyBase = toCurrency,
-                            IsPaid = false,
-                            CreatedAt = utcNow,
-                            UpdatedAt = utcNow,
-                        });
-                    }
+                            if (existingKeys.Contains((sub.Id, billingDate)))
+                            {
+                                continue;
+                            }
 
-                    paymentsRecorded++;
+                            decimal effectiveAmount = sub.GetEffectiveAmount(billingDate);
+                            decimal amountBase = CurrencyConverter.Convert(effectiveAmount, rate.Value);
+                            if (effectiveAmount > MaxAmountNumeric || amountBase > MaxAmountNumeric)
+                            {
+                                LogSubscriptionOverflowError(logger, sub.Id, amountBase);
+                                overflowed = true;
+                                break;
+                            }
+
+                            PaymentRecord record = new()
+                            {
+                                SubscriptionId = sub.Id,
+                                UserId = sub.UserId,
+                                BillingDate = billingDate,
+                                AmountOriginal = effectiveAmount,
+                                CurrencyOriginal = fromCurrency,
+                                ExchangeRateUsed = rate.Value,
+                                AmountBase = amountBase,
+                                CurrencyBase = toCurrency,
+                                CreatedAt = utcNow,
+                                UpdatedAt = utcNow,
+                            };
+                            stagedPayments.Add(record);
+
+                            CostSplitBreakdown split = CostSplitCalculator.Compute(effectiveAmount, amountBase, sub.Shares);
+                            foreach (ShareAllocation share in split.ParticipantShares)
+                            {
+                                stagedSettlements.Add(new ShareSettlement
+                                {
+                                    PaymentRecordId = record.Id,
+                                    SubscriptionShareId = share.ShareId,
+                                    UserId = sub.UserId,
+                                    ParticipantName = share.ParticipantName,
+                                    AmountOriginal = share.AmountOriginal,
+                                    CurrencyOriginal = fromCurrency,
+                                    AmountBase = share.AmountBase,
+                                    CurrencyBase = toCurrency,
+                                    IsPaid = false,
+                                    CreatedAt = utcNow,
+                                    UpdatedAt = utcNow,
+                                });
+                            }
+
+                            subPayments++;
+                        }
+
+                        if (!overflowed)
+                        {
+                            foreach (PaymentRecord payment in stagedPayments)
+                            {
+                                dbContext.PaymentRecords.Add(payment);
+                                existingKeys.Add((payment.SubscriptionId, payment.BillingDate));
+                            }
+
+                            foreach (ShareSettlement settlement in stagedSettlements)
+                            {
+                                dbContext.ShareSettlements.Add(settlement);
+                            }
+
+                            sub.NextBillingDate = nextBillingDate;
+                            sub.UpdatedAt = utcNow;
+                            changed = true;
+                        }
+                        else
+                        {
+                            subPayments = 0;
+                        }
+                    }
                 }
 
-                sub.NextBillingDate = nextBillingDate;
-                sub.UpdatedAt = utcNow;
+                if (changed)
+                {
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    paymentsRecorded += subPayments;
+                    trialsConverted += subTrials;
+                    contractsRenewed += subContracts;
+                }
             }
-            catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException)
+            catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException or DbUpdateException)
             {
-                // Isolate malformed/overflowing records so remaining subscriptions continue processing.
+                // Detach staged entries and restore subscription state so one failing row never blocks remaining users.
+                foreach (PaymentRecord payment in stagedPayments)
+                {
+                    dbContext.Entry(payment).State = EntityState.Detached;
+                    existingKeys.Remove((payment.SubscriptionId, payment.BillingDate));
+                }
+
+                foreach (ShareSettlement settlement in stagedSettlements)
+                {
+                    dbContext.Entry(settlement).State = EntityState.Detached;
+                }
+
+                sub.NextBillingDate = originalNextBillingDate;
+                sub.BillingAnchorDate = originalAnchorDate;
+                sub.Status = originalStatus;
+                sub.ContractEndDate = originalContractEndDate;
+                sub.UpdatedAt = originalUpdatedAt;
+                dbContext.Entry(sub).State = EntityState.Unchanged;
+
                 LogSubscriptionProcessingError(logger, sub.Id, ex);
             }
         }
 
         if (paymentsRecorded > 0 || trialsConverted > 0 || contractsRenewed > 0)
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
             LogCycleSummary(logger, paymentsRecorded, trialsConverted, skippedMissingRate);
         }
 
@@ -217,6 +293,9 @@ public sealed partial class BillingCycleProcessor(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipping billing cycle for subscription {SubscriptionId}: missing exchange rate {FromCurrency}->{ToCurrency}.")]
     private static partial void LogMissingRate(ILogger logger, Guid subscriptionId, string fromCurrency, string toCurrency);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Skipping subscription {SubscriptionId} because calculated amount/rate {Value} exceeds database numeric limits.")]
+    private static partial void LogSubscriptionOverflowError(ILogger logger, Guid subscriptionId, decimal value);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Skipping subscription {SubscriptionId} due to invalid billing interval or date range.")]
     private static partial void LogSubscriptionProcessingError(ILogger logger, Guid subscriptionId, Exception exception);

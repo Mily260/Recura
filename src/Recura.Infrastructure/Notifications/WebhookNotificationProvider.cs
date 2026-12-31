@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
 using Recura.Domain.Users;
+using Recura.Infrastructure.Auth;
 
 namespace Recura.Infrastructure.Notifications;
 
@@ -10,7 +11,8 @@ public sealed partial class WebhookNotificationProvider(
     HttpClient httpClient,
     WebhookUrlValidator urlValidator,
     IOptions<NotificationOptions> optionsAccessor,
-    ILogger<WebhookNotificationProvider> logger) : INotificationProvider
+    ILogger<WebhookNotificationProvider> logger,
+    ISecretProtector? secretProtector = null) : INotificationProvider
 {
     public NotificationChannelType ChannelType => NotificationChannelType.Webhook;
 
@@ -44,8 +46,15 @@ public sealed partial class WebhookNotificationProvider(
 
         try
         {
-            using HttpRequestMessage request = WebhookPayloadFormatter.BuildRequest(config, payload);
-            using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+            WebhookChannelConfig decryptedConfig = config with
+            {
+                Token = NotificationSecretHelper.DecryptOrPlaintext(config.Token, secretProtector),
+            };
+            using HttpRequestMessage request = WebhookPayloadFormatter.BuildRequest(decryptedConfig, payload);
+            using HttpResponseMessage response = await httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
 
             return response.IsSuccessStatusCode
                 ? NotificationDeliveryResult.Succeeded

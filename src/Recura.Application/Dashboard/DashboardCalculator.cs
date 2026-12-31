@@ -29,14 +29,7 @@ public static class DashboardCalculator
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
 
-        Dictionary<string, decimal> rates = new(ratesPerPivot.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
-        {
-            if (entry.Value > 0m)
-            {
-                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
-            }
-        }
+        Dictionary<string, decimal> rates = NormalizeRates(ratesPerPivot);
 
         DateOnly firstOfMonth = new(asOfDate.Year, asOfDate.Month, 1);
         DateOnly lastOfMonth = new(asOfDate.Year, asOfDate.Month, DateTime.DaysInMonth(asOfDate.Year, asOfDate.Month));
@@ -61,10 +54,7 @@ public static class DashboardCalculator
                         decimal? converted = TryConvertToBase(payment.AmountOriginal, originalCurrency, normalizedBase, rates, normalizedPivot);
                         if (converted is not null)
                         {
-                            decimal net = payment.IsRefunded
-                                ? Math.Max(0m, converted.Value - (payment.RefundedAmountBase ?? converted.Value))
-                                : converted.Value;
-                            currentMonthSpent += net;
+                            currentMonthSpent += ComputeProportionalNetBase(payment, converted.Value);
                         }
                         else
                         {
@@ -293,6 +283,41 @@ public static class DashboardCalculator
             pendingSettlementsCount,
             budgetSummary,
             upcomingContracts);
+    }
+
+    internal static Dictionary<string, decimal> NormalizeRates(IReadOnlyDictionary<string, decimal> ratesPerPivot)
+    {
+        Dictionary<string, decimal> rates = new(ratesPerPivot.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
+        {
+            if (entry.Value > 0m)
+            {
+                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
+            }
+        }
+
+        return rates;
+    }
+
+    internal static decimal ComputeProportionalNetBase(PaymentRecord payment, decimal convertedBase)
+    {
+        if (!payment.IsRefunded)
+        {
+            return convertedBase;
+        }
+
+        if (payment.RefundedAmountBase is not decimal refunded)
+        {
+            return 0m;
+        }
+
+        if (payment.AmountBase <= 0m)
+        {
+            return convertedBase;
+        }
+
+        decimal refundRatio = Math.Clamp(refunded / payment.AmountBase, 0m, 1m);
+        return decimal.Round(convertedBase * (1m - refundRatio), 2, MidpointRounding.AwayFromZero);
     }
 
     internal static decimal? TryConvertToBase(

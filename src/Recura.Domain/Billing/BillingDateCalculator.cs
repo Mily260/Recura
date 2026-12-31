@@ -58,6 +58,11 @@ public static class BillingDateCalculator
         while (candidate <= endInclusive)
         {
             occurrences.Add(candidate);
+            if (candidate == DateOnly.MaxValue)
+            {
+                break;
+            }
+
             cycle = checked(cycle + 1);
             candidate = GetOccurrence(anchorDate, unit, intervalCount, cycle);
         }

@@ -27,7 +27,13 @@ public sealed partial class SmtpNotificationProvider(
         }
 
         EmailChannelConfig? config = NotificationChannelConfigParser.Deserialize<EmailChannelConfig>(channel.ConfigJson);
-        string recipient = string.IsNullOrWhiteSpace(config?.Email) ? user.Email : config.Email.Trim();
+        if (!string.IsNullOrWhiteSpace(config?.Email) &&
+            !string.Equals(config.Email.Trim(), user.Email.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return NotificationDeliveryResult.Failed("Email override must match the account email address.");
+        }
+
+        string recipient = user.Email.Trim();
 
         try
         {

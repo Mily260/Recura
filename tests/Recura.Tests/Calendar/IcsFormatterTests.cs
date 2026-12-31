@@ -34,4 +34,24 @@ public sealed class IcsFormatterTests
 
         Assert.Contains("Trial ends: ", ics, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void EscapesBareCarriageReturnToPreventPropertyInjection()
+    {
+        CalendarItem item = new(
+            Guid.NewGuid(),
+            "Netflix\rORGANIZER:mailto:evil@example.com",
+            null,
+            new DateOnly(2026, 12, 1),
+            10m,
+            "PLN",
+            null,
+            CalendarItemKind.Upcoming);
+
+        string ics = IcsFormatter.Format([item], DateTimeOffset.UnixEpoch);
+
+        Assert.DoesNotContain("ORGANIZER:", ics.Replace("\\nORGANIZER:", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.DoesNotContain("\rORGANIZER", ics, StringComparison.Ordinal);
+        Assert.Contains("Netflix\\nORGANIZER:mailto:evil@example.com", ics, StringComparison.Ordinal);
+    }
 }

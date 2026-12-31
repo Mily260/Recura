@@ -247,6 +247,73 @@ public sealed class BillingCycleProcessorTests
         Assert.Equal(new DateOnly(2027, 1, 18), validSub.NextBillingDate);
     }
 
+    [Fact]
+    public async Task NumericOverflowSubscriptionIsSkippedWithoutBlockingBatch()
+    {
+        DateTimeOffset nowUtc = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        await using RecuraDbContext db = CreateDbContext();
+
+        User user = new()
+        {
+            Email = "overflow@example.com",
+            PasswordHash = "hash",
+            BaseCurrency = "PLN",
+            Timezone = "UTC",
+            Locale = "en",
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+        db.Users.Add(user);
+        db.ExchangeRates.Add(new ExchangeRate
+        {
+            BaseCurrency = "EUR",
+            TargetCurrency = "PLN",
+            RateDate = new DateOnly(2026, 12, 20),
+            Rate = 10.0m,
+            FetchedAt = nowUtc,
+        });
+
+        Subscription overflowSub = new()
+        {
+            UserId = user.Id,
+            Name = "Overflow Sub",
+            Status = SubscriptionStatus.Active,
+            Amount = 1_000_000_000m,
+            Currency = "EUR",
+            IntervalUnit = BillingIntervalUnit.Month,
+            IntervalCount = 1,
+            BillingAnchorDate = new DateOnly(2026, 12, 18),
+            NextBillingDate = new DateOnly(2026, 12, 18),
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+        Subscription validSub = new()
+        {
+            UserId = user.Id,
+            Name = "Normal Sub",
+            Status = SubscriptionStatus.Active,
+            Amount = 10.00m,
+            Currency = "EUR",
+            IntervalUnit = BillingIntervalUnit.Month,
+            IntervalCount = 1,
+            BillingAnchorDate = new DateOnly(2026, 12, 18),
+            NextBillingDate = new DateOnly(2026, 12, 18),
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+        db.Subscriptions.AddRange(overflowSub, validSub);
+        await db.SaveChangesAsync();
+
+        BillingCycleProcessor processor = CreateProcessor(db, nowUtc);
+        BillingCycleRunResult result = await processor.ProcessDueCyclesAsync(CancellationToken.None);
+
+        Assert.Equal(1, result.PaymentsRecorded);
+        PaymentRecord recorded = await db.PaymentRecords.SingleAsync();
+        Assert.Equal(validSub.Id, recorded.SubscriptionId);
+        Assert.Equal(new DateOnly(2026, 12, 18), overflowSub.NextBillingDate);
+        Assert.Equal(new DateOnly(2027, 1, 18), validSub.NextBillingDate);
+    }
+
     private sealed class NoOpExchangeRateClient : IExchangeRateClient
     {
         public Task<ExchangeRateSnapshot?> FetchLatestAsync(CancellationToken cancellationToken) =>

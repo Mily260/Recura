@@ -99,7 +99,10 @@ public static class CsvExportFormatter
             return;
         }
 
-        string safeValue = FormulaTriggerChars.Contains(value[0])
+        string trimmedLeading = value.TrimStart(' ');
+        bool startsWithFormula = FormulaTriggerChars.Contains(value[0])
+            || (trimmedLeading.Length > 0 && FormulaTriggerChars.Contains(trimmedLeading[0]));
+        string safeValue = startsWithFormula
             ? "'" + value
             : value;
 

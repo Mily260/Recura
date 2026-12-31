@@ -169,6 +169,55 @@ public sealed class AnalyticsTests
     }
 
     [Fact]
+    public void CrossCurrencyRefundUsesProportionalRatioAndWrappedUsesOwnerShare()
+    {
+        Subscription shared = new()
+        {
+            Name = "Family Cloud",
+            Status = SubscriptionStatus.Active,
+            Amount = 10.00m,
+            Currency = "USD",
+            IntervalUnit = BillingIntervalUnit.Month,
+            IntervalCount = 1,
+            BillingAnchorDate = new DateOnly(2026, 12, 1),
+            NextBillingDate = new DateOnly(2027, 1, 1),
+            IsUnderReview = true,
+            Shares =
+            {
+                new SubscriptionShare { ParticipantName = "Friend", SplitType = ShareSplitType.Equal, IsActive = true },
+            },
+        };
+        PaymentRecord usdHalfRefunded = new()
+        {
+            SubscriptionId = shared.Id,
+            Subscription = shared,
+            BillingDate = new DateOnly(2026, 12, 1),
+            AmountOriginal = 10.00m,
+            CurrencyOriginal = "USD",
+            ExchangeRateUsed = 1m,
+            AmountBase = 10.00m,
+            CurrencyBase = "USD",
+            IsRefunded = true,
+            RefundedAmountBase = 5.00m,
+        };
+
+        // USD=1, PLN=4 -> 10 USD converts to 40 PLN; 50% refunded -> net 20 PLN (not 40 - 5 = 35 PLN).
+        Dictionary<string, decimal> rates = new() { ["USD"] = 1.00m, ["PLN"] = 4.00m };
+        MonthlyWrappedResponse monthly = AnalyticsCalculator.ComputeMonthlyWrapped(
+            2026, 12, "PLN", "UTC", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 15),
+            rates, "EUR", [shared], [usdHalfRefunded]);
+        DashboardResponse dashboard = DashboardCalculator.Compute(
+            "PLN", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 15),
+            rates, "EUR", [shared], [usdHalfRefunded]);
+
+        Assert.Equal(20.00m, monthly.TotalSpent);
+        Assert.Equal(20.00m, dashboard.CurrentMonthSpent);
+        // Under-review potential reflects owner share (5 USD = 20 PLN), not gross 40 PLN.
+        Assert.Equal(20.00m, monthly.UnderReviewMonthlyPotential);
+        Assert.Equal(20.00m, dashboard.UnderReviewMonthlyTotal);
+    }
+
+    [Fact]
     public async Task EndToEndAuditsWhatIfWrappedAndSummaryPreferencesWork()
     {
         DateTimeOffset now = new(2026, 12, 31, 10, 0, 0, TimeSpan.Zero);

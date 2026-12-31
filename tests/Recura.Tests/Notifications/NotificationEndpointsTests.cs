@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ using Recura.Domain.Billing;
 using Recura.Domain.Notifications;
 using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
+using Recura.Domain.Users;
+using Recura.Infrastructure.Auth;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Tests.Notifications;
@@ -281,7 +284,120 @@ public sealed class NotificationEndpointsTests
 
         using IServiceScope scope = factory.Services.CreateScope();
         RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+        ISecretProtector protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
         NotificationChannel stored = await db.NotificationChannels.SingleAsync(c => c.Id == created.Id);
-        Assert.Contains("tk_keep_me", stored.ConfigJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("tk_keep_me", stored.ConfigJson, StringComparison.Ordinal);
+        WebhookChannelConfig? storedWebhook = NotificationChannelConfigParser.Deserialize<WebhookChannelConfig>(stored.ConfigJson);
+        Assert.NotNull(storedWebhook?.Token);
+        Assert.StartsWith("v1:", storedWebhook.Token, StringComparison.Ordinal);
+        Assert.Equal("tk_keep_me", protector.Decrypt(storedWebhook.Token));
+
+        // Changing origin (host) while omitting token must clear the stored secret so it never leaks to another host.
+        HttpResponseMessage hostChangeResp = await client.PutAsJsonAsync(
+            $"/api/v1/notifications/channels/{created.Id}",
+            new UpdateNotificationChannelRequest(
+                true,
+                "{\"url\":\"https://evil.example.com/hook\",\"preset\":\"Ntfy\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.OK, hostChangeResp.StatusCode);
+        NotificationChannelResponse? hostChanged = await hostChangeResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(
+            TestAppFactory.JsonOptions);
+        Assert.Contains("\"hasToken\":false", hostChanged!.ConfigJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WebhookPreservesTokenForAllPresetsEncryptsWebPushBlocksRelayPatAndEnforcesCap()
+    {
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create();
+        using HttpClient anon = factory.CreateClient();
+
+        AuthResponse auth = await TestAppFactory.RegisterUserAsync(anon, "hardened-notif@example.com");
+        using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+
+        // HomeAssistant & Generic preserve token when origin stays the same.
+        foreach (string preset in new[] { "HomeAssistant", "Generic" })
+        {
+            HttpResponseMessage createdResp = await client.PostAsJsonAsync(
+                "/api/v1/notifications/channels",
+                new UpsertNotificationChannelRequest(
+                    NotificationChannelType.Webhook,
+                    true,
+                    $$"""{"url":"https://ha-{{preset.ToLowerInvariant()}}.example.com/hook/1","preset":"{{preset}}","token":"tok_{{preset}}"}"""),
+                TestAppFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.Created, createdResp.StatusCode);
+            NotificationChannelResponse? ch = await createdResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(TestAppFactory.JsonOptions);
+
+            HttpResponseMessage updatedResp = await client.PutAsJsonAsync(
+                $"/api/v1/notifications/channels/{ch!.Id}",
+                new UpdateNotificationChannelRequest(
+                    true,
+                    $$"""{"url":"https://ha-{{preset.ToLowerInvariant()}}.example.com/hook/2","preset":"{{preset}}"}"""),
+                TestAppFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.OK, updatedResp.StatusCode);
+            NotificationChannelResponse? updated = await updatedResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(TestAppFactory.JsonOptions);
+            Assert.Contains("\"hasToken\":true", updated!.ConfigJson, StringComparison.Ordinal);
+        }
+
+        // WebPush keys are encrypted at rest in DB.
+        HttpResponseMessage pushResp = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.WebPush,
+                true,
+                "{\"endpoint\":\"https://fcm.googleapis.com/fcm/send/enc\",\"p256dh\":\"plain-p256dh\",\"auth\":\"plain-auth\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, pushResp.StatusCode);
+        NotificationChannelResponse? pushCh = await pushResp.Content.ReadFromJsonAsync<NotificationChannelResponse>(TestAppFactory.JsonOptions);
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            ISecretProtector protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
+            NotificationChannel storedPush = await db.NotificationChannels.SingleAsync(c => c.Id == pushCh!.Id);
+            Assert.DoesNotContain("plain-p256dh", storedPush.ConfigJson, StringComparison.Ordinal);
+            Assert.DoesNotContain("plain-auth", storedPush.ConfigJson, StringComparison.Ordinal);
+            WebPushChannelConfig? cfg = NotificationChannelConfigParser.Deserialize<WebPushChannelConfig>(storedPush.ConfigJson);
+            Assert.Equal("plain-p256dh", protector.Decrypt(cfg!.P256dh));
+            Assert.Equal("plain-auth", protector.Decrypt(cfg.Auth));
+        }
+
+        // Email channel rejects mismatched override address.
+        HttpResponseMessage badEmail = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(
+                NotificationChannelType.Email,
+                true,
+                "{\"email\":\"someone-else@example.com\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, badEmail.StatusCode);
+
+        // ReadWrite PAT cannot mutate notification channels (JwtOnly).
+        HttpResponseMessage patResp = await client.PostAsJsonAsync(
+            "/api/v1/auth/tokens",
+            new CreateApiTokenRequest("Bot", ApiTokenScope.ReadWrite, ExpiresInDays: 7),
+            TestAppFactory.JsonOptions);
+        CreateApiTokenResponse? pat = await patResp.Content.ReadFromJsonAsync<CreateApiTokenResponse>(TestAppFactory.JsonOptions);
+        using HttpClient patClient = factory.CreateClient();
+        patClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", pat!.PlaintextToken);
+        HttpResponseMessage patWrite = await patClient.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(NotificationChannelType.Webhook, true, "{\"url\":\"https://hooks.example.com/pat\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Forbidden, patWrite.StatusCode);
+
+        // Channel cap (20 total) blocks creating a 21st channel.
+        for (int i = 3; i < 20; i++)
+        {
+            HttpResponseMessage extra = await client.PostAsJsonAsync(
+                "/api/v1/notifications/channels",
+                new UpsertNotificationChannelRequest(NotificationChannelType.Webhook, true, $"{{\"url\":\"https://hooks-{i}.example.com/h\"}}"),
+                TestAppFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.Created, extra.StatusCode);
+        }
+
+        HttpResponseMessage overCap = await client.PostAsJsonAsync(
+            "/api/v1/notifications/channels",
+            new UpsertNotificationChannelRequest(NotificationChannelType.Webhook, true, "{\"url\":\"https://hooks-over.example.com/h\"}"),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, overCap.StatusCode);
     }
 }

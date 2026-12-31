@@ -43,6 +43,7 @@ public static class IcsFormatter
             .Replace(";", "\\;", StringComparison.Ordinal)
             .Replace(",", "\\,", StringComparison.Ordinal)
             .Replace("\r\n", "\\n", StringComparison.Ordinal)
+            .Replace("\r", "\\n", StringComparison.Ordinal)
             .Replace("\n", "\\n", StringComparison.Ordinal);
 
     // Folds at 75 octets (not characters) without splitting a UTF-8 sequence; continuation lines start with a space.

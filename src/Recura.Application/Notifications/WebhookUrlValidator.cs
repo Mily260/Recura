@@ -30,6 +30,7 @@ public sealed record WebhookUrlValidationResult(
 public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
 {
     private static readonly IPAddress AwsMetadataIpv6 = IPAddress.Parse("fd00:ec2::254");
+    private static readonly IPAddress AlibabaMetadataIpv4 = IPAddress.Parse("100.100.100.200");
 
     public async Task<WebhookUrlValidationResult> ValidateAsync(
         string? url,
@@ -131,11 +132,13 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
         if (address.AddressFamily == AddressFamily.InterNetwork)
         {
             byte[] bytes = address.GetAddressBytes();
-            // 0.0.0.0/8 (unspecified), 169.254.0.0/16 (link-local/metadata), 224.0.0.0/4 (multicast), 255.255.255.255 (broadcast).
+            // Block 0.0.0.0/8 (unspecified), 100.100.100.200 (Alibaba metadata), 169.254.0.0/16 (link-local/metadata),
+            // 198.18.0.0/15 (benchmarking), 224.0.0.0/4 (multicast), and 240.0.0.0/4 (reserved/broadcast).
             return bytes[0] == 0
+                   || address.Equals(AlibabaMetadataIpv4)
                    || (bytes[0] == 169 && bytes[1] == 254)
-                   || bytes[0] is >= 224 and <= 239
-                   || (bytes[0] == 255 && bytes[1] == 255 && bytes[2] == 255 && bytes[3] == 255);
+                   || (bytes[0] == 198 && bytes[1] is 18 or 19)
+                   || bytes[0] >= 224;
         }
 
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
@@ -148,8 +151,28 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
                 return true;
             }
 
-            // Block NAT64 well-known (64:ff9b::/96) and local-use (64:ff9b:1::/48) prefixes to prevent IPv4 filter bypass.
             byte[] bytes = address.GetAddressBytes();
+
+            // Block deprecated IPv4-compatible IPv6 (::/96, excluding ::1 loopback).
+            bool isDeprecatedIpv4Compat = bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0 &&
+                                          bytes[4] == 0 && bytes[5] == 0 && bytes[6] == 0 && bytes[7] == 0 &&
+                                          bytes[8] == 0 && bytes[9] == 0 && bytes[10] == 0 && bytes[11] == 0 &&
+                                          !IPAddress.IsLoopback(address);
+            if (isDeprecatedIpv4Compat)
+            {
+                return true;
+            }
+
+            // Block 6to4 (2002::/16), Teredo (2001::/32), and deprecated site-local (fec0::/10).
+            bool is6to4 = bytes[0] == 0x20 && bytes[1] == 0x02;
+            bool isTeredo = bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00;
+            bool isSiteLocal = bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0xC0;
+            if (is6to4 || isTeredo || isSiteLocal)
+            {
+                return true;
+            }
+
+            // Block NAT64 well-known (64:ff9b::/96) and local-use (64:ff9b:1::/48) prefixes to prevent IPv4 filter bypass.
             bool isNat64Prefix = bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B;
             if (isNat64Prefix)
             {
@@ -177,6 +200,7 @@ public sealed class WebhookUrlValidator(IDnsResolver dnsResolver)
         {
             byte[] bytes = address.GetAddressBytes();
             return bytes[0] == 10
+                   || (bytes[0] == 100 && bytes[1] is >= 64 and <= 127)
                    || (bytes[0] == 172 && bytes[1] is >= 16 and <= 31)
                    || (bytes[0] == 192 && bytes[1] == 168);
         }

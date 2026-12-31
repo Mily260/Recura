@@ -142,13 +142,10 @@ public static class CostSplitCalculator
             return "Total percentage assigned to participants cannot exceed 100%.";
         }
 
-        if (subscriptionAmount > 0m)
+        decimal pctAmount = decimal.Round(subscriptionAmount * totalPct / 100m, 2, MidpointRounding.AwayFromZero);
+        if (totalFixed + pctAmount > subscriptionAmount)
         {
-            decimal pctAmount = decimal.Round(subscriptionAmount * totalPct / 100m, 2, MidpointRounding.AwayFromZero);
-            if (totalFixed + pctAmount > subscriptionAmount)
-            {
-                return "Combined participant shares cannot exceed the subscription amount.";
-            }
+            return "Combined participant shares cannot exceed the subscription amount.";
         }
 
         return null;

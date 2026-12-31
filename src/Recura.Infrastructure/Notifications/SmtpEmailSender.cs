@@ -31,7 +31,10 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> optionsAccessor) : IEm
         message.Subject = subject;
         message.Body = new TextPart("plain") { Text = body };
 
-        using SmtpClient client = new();
+        using SmtpClient client = new()
+        {
+            Timeout = 15_000,
+        };
         // Require TLS/STARTTLS by default; plaintext is only allowed when explicitly opted in (e.g. local Mailpit sandbox).
         SecureSocketOptions socketOptions = options.UseSsl
             ? SecureSocketOptions.SslOnConnect

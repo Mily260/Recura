@@ -31,7 +31,7 @@ public static class AnalyticsCalculator
 
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
-        Dictionary<string, decimal> rates = NormalizeRates(ratesPerPivot);
+        Dictionary<string, decimal> rates = DashboardCalculator.NormalizeRates(ratesPerPivot);
         HashSet<Guid> selectedSet = [.. selectedIds];
         SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
 
@@ -128,7 +128,7 @@ public static class AnalyticsCalculator
 
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
-        Dictionary<string, decimal> rates = NormalizeRates(ratesPerPivot);
+        Dictionary<string, decimal> rates = DashboardCalculator.NormalizeRates(ratesPerPivot);
         SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
 
         DateOnly firstOfMonth = new(year, month, 1);
@@ -205,7 +205,7 @@ public static class AnalyticsCalculator
         // Cancelled savings in this month from services cancelled in this year up through this month.
         decimal cancelledSavings = 0m;
         List<WrappedCancelledServiceItem> cancelledServices = [];
-        TimeZoneInfo tz = ResolveTimeZone(timezone);
+        TimeZoneInfo tz = UserTimeHelper.ResolveTimeZone(timezone);
 
         foreach (Subscription sub in subList.Where(s => s.Status == SubscriptionStatus.Cancelled))
         {
@@ -216,16 +216,18 @@ public static class AnalyticsCalculator
             }
 
             string currency = sub.Currency.Trim().ToUpperInvariant();
+            decimal effectiveAmount = sub.GetEffectiveAmount(cancelledOn);
             decimal? amountBase = DashboardCalculator.TryConvertToBase(
-                sub.GetEffectiveAmount(cancelledOn), currency, normalizedBase, rates, normalizedPivot);
+                effectiveAmount, currency, normalizedBase, rates, normalizedPivot);
             if (amountBase is null)
             {
                 missingCurrencies.Add(currency);
                 continue;
             }
 
-            decimal monthly = CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
-            decimal yearly = CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+            decimal ownerBase = CostSplitCalculator.Compute(effectiveAmount, amountBase.Value, sub.Shares).OwnerAmountBase;
+            decimal monthly = CostNormalizer.ToMonthly(ownerBase, sub.IntervalUnit, sub.IntervalCount);
+            decimal yearly = CostNormalizer.ToYearly(ownerBase, sub.IntervalUnit, sub.IntervalCount);
             cancelledSavings += monthly;
             cancelledServices.Add(new WrappedCancelledServiceItem(sub.Id, sub.Name, monthly, yearly, cancelledOn));
         }
@@ -274,7 +276,7 @@ public static class AnalyticsCalculator
 
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
-        Dictionary<string, decimal> rates = NormalizeRates(ratesPerPivot);
+        Dictionary<string, decimal> rates = DashboardCalculator.NormalizeRates(ratesPerPivot);
         SortedSet<string> missingCurrencies = new(StringComparer.Ordinal);
 
         DateOnly yearStart = new(year, 1, 1);
@@ -345,7 +347,7 @@ public static class AnalyticsCalculator
         decimal cancelledSavingsInYear = 0m;
         decimal cancelledAnnualizedSavings = 0m;
         List<WrappedCancelledServiceItem> cancelledServices = [];
-        TimeZoneInfo tz = ResolveTimeZone(timezone);
+        TimeZoneInfo tz = UserTimeHelper.ResolveTimeZone(timezone);
 
         foreach (Subscription sub in subList.Where(s => s.Status == SubscriptionStatus.Cancelled))
         {
@@ -356,15 +358,17 @@ public static class AnalyticsCalculator
             }
 
             string currency = sub.Currency.Trim().ToUpperInvariant();
+            decimal effectiveAmount = sub.GetEffectiveAmount(cancelledOn);
             decimal? amountBase = DashboardCalculator.TryConvertToBase(
-                sub.GetEffectiveAmount(cancelledOn), currency, normalizedBase, rates, normalizedPivot);
+                effectiveAmount, currency, normalizedBase, rates, normalizedPivot);
             if (amountBase is null)
             {
                 missingCurrencies.Add(currency);
                 continue;
             }
 
-            decimal annualized = CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+            decimal ownerAnnualBase = CostSplitCalculator.Compute(effectiveAmount, amountBase.Value, sub.Shares).OwnerAmountBase;
+            decimal annualized = CostNormalizer.ToYearly(ownerAnnualBase, sub.IntervalUnit, sub.IntervalCount);
             decimal savedInYear = 0m;
             if (cancelledOn < yearEnd)
             {
@@ -376,11 +380,12 @@ public static class AnalyticsCalculator
                     yearEnd);
                 foreach (DateOnly avoided in avoidedDates)
                 {
+                    decimal occEffective = sub.GetEffectiveAmount(avoided);
                     decimal? occBase = DashboardCalculator.TryConvertToBase(
-                        sub.GetEffectiveAmount(avoided), currency, normalizedBase, rates, normalizedPivot);
+                        occEffective, currency, normalizedBase, rates, normalizedPivot);
                     if (occBase is decimal occAmount)
                     {
-                        savedInYear += occAmount;
+                        savedInYear += CostSplitCalculator.Compute(occEffective, occAmount, sub.Shares).OwnerAmountBase;
                     }
                 }
             }
@@ -595,20 +600,6 @@ public static class AnalyticsCalculator
             Currency: report.BaseCurrency);
     }
 
-    private static Dictionary<string, decimal> NormalizeRates(IReadOnlyDictionary<string, decimal> ratesPerPivot)
-    {
-        Dictionary<string, decimal> rates = new(ratesPerPivot.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
-        {
-            if (entry.Value > 0m)
-            {
-                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
-            }
-        }
-
-        return rates;
-    }
-
     private static decimal? ConvertPaymentToBase(
         PaymentRecord record,
         string normalizedBase,
@@ -630,9 +621,7 @@ public static class AnalyticsCalculator
             return null;
         }
 
-        return record.IsRefunded
-            ? Math.Max(0m, converted.Value - (record.RefundedAmountBase ?? converted.Value))
-            : converted.Value;
+        return DashboardCalculator.ComputeProportionalNetBase(record, converted.Value);
     }
 
     private static void AddCategorySpend(
@@ -764,16 +753,18 @@ public static class AnalyticsCalculator
 
             count++;
             string currency = sub.Currency.Trim().ToUpperInvariant();
+            decimal effectiveAmount = sub.GetEffectiveAmount(asOfDate);
             decimal? amountBase = DashboardCalculator.TryConvertToBase(
-                sub.GetEffectiveAmount(asOfDate), currency, normalizedBase, rates, normalizedPivot);
+                effectiveAmount, currency, normalizedBase, rates, normalizedPivot);
             if (amountBase is null)
             {
                 missingCurrencies.Add(currency);
                 continue;
             }
 
-            monthlyTotal += CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
-            yearlyTotal += CostNormalizer.ToYearly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+            decimal ownerBase = CostSplitCalculator.Compute(effectiveAmount, amountBase.Value, sub.Shares).OwnerAmountBase;
+            monthlyTotal += CostNormalizer.ToMonthly(ownerBase, sub.IntervalUnit, sub.IntervalCount);
+            yearlyTotal += CostNormalizer.ToYearly(ownerBase, sub.IntervalUnit, sub.IntervalCount);
         }
 
         return (count, monthlyTotal, yearlyTotal);
@@ -787,17 +778,6 @@ public static class AnalyticsCalculator
         }
 
         return decimal.Round((current - previous) * 100m / previous, 1, MidpointRounding.AwayFromZero);
-    }
-
-    private static TimeZoneInfo ResolveTimeZone(string? timezoneId)
-    {
-        if (!string.IsNullOrWhiteSpace(timezoneId) &&
-            TimeZoneInfo.TryFindSystemTimeZoneById(timezoneId.Trim(), out TimeZoneInfo? tz))
-        {
-            return tz;
-        }
-
-        return TimeZoneInfo.Utc;
     }
 
     private static DateOnly ToLocalDate(DateTimeOffset utcTimestamp, TimeZoneInfo tz) =>

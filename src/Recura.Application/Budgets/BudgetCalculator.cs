@@ -24,14 +24,7 @@ public static class BudgetCalculator
         string normalizedBase = baseCurrency.Trim().ToUpperInvariant();
         string normalizedPivot = pivotCurrency.Trim().ToUpperInvariant();
 
-        Dictionary<string, decimal> rates = new(ratesPerPivot.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, decimal> entry in ratesPerPivot)
-        {
-            if (entry.Value > 0m)
-            {
-                rates[entry.Key.Trim().ToUpperInvariant()] = entry.Value;
-            }
-        }
+        Dictionary<string, decimal> rates = DashboardCalculator.NormalizeRates(ratesPerPivot);
 
         Dictionary<Guid, decimal> spendByCategory = [];
         decimal overallSpend = 0m;

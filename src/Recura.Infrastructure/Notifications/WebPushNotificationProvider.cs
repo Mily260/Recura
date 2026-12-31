@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Recura.Application.Notifications;
 using Recura.Domain.Notifications;
 using Recura.Domain.Users;
+using Recura.Infrastructure.Auth;
 
 namespace Recura.Infrastructure.Notifications;
 
@@ -13,7 +14,8 @@ public sealed partial class WebPushNotificationProvider(
     HttpClient httpClient,
     WebhookUrlValidator urlValidator,
     IOptions<WebPushOptions> optionsAccessor,
-    ILogger<WebPushNotificationProvider> logger) : INotificationProvider
+    ILogger<WebPushNotificationProvider> logger,
+    ISecretProtector? secretProtector = null) : INotificationProvider
 {
     private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(15);
 
@@ -61,12 +63,19 @@ public sealed partial class WebPushNotificationProvider(
 
         try
         {
+            string? p256dh = NotificationSecretHelper.DecryptOrPlaintext(config.P256dh, secretProtector);
+            string? auth = NotificationSecretHelper.DecryptOrPlaintext(config.Auth, secretProtector);
+            if (string.IsNullOrWhiteSpace(p256dh) || string.IsNullOrWhiteSpace(auth))
+            {
+                return NotificationDeliveryResult.Failed("Web Push subscription config is incomplete.");
+            }
+
             PushSubscription subscription = new()
             {
                 Endpoint = config.Endpoint.Trim(),
             };
-            subscription.SetKey(PushEncryptionKeyName.P256DH, config.P256dh.Trim());
-            subscription.SetKey(PushEncryptionKeyName.Auth, config.Auth.Trim());
+            subscription.SetKey(PushEncryptionKeyName.P256DH, p256dh.Trim());
+            subscription.SetKey(PushEncryptionKeyName.Auth, auth.Trim());
 
             string content = JsonSerializer.Serialize(new
             {

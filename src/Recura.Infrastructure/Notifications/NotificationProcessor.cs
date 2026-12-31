@@ -27,17 +27,28 @@ public sealed partial class NotificationProcessor(
     IEnumerable<INotificationProvider> providers,
     TimeProvider timeProvider,
     ILogger<NotificationProcessor> logger,
-    IOptions<ExchangeRateOptions>? exchangeRateOptions = null)
+    IOptions<ExchangeRateOptions>? exchangeRateOptions = null,
+    ExchangeRateSyncService? exchangeRateSyncService = null)
 {
     private const int CardExpiryWarningDays = 30;
     private const int ContractNoticeWarningDays = 14;
     private const int MaxErrorLength = 1000;
+    private const int MaxFailedAttempts = 3;
+    private static readonly TimeSpan StalePendingThreshold = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan TokenRetentionAge = TimeSpan.FromDays(30);
 
     private readonly Dictionary<NotificationChannelType, INotificationProvider> _providers =
         providers.ToDictionary(p => p.ChannelType);
 
     public async Task<NotificationRunResult> ProcessDueNotificationsAsync(CancellationToken cancellationToken)
     {
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        await SweepStalePendingClaimsAsync(utcNow, cancellationToken);
+        await PruneExpiredTokensAsync(utcNow, cancellationToken);
+
+        // Also flag due usage audits for users even if they have no enabled notification channels.
+        await FlagDueUsageAuditsAsync(utcNow, cancellationToken);
+
         List<User> users = await dbContext.Users
             .AsNoTracking()
             .Include(u => u.NotificationChannels.Where(c => c.IsEnabled))
@@ -49,44 +60,17 @@ public sealed partial class NotificationProcessor(
             .Where(u => u.NotificationChannels.Any(c => c.IsEnabled))
             .ToListAsync(cancellationToken);
 
-        // Also flag due usage audits for users even if they have no enabled notification channels.
-        await FlagDueUsageAuditsAsync(cancellationToken);
-
         if (users.Count == 0)
         {
             return new NotificationRunResult(0, 0, 0);
         }
 
-        List<Guid> userIds = users.Select(u => u.Id).ToList();
-        List<NotificationLog> existingClaimedLogs = await dbContext.NotificationLogs
-            .AsNoTracking()
-            .Where(l => userIds.Contains(l.UserId) &&
-                        (l.Status == NotificationDeliveryStatus.Sent || l.Status == NotificationDeliveryStatus.Pending))
-            .ToListAsync(cancellationToken);
+        string pivotCurrency = (exchangeRateOptions?.Value.BaseCurrency ?? "EUR").Trim().ToUpperInvariant();
+        (DateOnly? RateDate, Dictionary<string, decimal> Rates)? cachedRates = null;
 
-        HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentSubKeys = [];
-        HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentCardKeys = [];
-        HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentUserSummaryKeys = [];
-
-        foreach (NotificationLog log in existingClaimedLogs)
-        {
-            if (log.SubscriptionId is Guid subId)
-            {
-                sentSubKeys.Add((subId, log.TargetDate, log.NotificationKind, log.ChannelType));
-            }
-            else if (log.PaymentMethodId is Guid pmId)
-            {
-                sentCardKeys.Add((pmId, log.TargetDate, log.NotificationKind, log.ChannelType));
-            }
-            else
-            {
-                sentUserSummaryKeys.Add((log.UserId, log.TargetDate, log.NotificationKind, log.ChannelType));
-            }
-        }
-
-        int sent = 0;
-        int failed = 0;
-        int skipped = 0;
+        List<(User User, List<PendingAlert> Alerts)> userAlertsList = [];
+        DateOnly? minTargetDate = null;
+        DateOnly? maxTargetDate = null;
 
         foreach (User user in users)
         {
@@ -99,142 +83,98 @@ public sealed partial class NotificationProcessor(
 
             DateOnly localToday = DateOnly.FromDateTime(localNow.DateTime);
             List<PendingAlert> alerts = BuildDueAlerts(user, localToday);
-            await AppendSummaryAlertsAsync(user, localToday, alerts, cancellationToken);
-            await AppendBudgetAlertAsync(user, localToday, alerts, cancellationToken);
 
+            bool needsSummary = (user.MonthlySummaryEnabled && localToday.Day == 1) ||
+                                (user.YearlySummaryEnabled && localToday is { Month: 1, Day: 1 });
+            bool needsBudget = user.MonthlyBudgetLimit.HasValue ||
+                               user.Categories.Any(c => c.MonthlyBudgetLimit.HasValue);
+
+            if ((needsSummary || needsBudget) && cachedRates is null)
+            {
+                cachedRates = await LoadLatestRatesOnceAsync(pivotCurrency, cancellationToken);
+            }
+
+            if (needsSummary && cachedRates is { } summaryRates)
+            {
+                await AppendSummaryAlertsAsync(user, localToday, pivotCurrency, summaryRates.RateDate, summaryRates.Rates, alerts, cancellationToken);
+            }
+
+            if (needsBudget && cachedRates is { } budgetRates)
+            {
+                AppendBudgetAlert(user, localToday, pivotCurrency, budgetRates.Rates, alerts);
+            }
+
+            if (alerts.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (PendingAlert alert in alerts)
+            {
+                DateOnly d = alert.Payload.TargetDate;
+                if (minTargetDate is null || d < minTargetDate.Value)
+                {
+                    minTargetDate = d;
+                }
+
+                if (maxTargetDate is null || d > maxTargetDate.Value)
+                {
+                    maxTargetDate = d;
+                }
+            }
+
+            userAlertsList.Add((user, alerts));
+        }
+
+        if (userAlertsList.Count == 0 || minTargetDate is null || maxTargetDate is null)
+        {
+            return new NotificationRunResult(0, 0, 0);
+        }
+
+        List<Guid> userIds = userAlertsList.Select(x => x.User.Id).ToList();
+        List<NotificationLog> existingLogs = await dbContext.NotificationLogs
+            .AsNoTracking()
+            .Where(l => userIds.Contains(l.UserId) &&
+                        l.TargetDate >= minTargetDate.Value &&
+                        l.TargetDate <= maxTargetDate.Value)
+            .ToListAsync(cancellationToken);
+
+        HashSet<AlertKey> claimedKeys = [];
+        Dictionary<AlertKey, int> failedCounts = [];
+
+        foreach (NotificationLog log in existingLogs)
+        {
+            AlertKey key = BuildAlertKey(log.UserId, log.SubscriptionId, log.PaymentMethodId, log.TargetDate, log.NotificationKind, log.ChannelType);
+            if (log.Status is NotificationDeliveryStatus.Sent or NotificationDeliveryStatus.Pending)
+            {
+                claimedKeys.Add(key);
+            }
+            else if (log.Status == NotificationDeliveryStatus.Failed)
+            {
+                failedCounts[key] = failedCounts.GetValueOrDefault(key) + 1;
+            }
+        }
+
+        int sent = 0;
+        int failed = 0;
+        int skipped = 0;
+
+        foreach ((User user, List<PendingAlert> alerts) in userAlertsList)
+        {
             foreach (PendingAlert alert in alerts)
             {
                 foreach (NotificationChannel channel in user.NotificationChannels)
                 {
-                    if (alert.SubscriptionId is Guid subId)
-                    {
-                        var key = (subId, alert.Payload.TargetDate, alert.Payload.Kind, channel.Type);
-                        if (sentSubKeys.Contains(key))
-                        {
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationLog? claim = await TryClaimDeliveryAsync(
-                            user.Id,
-                            subId,
-                            null,
-                            channel.Type,
-                            alert.Payload.TargetDate,
-                            alert.Payload.Kind,
-                            cancellationToken);
-
-                        if (claim is null)
-                        {
-                            sentSubKeys.Add(key);
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationPayload payload = alert.Payload with
-                        {
-                            IdempotencyKey = $"recura-{subId:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
-                        };
-
-                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
-                        await CompleteClaimAsync(claim, result, cancellationToken);
-
-                        if (result.Success)
-                        {
-                            sentSubKeys.Add(key);
-                            sent++;
-                        }
-                        else
-                        {
-                            failed++;
-                        }
-                    }
-                    else if (alert.PaymentMethodId is Guid pmId)
-                    {
-                        var key = (pmId, alert.Payload.TargetDate, alert.Payload.Kind, channel.Type);
-                        if (sentCardKeys.Contains(key))
-                        {
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationLog? claim = await TryClaimDeliveryAsync(
-                            user.Id,
-                            null,
-                            pmId,
-                            channel.Type,
-                            alert.Payload.TargetDate,
-                            alert.Payload.Kind,
-                            cancellationToken);
-
-                        if (claim is null)
-                        {
-                            sentCardKeys.Add(key);
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationPayload payload = alert.Payload with
-                        {
-                            IdempotencyKey = $"recura-{pmId:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
-                        };
-
-                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
-                        await CompleteClaimAsync(claim, result, cancellationToken);
-
-                        if (result.Success)
-                        {
-                            sentCardKeys.Add(key);
-                            sent++;
-                        }
-                        else
-                        {
-                            failed++;
-                        }
-                    }
-                    else
-                    {
-                        var key = (user.Id, alert.Payload.TargetDate, alert.Payload.Kind, channel.Type);
-                        if (sentUserSummaryKeys.Contains(key))
-                        {
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationLog? claim = await TryClaimDeliveryAsync(
-                            user.Id,
-                            null,
-                            null,
-                            channel.Type,
-                            alert.Payload.TargetDate,
-                            alert.Payload.Kind,
-                            cancellationToken);
-
-                        if (claim is null)
-                        {
-                            sentUserSummaryKeys.Add(key);
-                            skipped++;
-                            continue;
-                        }
-
-                        NotificationPayload payload = alert.Payload with
-                        {
-                            IdempotencyKey = $"recura-summary-{user.Id:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
-                        };
-
-                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
-                        await CompleteClaimAsync(claim, result, cancellationToken);
-
-                        if (result.Success)
-                        {
-                            sentUserSummaryKeys.Add(key);
-                            sent++;
-                        }
-                        else
-                        {
-                            failed++;
-                        }
-                    }
+                    (int s, int f, int sk) = await ProcessAlertForChannelAsync(
+                        user,
+                        channel,
+                        alert,
+                        claimedKeys,
+                        failedCounts,
+                        cancellationToken);
+                    sent += s;
+                    failed += f;
+                    skipped += sk;
                 }
             }
         }
@@ -245,6 +185,149 @@ public sealed partial class NotificationProcessor(
         }
 
         return new NotificationRunResult(sent, failed, skipped);
+    }
+
+    private async Task<(int Sent, int Failed, int Skipped)> ProcessAlertForChannelAsync(
+        User user,
+        NotificationChannel channel,
+        PendingAlert alert,
+        HashSet<AlertKey> claimedKeys,
+        Dictionary<AlertKey, int> failedCounts,
+        CancellationToken cancellationToken)
+    {
+        AlertKey key = BuildAlertKey(
+            user.Id,
+            alert.SubscriptionId,
+            alert.PaymentMethodId,
+            alert.Payload.TargetDate,
+            alert.Payload.Kind,
+            channel.Type);
+
+        if (claimedKeys.Contains(key) || failedCounts.GetValueOrDefault(key) >= MaxFailedAttempts)
+        {
+            return (0, 0, 1);
+        }
+
+        NotificationLog? claim = await TryClaimDeliveryAsync(
+            user.Id,
+            alert.SubscriptionId,
+            alert.PaymentMethodId,
+            channel.Type,
+            alert.Payload.TargetDate,
+            alert.Payload.Kind,
+            cancellationToken);
+
+        if (claim is null)
+        {
+            claimedKeys.Add(key);
+            return (0, 0, 1);
+        }
+
+        string idempotencyPrefix = alert.SubscriptionId is Guid subId
+            ? $"{subId:D}"
+            : alert.PaymentMethodId is Guid pmId
+                ? $"{pmId:D}"
+                : $"summary-{user.Id:D}";
+
+        NotificationPayload payload = alert.Payload with
+        {
+            IdempotencyKey = $"recura-{idempotencyPrefix}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
+        };
+
+        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
+        await CompleteClaimAsync(claim, result, cancellationToken);
+
+        if (result.Success)
+        {
+            claimedKeys.Add(key);
+            return (1, 0, 0);
+        }
+
+        failedCounts[key] = failedCounts.GetValueOrDefault(key) + 1;
+        return (0, 1, 0);
+    }
+
+    private static AlertKey BuildAlertKey(
+        Guid userId,
+        Guid? subscriptionId,
+        Guid? paymentMethodId,
+        DateOnly targetDate,
+        NotificationKind kind,
+        NotificationChannelType channelType) =>
+        subscriptionId is Guid subId
+            ? new AlertKey(AlertScope.Subscription, subId, targetDate, kind, channelType)
+            : paymentMethodId is Guid pmId
+                ? new AlertKey(AlertScope.PaymentMethod, pmId, targetDate, kind, channelType)
+                : new AlertKey(AlertScope.UserSummary, userId, targetDate, kind, channelType);
+
+    private async Task SweepStalePendingClaimsAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
+    {
+        DateTimeOffset staleCutoff = utcNow - StalePendingThreshold;
+        const string staleError = "Delivery timed out or interrupted.";
+
+        if (dbContext.Database.IsRelational())
+        {
+            await dbContext.NotificationLogs
+                .Where(l => l.Status == NotificationDeliveryStatus.Pending && l.SentAt < staleCutoff)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(l => l.Status, NotificationDeliveryStatus.Failed)
+                        .SetProperty(l => l.ErrorMessage, staleError)
+                        .SetProperty(l => l.SentAt, utcNow),
+                    cancellationToken);
+            return;
+        }
+
+        List<NotificationLog> stale = await dbContext.NotificationLogs
+            .Where(l => l.Status == NotificationDeliveryStatus.Pending && l.SentAt < staleCutoff)
+            .ToListAsync(cancellationToken);
+
+        if (stale.Count == 0)
+        {
+            return;
+        }
+
+        foreach (NotificationLog log in stale)
+        {
+            log.Status = NotificationDeliveryStatus.Failed;
+            log.ErrorMessage = staleError;
+            log.SentAt = utcNow;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task PruneExpiredTokensAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
+    {
+        DateTimeOffset cutoff = utcNow - TokenRetentionAge;
+
+        if (dbContext.Database.IsRelational())
+        {
+            await dbContext.RefreshTokens
+                .Where(t => (t.RevokedAt != null && t.RevokedAt < cutoff) || t.ExpiresAt < cutoff)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            await dbContext.PasswordResetTokens
+                .Where(t => (t.UsedAt != null && t.UsedAt < cutoff) || t.ExpiresAt < cutoff)
+                .ExecuteDeleteAsync(cancellationToken);
+            return;
+        }
+
+        List<RefreshToken> expiredRefresh = await dbContext.RefreshTokens
+            .Where(t => (t.RevokedAt != null && t.RevokedAt < cutoff) || t.ExpiresAt < cutoff)
+            .ToListAsync(cancellationToken);
+        List<PasswordResetToken> expiredReset = await dbContext.PasswordResetTokens
+            .Where(t => (t.UsedAt != null && t.UsedAt < cutoff) || t.ExpiresAt < cutoff)
+            .ToListAsync(cancellationToken);
+
+        if (expiredRefresh.Count == 0 && expiredReset.Count == 0)
+        {
+            return;
+        }
+
+        dbContext.RefreshTokens.RemoveRange(expiredRefresh);
+        dbContext.PasswordResetTokens.RemoveRange(expiredReset);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<NotificationDeliveryResult> SendTestAsync(
@@ -291,17 +374,19 @@ public sealed partial class NotificationProcessor(
         return (sent, failed);
     }
 
-    private async Task FlagDueUsageAuditsAsync(CancellationToken cancellationToken)
+    private async Task FlagDueUsageAuditsAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
+        // Include UTC+14 edge so SQL filters out far-future audits while preserving per-user local date accuracy.
+        DateOnly maxCandidateDate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(1);
         List<Subscription> candidates = await dbContext.Subscriptions
             .Include(s => s.User)
             .Where(s => s.DeletedAt == null &&
                         s.Status == SubscriptionStatus.Active &&
                         !s.IsUnderReview &&
-                        s.NextAuditDate != null)
+                        s.NextAuditDate != null &&
+                        s.NextAuditDate <= maxCandidateDate)
             .ToListAsync(cancellationToken);
 
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
         bool anyUpdated = false;
         foreach (Subscription sub in candidates)
         {
@@ -323,6 +408,9 @@ public sealed partial class NotificationProcessor(
     private async Task AppendSummaryAlertsAsync(
         User user,
         DateOnly localToday,
+        string pivotCurrency,
+        DateOnly? rateDate,
+        Dictionary<string, decimal> rates,
         List<PendingAlert> alerts,
         CancellationToken cancellationToken)
     {
@@ -333,12 +421,10 @@ public sealed partial class NotificationProcessor(
             return;
         }
 
-        string pivotCurrency = (exchangeRateOptions?.Value.BaseCurrency ?? "EUR").Trim().ToUpperInvariant();
-        (DateOnly? rateDate, Dictionary<string, decimal> rates) = await LoadLatestRatesAsync(pivotCurrency, cancellationToken);
-
         List<Subscription> allSubscriptions = await dbContext.Subscriptions
             .AsNoTracking()
             .Include(s => s.Category)
+            .Include(s => s.Shares)
             .Where(s => s.UserId == user.Id && s.DeletedAt == null)
             .ToListAsync(cancellationToken);
 
@@ -390,22 +476,13 @@ public sealed partial class NotificationProcessor(
         }
     }
 
-    private async Task AppendBudgetAlertAsync(
+    private static void AppendBudgetAlert(
         User user,
         DateOnly localToday,
-        List<PendingAlert> alerts,
-        CancellationToken cancellationToken)
+        string pivotCurrency,
+        Dictionary<string, decimal> rates,
+        List<PendingAlert> alerts)
     {
-        bool hasAnyBudget = user.MonthlyBudgetLimit.HasValue ||
-                            user.Categories.Any(c => c.MonthlyBudgetLimit.HasValue);
-        if (!hasAnyBudget)
-        {
-            return;
-        }
-
-        string pivotCurrency = (exchangeRateOptions?.Value.BaseCurrency ?? "EUR").Trim().ToUpperInvariant();
-        (_, Dictionary<string, decimal> rates) = await LoadLatestRatesAsync(pivotCurrency, cancellationToken);
-
         BudgetSummaryResponse summary = BudgetCalculator.Compute(
             user.BaseCurrency,
             localToday,
@@ -456,10 +533,17 @@ public sealed partial class NotificationProcessor(
                 Currency: summary.BaseCurrency)));
     }
 
-    private async Task<(DateOnly? RateDate, Dictionary<string, decimal> Rates)> LoadLatestRatesAsync(
+    private async Task<(DateOnly? RateDate, Dictionary<string, decimal> Rates)> LoadLatestRatesOnceAsync(
         string pivotCurrency,
         CancellationToken cancellationToken)
     {
+        if (exchangeRateSyncService is not null)
+        {
+            Recura.Application.ExchangeRates.ExchangeRateLookupResult lookup =
+                await exchangeRateSyncService.GetLatestRatesAsync(pivotCurrency, cancellationToken);
+            return (lookup.RateDate, new Dictionary<string, decimal>(lookup.Rates, StringComparer.OrdinalIgnoreCase));
+        }
+
         DateOnly? latestDate = await dbContext.ExchangeRates
             .AsNoTracking()
             .Where(r => r.BaseCurrency == pivotCurrency)
@@ -655,7 +739,9 @@ public sealed partial class NotificationProcessor(
         {
             if (!activePaymentMethodIds.Contains(pm.Id) ||
                 pm.ExpiryMonth is not short month ||
-                pm.ExpiryYear is not short year)
+                pm.ExpiryYear is not short year ||
+                month is < 1 or > 12 ||
+                year is < 1 or > 9999)
             {
                 continue;
             }
@@ -692,6 +778,20 @@ public sealed partial class NotificationProcessor(
     }
 
     private sealed record PendingAlert(Guid? SubscriptionId, Guid? PaymentMethodId, NotificationPayload Payload);
+
+    private enum AlertScope
+    {
+        Subscription,
+        PaymentMethod,
+        UserSummary,
+    }
+
+    private sealed record AlertKey(
+        AlertScope Scope,
+        Guid EntityId,
+        DateOnly TargetDate,
+        NotificationKind Kind,
+        NotificationChannelType ChannelType);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Notifications processed: {Sent} sent, {Failed} failed, {Skipped} duplicates skipped.")]
     private static partial void LogNotificationSummary(ILogger logger, int sent, int failed, int skipped);

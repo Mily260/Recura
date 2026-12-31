@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -89,8 +90,16 @@ public sealed partial class WorkerExecutionCoordinator(
             return new WorkerExecutionOutcome(WorkerExecutionResultKind.AlreadyRunning, null);
         }
 
+        AdvisoryLockLease? advisoryLock = null;
         try
         {
+            advisoryLock = await TryAcquireAdvisoryLockAsync(workerName, cancellationToken);
+            if (advisoryLock is null)
+            {
+                LogWorkerAlreadyRunning(logger, workerName, triggerSource);
+                return new WorkerExecutionOutcome(WorkerExecutionResultKind.AlreadyRunning, null);
+            }
+
             DateTimeOffset startedAt = timeProvider.GetUtcNow();
             long startTimestamp = Stopwatch.GetTimestamp();
 
@@ -148,6 +157,11 @@ public sealed partial class WorkerExecutionCoordinator(
         }
         finally
         {
+            if (advisoryLock is not null)
+            {
+                await advisoryLock.DisposeAsync();
+            }
+
             gate.Release();
         }
     }
@@ -156,29 +170,45 @@ public sealed partial class WorkerExecutionCoordinator(
     {
         try
         {
-            using IServiceScope scope = scopeFactory.CreateScope();
-            RecuraDbContext dbContext = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
             DateTimeOffset utcNow = timeProvider.GetUtcNow();
+            int recoveredCount = 0;
 
-            List<WorkerRun> staleRuns = await dbContext.WorkerRuns
-                .Where(r => r.Status == WorkerRunStatus.Running)
-                .ToListAsync(cancellationToken);
-
-            if (staleRuns.Count == 0)
+            foreach (string workerName in WorkerNames.All)
             {
-                return;
+                await using AdvisoryLockLease? advisoryLock = await TryAcquireAdvisoryLockAsync(workerName, cancellationToken);
+                if (advisoryLock is null)
+                {
+                    // Another replica currently holds the advisory lock and is actively executing this worker.
+                    continue;
+                }
+
+                using IServiceScope scope = scopeFactory.CreateScope();
+                RecuraDbContext dbContext = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+                List<WorkerRun> staleRuns = await dbContext.WorkerRuns
+                    .Where(r => r.WorkerName == workerName && r.Status == WorkerRunStatus.Running)
+                    .ToListAsync(cancellationToken);
+
+                if (staleRuns.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (WorkerRun run in staleRuns)
+                {
+                    run.Status = WorkerRunStatus.Failed;
+                    run.CompletedAt = utcNow;
+                    run.DurationMs = Math.Max(0, (long)(utcNow - run.StartedAt).TotalMilliseconds);
+                    run.ErrorMessage = "Interrupted by server restart.";
+                }
+
+                await dbContext.SaveChangesAsync(cancellationToken);
+                recoveredCount += staleRuns.Count;
             }
 
-            foreach (WorkerRun run in staleRuns)
+            if (recoveredCount > 0)
             {
-                run.Status = WorkerRunStatus.Failed;
-                run.CompletedAt = utcNow;
-                run.DurationMs = Math.Max(0, (long)(utcNow - run.StartedAt).TotalMilliseconds);
-                run.ErrorMessage = "Interrupted by server restart.";
+                LogRecoveredStaleRuns(logger, recoveredCount);
             }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-            LogRecoveredStaleRuns(logger, staleRuns.Count);
         }
 #pragma warning disable CA1031 // Startup recovery should never crash the host if migrations have not been applied yet.
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -240,19 +270,120 @@ public sealed partial class WorkerExecutionCoordinator(
         tracked.SummaryJson = summaryJson;
         tracked.ErrorMessage = errorMessage;
 
-        List<WorkerRun> staleHistory = await dbContext.WorkerRuns
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        List<Guid> staleIds = await dbContext.WorkerRuns
+            .AsNoTracking()
             .Where(r => r.WorkerName == workerName)
             .OrderByDescending(r => r.StartedAt)
             .Skip(MaxRunsPerWorker)
+            .Select(r => r.Id)
             .ToListAsync(cancellationToken);
 
-        if (staleHistory.Count > 0)
+        if (staleIds.Count > 0)
         {
-            dbContext.WorkerRuns.RemoveRange(staleHistory);
+            if (dbContext.Database.IsRelational())
+            {
+                await dbContext.WorkerRuns
+                    .Where(r => staleIds.Contains(r.Id))
+                    .ExecuteDeleteAsync(cancellationToken);
+            }
+            else
+            {
+                List<WorkerRun> staleHistory = await dbContext.WorkerRuns
+                    .Where(r => staleIds.Contains(r.Id))
+                    .ToListAsync(cancellationToken);
+                dbContext.WorkerRuns.RemoveRange(staleHistory);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
         return tracked;
+    }
+
+    private async Task<AdvisoryLockLease?> TryAcquireAdvisoryLockAsync(string workerName, CancellationToken cancellationToken)
+    {
+        long? lockKey = GetAdvisoryLockKey(workerName);
+        if (lockKey is null)
+        {
+            return null;
+        }
+
+        IServiceScope scope = scopeFactory.CreateScope();
+        try
+        {
+            RecuraDbContext lockDb = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            if (!lockDb.Database.IsNpgsql())
+            {
+                // Non-PostgreSQL providers (e.g. InMemory tests) rely on the in-process SemaphoreSlim only.
+                return new AdvisoryLockLease(scope, null, 0);
+            }
+
+            DbConnection connection = lockDb.Database.GetDbConnection();
+            if (connection.State != System.Data.ConnectionState.Open)
+            {
+                await connection.OpenAsync(cancellationToken);
+            }
+
+            await using DbCommand cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT pg_try_advisory_lock(@key)";
+            DbParameter param = cmd.CreateParameter();
+            param.ParameterName = "key";
+            param.Value = lockKey.Value;
+            cmd.Parameters.Add(param);
+
+            object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+            if (result is true)
+            {
+                return new AdvisoryLockLease(scope, connection, lockKey.Value);
+            }
+
+            scope.Dispose();
+            return null;
+        }
+        catch
+        {
+            scope.Dispose();
+            throw;
+        }
+    }
+
+    private static long? GetAdvisoryLockKey(string workerName) => workerName switch
+    {
+        WorkerNames.ExchangeRateSync => 0x52454355_00000001L,
+        WorkerNames.BillingCycle => 0x52454355_00000002L,
+        WorkerNames.Notification => 0x52454355_00000003L,
+        _ => null,
+    };
+
+    private sealed class AdvisoryLockLease(IServiceScope scope, DbConnection? connection, long lockKey) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                if (connection is not null && connection.State == System.Data.ConnectionState.Open)
+                {
+                    await using DbCommand cmd = connection.CreateCommand();
+                    cmd.CommandText = "SELECT pg_advisory_unlock(@key)";
+                    DbParameter param = cmd.CreateParameter();
+                    param.ParameterName = "key";
+                    param.Value = lockKey;
+                    cmd.Parameters.Add(param);
+                    await cmd.ExecuteScalarAsync(CancellationToken.None);
+                }
+            }
+#pragma warning disable CA1031 // Best-effort unlock; closing the connection releases session-level advisory locks automatically.
+            catch (Exception)
+            {
+                // Ignored: connection disposal below releases the PostgreSQL session advisory lock.
+            }
+#pragma warning restore CA1031
+            finally
+            {
+                scope.Dispose();
+            }
+        }
     }
 
     private static string? Truncate(string? value)

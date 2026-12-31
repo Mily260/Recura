@@ -6,14 +6,19 @@ public static class UserTimeHelper
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        TimeZoneInfo tz = TimeZoneInfo.Utc;
+        TimeZoneInfo tz = ResolveTimeZone(timezone);
+        return TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), tz);
+    }
+
+    internal static TimeZoneInfo ResolveTimeZone(string? timezone)
+    {
         if (!string.IsNullOrWhiteSpace(timezone) &&
             TimeZoneInfo.TryFindSystemTimeZoneById(timezone.Trim(), out TimeZoneInfo? resolved))
         {
-            tz = resolved;
+            return resolved;
         }
 
-        return TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), tz);
+        return TimeZoneInfo.Utc;
     }
 
     public static DateOnly GetLocalToday(TimeProvider timeProvider, string? timezone)

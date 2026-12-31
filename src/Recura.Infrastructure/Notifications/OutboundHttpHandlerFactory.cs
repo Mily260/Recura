@@ -13,6 +13,7 @@ internal static class OutboundHttpHandlerFactory
         new()
         {
             AllowAutoRedirect = false,
+            UseProxy = false,
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             ConnectCallback = async (context, cancellationToken) =>
             {

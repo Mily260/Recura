@@ -266,6 +266,153 @@ public sealed class NotificationProcessorTests
         Assert.Equal(0, secondRun.SentCount);
         Assert.Equal(1, secondRun.SkippedDuplicateCount);
         Assert.Empty(nextProvider.SentPayloads);
+
+        // Once the Pending claim ages past 5 minutes it is recovered to Failed and retried.
+        DateTimeOffset afterStaleUtc = nowUtc.AddMinutes(6);
+        NotificationProcessor recoveryProcessor = new(db, [nextProvider], new FixedTimeProvider(afterStaleUtc), NullLogger<NotificationProcessor>.Instance);
+        NotificationRunResult recoveredRun = await recoveryProcessor.ProcessDueNotificationsAsync(CancellationToken.None);
+
+        Assert.Equal(1, recoveredRun.SentCount);
+        Assert.Equal(0, recoveredRun.SkippedDuplicateCount);
+        Assert.Single(nextProvider.SentPayloads);
+    }
+
+    [Fact]
+    public async Task FailedNotificationsStopAfterThreeAttemptsAndCardExpiryAndTokenRetentionAreSafe()
+    {
+        DateTimeOffset nowUtc = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        await using RecuraDbContext db = CreateDbContext();
+
+        User user = new()
+        {
+            Email = "cap@example.com",
+            PasswordHash = "hash",
+            BaseCurrency = "PLN",
+            Timezone = "UTC",
+            Locale = "en",
+            NotifyTimeLocal = new TimeOnly(9, 0),
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        };
+        db.Users.Add(user);
+
+        PaymentMethod invalidCard = new()
+        {
+            UserId = user.Id,
+            Name = "Corrupt Card",
+            Type = PaymentMethodType.Card,
+            ExpiryMonth = 13,
+            ExpiryYear = 2026,
+            UpdatedAt = nowUtc,
+        };
+        db.PaymentMethods.Add(invalidCard);
+
+        db.Subscriptions.Add(new Subscription
+        {
+            UserId = user.Id,
+            PaymentMethodId = invalidCard.Id,
+            Name = "Flaky Sub",
+            Status = SubscriptionStatus.Active,
+            Amount = 19.99m,
+            Currency = "PLN",
+            IntervalUnit = BillingIntervalUnit.Month,
+            IntervalCount = 1,
+            BillingAnchorDate = new DateOnly(2026, 11, 21),
+            NextBillingDate = new DateOnly(2026, 12, 21),
+            NotifyDaysBefore = 3,
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        });
+
+        db.NotificationChannels.Add(new NotificationChannel
+        {
+            UserId = user.Id,
+            Type = NotificationChannelType.Webhook,
+            IsEnabled = true,
+            ConfigJson = "{\"url\":\"https://hooks.example.com/test\"}",
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc,
+        });
+
+        RefreshToken oldRefresh = new()
+        {
+            UserId = user.Id,
+            TokenHash = "old-refresh",
+            ExpiresAt = nowUtc.AddDays(-35),
+            CreatedAt = nowUtc.AddDays(-65),
+        };
+        RefreshToken activeRefresh = new()
+        {
+            UserId = user.Id,
+            TokenHash = "active-refresh",
+            ExpiresAt = nowUtc.AddDays(5),
+            CreatedAt = nowUtc,
+        };
+        PasswordResetToken oldReset = new()
+        {
+            UserId = user.Id,
+            TokenHash = "old-reset",
+            ExpiresAt = nowUtc.AddDays(-31),
+            CreatedAt = nowUtc.AddDays(-32),
+        };
+        db.RefreshTokens.AddRange(oldRefresh, activeRefresh);
+        db.PasswordResetTokens.Add(oldReset);
+        await db.SaveChangesAsync();
+
+        RecordingProvider failing = new(NotificationChannelType.Webhook, succeed: false);
+        NotificationProcessor processor = new(db, [failing], new FixedTimeProvider(nowUtc), NullLogger<NotificationProcessor>.Instance);
+
+        Assert.Equal(1, (await processor.ProcessDueNotificationsAsync(CancellationToken.None)).FailedCount);
+        Assert.Equal(1, (await processor.ProcessDueNotificationsAsync(CancellationToken.None)).FailedCount);
+        Assert.Equal(1, (await processor.ProcessDueNotificationsAsync(CancellationToken.None)).FailedCount);
+
+        // 4th attempt must be skipped because MaxFailedAttempts (3) has been reached.
+        NotificationRunResult fourthRun = await processor.ProcessDueNotificationsAsync(CancellationToken.None);
+        Assert.Equal(0, fourthRun.FailedCount);
+        Assert.Equal(1, fourthRun.SkippedDuplicateCount);
+
+        // Expired tokens older than 30 days are pruned while active tokens stay.
+        Assert.Single(await db.RefreshTokens.ToListAsync(), t => t.TokenHash == "active-refresh");
+        Assert.Empty(await db.PasswordResetTokens.ToListAsync());
+    }
+
+    [Fact]
+    public async Task SmtpNotificationProviderRejectsMismatchedEmailOverride()
+    {
+        User user = new()
+        {
+            Email = "owner@example.com",
+            PasswordHash = "hash",
+        };
+        NotificationChannel channel = new()
+        {
+            UserId = user.Id,
+            Type = NotificationChannelType.Email,
+            IsEnabled = true,
+            ConfigJson = "{\"email\":\"attacker@example.com\"}",
+        };
+        NoOpEmailSender sender = new();
+        SmtpNotificationProvider provider = new(sender, NullLogger<SmtpNotificationProvider>.Instance);
+        NotificationDeliveryResult result = await provider.SendAsync(
+            user,
+            channel,
+            new NotificationPayload(NotificationKind.Renewal, "Title", "Body", new DateOnly(2026, 12, 21)),
+            CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.False(sender.WasCalled);
+    }
+
+    private sealed class NoOpEmailSender : IEmailSender
+    {
+        public bool IsConfigured => true;
+        public bool WasCalled { get; private set; }
+
+        public Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
+        {
+            WasCalled = true;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class CrashingProbeProvider(

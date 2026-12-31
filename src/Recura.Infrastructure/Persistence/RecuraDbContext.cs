@@ -541,6 +541,10 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnName("fetched_at")
                 .HasColumnType("timestamp with time zone")
                 .IsRequired();
+
+            entity.HasIndex(er => new { er.BaseCurrency, er.RateDate })
+                .IsDescending(false, true)
+                .HasDatabaseName("ix_exchange_rates_base_rate_date");
         });
 
         modelBuilder.Entity<PaymentRecord>(entity =>

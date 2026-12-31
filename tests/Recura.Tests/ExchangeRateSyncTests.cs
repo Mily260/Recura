@@ -90,6 +90,36 @@ public sealed class ExchangeRateSyncTests
         Assert.Equal(4.20m, latest.Rates["PLN"]);
     }
 
+    [Fact]
+    public async Task RejectsOverflowRatesAndOversizedResponseBodies()
+    {
+        DbContextOptions<RecuraDbContext> dbOptions = new DbContextOptionsBuilder<RecuraDbContext>()
+            .UseInMemoryDatabase($"recura-fx-bounds-{Guid.NewGuid():N}")
+            .Options;
+
+        await using RecuraDbContext dbContext = new(dbOptions);
+        StubHttpMessageHandler handler = new(_ => CreateJsonResponse(
+            """{"base":"EUR","date":"2026-12-22","rates":{"PLN":4.25,"BAD":1000000.00}}"""));
+
+        using HttpClient httpClient = new(handler);
+        IOptions<ExchangeRateOptions> options = Options.Create(new ExchangeRateOptions());
+        FrankfurterExchangeRateClient client = new(httpClient, options, NullLogger<FrankfurterExchangeRateClient>.Instance);
+        ExchangeRateSyncService service = new(
+            client,
+            dbContext,
+            new FixedTimeProvider(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero)),
+            NullLogger<ExchangeRateSyncService>.Instance);
+
+        int count = await service.SyncAsync(CancellationToken.None);
+        Assert.Equal(1, count);
+        Assert.Single(await dbContext.ExchangeRates.ToListAsync(), r => r.TargetCurrency == "PLN");
+
+        // Oversized (>1 MB) response must return null cleanly without buffering unbounded data.
+        string hugeBody = "{\"pad\":\"" + new string('a', (1024 * 1024) + 16) + "\"}";
+        handler.SetResponder(_ => CreateJsonResponse(hugeBody));
+        Assert.Null(await client.FetchLatestAsync(CancellationToken.None));
+    }
+
     private static HttpResponseMessage CreateJsonResponse(string json) =>
         new(HttpStatusCode.OK)
         {

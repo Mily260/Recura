@@ -53,6 +53,8 @@ public sealed class CsvExportFormatterTests
     [InlineData("\tformula", "'\tformula")]
     [InlineData("\rformula", "\"'\rformula\"")]
     [InlineData("\nformula", "\"'\nformula\"")]
+    [InlineData(" =SUM(1,2)", "\"' =SUM(1,2)\"")]
+    [InlineData("  +CMD|'/C calc'!A0", "'  +CMD|'/C calc'!A0")]
     [InlineData("=SUM(1,2)", "\"'=SUM(1,2)\"")]
     [InlineData("Plan \"Pro\", v2\nLine 2", "\"Plan \"\"Pro\"\", v2\nLine 2\"")]
     public void FormatSubscriptionsNeutralizesFormulaInjectionAndAppliesRfc4180Quoting(

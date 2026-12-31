@@ -72,6 +72,10 @@ public sealed class FinanceSection1Tests
             (ShareSplitType.FixedAmount, 20m, true),
             (ShareSplitType.Percentage, 50m, true),
         ]));
+        Assert.NotNull(CostSplitCalculator.ValidateShares(0m,
+        [
+            (ShareSplitType.FixedAmount, 10m, true),
+        ]));
     }
 
     [Fact]
