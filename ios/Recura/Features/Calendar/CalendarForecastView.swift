@@ -242,7 +242,7 @@ struct CalendarForecastView: View {
 
         return VStack(spacing: 8) {
             LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(weekdayHeaders, id: \.self) { label in
+                ForEach(Array(weekdayHeaders.enumerated()), id: \.offset) { _, label in
                     Text(label)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(RecuraColors.textMuted)
