@@ -443,9 +443,6 @@ struct SubscriptionDetailView: View {
                                     Text(share.participantName)
                                         .font(.subheadline.weight(.medium))
                                         .foregroundStyle(share.isActive ? RecuraColors.text : RecuraColors.textMuted)
-                                    if share.linkedUserId != nil {
-                                        StatusPill(text: "shares_linked_badge", tone: .accent)
-                                    }
                                     if !share.isActive {
                                         StatusPill(text: "shares_inactive_badge", tone: .neutral)
                                     }

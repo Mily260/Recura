@@ -12,17 +12,23 @@ final class AuthRepository: Sendable {
     private let sessionStore: SessionStorage
     private let deviceNameProvider: @Sendable () -> String
     private let onClearUserCache: @Sendable () async -> Void
+    private let onSaveUserProfile: @Sendable (UserProfileDTO) async -> Void
+    private let onLoadUserProfile: @Sendable () async -> UserProfileDTO?
 
     init(
         apiClient: RecuraAPIClient,
         sessionStore: SessionStorage,
         deviceNameProvider: @escaping @Sendable () -> String,
-        onClearUserCache: @escaping @Sendable () async -> Void = {}
+        onClearUserCache: @escaping @Sendable () async -> Void = {},
+        onSaveUserProfile: @escaping @Sendable (UserProfileDTO) async -> Void = { _ in },
+        onLoadUserProfile: @escaping @Sendable () async -> UserProfileDTO? = { nil }
     ) {
         self.apiClient = apiClient
         self.sessionStore = sessionStore
         self.deviceNameProvider = deviceNameProvider
         self.onClearUserCache = onClearUserCache
+        self.onSaveUserProfile = onSaveUserProfile
+        self.onLoadUserProfile = onLoadUserProfile
     }
 
     func currentServerConfig() -> ServerConfig? {
@@ -65,7 +71,23 @@ final class AuthRepository: Sendable {
         else {
             return nil
         }
-        return try await apiClient.send(method: "GET", path: "/api/v1/auth/me", authenticated: true)
+        let profile: UserProfileDTO = try await apiClient.send(method: "GET", path: "/api/v1/auth/me", authenticated: true)
+        await onSaveUserProfile(profile)
+        return profile
+    }
+
+    func loadCachedUserProfile() async -> UserProfileDTO? {
+        guard let tokens = sessionStore.currentTokens(),
+              !tokens.accessToken.isEmpty,
+              !tokens.refreshToken.isEmpty
+        else {
+            return nil
+        }
+        return await onLoadUserProfile()
+    }
+
+    func saveCachedUserProfile(_ profile: UserProfileDTO) async {
+        await onSaveUserProfile(profile)
     }
 
     func login(email: String, password: String) async throws -> UserProfileDTO {
@@ -140,6 +162,7 @@ final class AuthRepository: Sendable {
     private func persistAuth(_ response: AuthResponseDTO) async -> UserProfileDTO {
         await onClearUserCache()
         sessionStore.saveTokens(SessionTokens(accessToken: response.accessToken, refreshToken: response.refreshToken))
+        await onSaveUserProfile(response.user)
         return response.user
     }
 }
@@ -150,7 +173,10 @@ final class OidcWebAuthLauncher: NSObject, ASWebAuthenticationPresentationContex
     private var activeSession: ASWebAuthenticationSession?
 
     func start(loginURL: URL) async -> OidcCallbackResult? {
-        await withCheckedContinuation { continuation in
+        guard UIApplication.shared.connectedScenes.contains(where: { $0 is UIWindowScene }) else {
+            return .failure(error: "oidc_launch_failed")
+        }
+        return await withCheckedContinuation { continuation in
             let session = ASWebAuthenticationSession(
                 url: loginURL,
                 callbackURLScheme: OidcCallbackParser.callbackScheme
@@ -184,6 +210,12 @@ final class OidcWebAuthLauncher: NSObject, ASWebAuthenticationPresentationContex
         if let keyWindow = scenes.flatMap(\.windows).first(where: \.isKeyWindow) {
             return keyWindow
         }
-        return ASPresentationAnchor(windowScene: scenes[0])
+        if let firstWindow = scenes.flatMap(\.windows).first {
+            return firstWindow
+        }
+        if let firstScene = scenes.first {
+            return ASPresentationAnchor(windowScene: firstScene)
+        }
+        preconditionFailure("OidcWebAuthLauncher requires an active UIWindowScene")
     }
 }

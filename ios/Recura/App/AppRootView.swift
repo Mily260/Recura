@@ -109,7 +109,10 @@ struct AuthenticatedRootHost: View {
             syncWidgetAndReminders()
         }
         .onChange(of: privacyMode) { _, _ in
-            ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode)
+            ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode || biometricLockEnabled)
+        }
+        .onChange(of: biometricLockEnabled) { _, _ in
+            ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode || biometricLockEnabled)
         }
         .onChange(of: localRemindersEnabled) { _, _ in
             syncWidgetAndReminders()
@@ -120,7 +123,7 @@ struct AuthenticatedRootHost: View {
     }
 
     private func syncWidgetAndReminders() {
-        ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode)
+        ledgerStore.publishWidgetSnapshot(privacyMode: privacyMode || biometricLockEnabled)
         let enabled = localRemindersEnabled
         let notifyTime = user.notifyTimeLocal
         let subs = ledgerStore.subscriptions
@@ -264,6 +267,7 @@ struct AppRootView: View {
         }
         .onAppear {
             adaptiveNav.syncForSizeClassChange(isRegular: isRegularWidth)
+            consumePendingDeepLinkIfAny()
         }
         .onChange(of: horizontalSizeClass) { _, newValue in
             adaptiveNav.syncForSizeClassChange(isRegular: newValue == .regular)
@@ -279,17 +283,21 @@ struct AppRootView: View {
                 adaptiveNav.hasExplicitSettingsSelection = !newPath.isEmpty
             }
         }
-        .onChange(of: deepLinkedSubscriptionId) { _, newId in
-            guard let subId = newId else { return }
-            if isRegularWidth {
-                selectedTab = .subscriptions
-                adaptiveNav.selectSubscription(subId, isRegular: true)
-            } else {
-                selectedTab = .dashboard
-                dashboardPath = [subId]
-            }
-            deepLinkedSubscriptionId = nil
+        .onChange(of: deepLinkedSubscriptionId) { _, _ in
+            consumePendingDeepLinkIfAny()
         }
+    }
+
+    private func consumePendingDeepLinkIfAny() {
+        guard let subId = deepLinkedSubscriptionId else { return }
+        if isRegularWidth {
+            selectedTab = .subscriptions
+            adaptiveNav.selectSubscription(subId, isRegular: true)
+        } else {
+            selectedTab = .dashboard
+            dashboardPath = [subId]
+        }
+        deepLinkedSubscriptionId = nil
     }
 
     @ViewBuilder

@@ -2541,6 +2541,22 @@
         }
       }
     },
+    "data_import_too_large": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected backup file could not be read or exceeds the 5 MB limit."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać wybranego pliku lub przekracza on limit 5 MB."
+          }
+        }
+      }
+    },
     "detail_anchor_date": {
       "extractionState": "stale",
       "localizations": {
@@ -2901,6 +2917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jutro"
+          }
+        }
+      }
+    },
+    "error_forbidden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You do not have permission to perform this action."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak uprawnień do wykonania tej operacji."
           }
         }
       }
@@ -4115,23 +4147,6 @@
         }
       }
     },
-    "notifications_email_override_placeholder": {
-      "extractionState": "stale",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recipient email (leave blank for account email)"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adres e-mail (puste = e-mail konta)"
-          }
-        }
-      }
-    },
     "notifications_empty_body": {
       "localizations": {
         "en": {
@@ -4277,6 +4292,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatyczne podsumowania"
+          }
+        }
+      }
+    },
+    "notifications_summary_load_error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load summary preferences from the server."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się pobrać ustawień podsumowań z serwera."
           }
         }
       }
@@ -7134,22 +7165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nieaktywny"
-          }
-        }
-      }
-    },
-    "shares_linked_badge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Linked account"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Powiązane konto"
           }
         }
       }

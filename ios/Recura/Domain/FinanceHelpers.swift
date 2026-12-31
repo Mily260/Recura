@@ -310,7 +310,7 @@ enum FinanceCalculations {
 
         if totalPct > hundred {
             validationError = validationError ?? .percentageTotalExceeded
-        } else if roundedFull > 0 {
+        } else {
             let pctAmount = roundMoney(roundedFull * totalPct / hundred)
             if totalFixed + pctAmount > roundedFull {
                 validationError = validationError ?? .combinedSharesExceedAmount

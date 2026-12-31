@@ -542,7 +542,7 @@ struct AnalyticsView: View {
 
                         Spacer()
 
-                        Text(percentText(item.percentage.value))
+                        Text(BillingFormatters.percent(item.percentage.value))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(RecuraColors.textMuted)
 
@@ -806,13 +806,5 @@ struct AnalyticsView: View {
 
     private func fullMonthLabel(_ ym: String) -> String {
         YearMonth(isoString: ym)?.localizedTitle() ?? ym
-    }
-
-    private func percentText(_ value: Decimal) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
-        return "\(formatter.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)")%"
     }
 }

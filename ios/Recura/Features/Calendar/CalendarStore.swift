@@ -22,6 +22,8 @@ final class CalendarStore {
     private let repository: LedgerRepository
     private let cacheStore: RecuraCacheStore
     private var hasLoadedInitial = false
+    private var monthRefreshGeneration = 0
+    private var activeMonthTask: Task<Void, Never>?
 
     init(apiClient: RecuraAPIClient, cacheStore: RecuraCacheStore) {
         self.repository = LedgerRepository(apiClient: apiClient)
@@ -60,28 +62,45 @@ final class CalendarStore {
     }
 
     func refreshMonth(_ month: YearMonth) async {
+        activeMonthTask?.cancel()
+        monthRefreshGeneration += 1
+        let generation = monthRefreshGeneration
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
 
-        do {
-            let loaded = try await repository.fetchCalendar(month: month)
-            let now = Date()
-            if selectedMonth == month {
-                calendar = loaded
-                lastSyncedAt = now
-                isOffline = false
+        let task = Task { @MainActor in
+            defer {
+                if monthRefreshGeneration == generation {
+                    isLoading = false
+                    activeMonthTask = nil
+                }
             }
-            cacheStore.save(key: Self.monthCacheKey(month), value: loaded, syncedAt: now)
-        } catch let error as APIError {
-            if error == .serverUnreachable {
+            do {
+                let loaded = try await repository.fetchCalendar(month: month)
+                guard !Task.isCancelled else { return }
+                let now = Date()
+                if selectedMonth == month && monthRefreshGeneration == generation {
+                    calendar = loaded
+                    lastSyncedAt = now
+                    isOffline = false
+                }
+                cacheStore.save(key: Self.monthCacheKey(month), value: loaded, syncedAt: now)
+            } catch is CancellationError {
+                return
+            } catch let error as APIError {
+                guard monthRefreshGeneration == generation else { return }
+                if error == .serverUnreachable {
+                    isOffline = true
+                } else if error != .sessionExpired {
+                    errorMessage = mapError(error)
+                }
+            } catch {
+                guard monthRefreshGeneration == generation else { return }
                 isOffline = true
-            } else if error != .sessionExpired {
-                errorMessage = mapError(error)
             }
-        } catch {
-            isOffline = true
         }
+        activeMonthTask = task
+        await task.value
     }
 
     func refreshForecast() async {

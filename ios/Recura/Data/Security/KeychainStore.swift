@@ -74,11 +74,17 @@ final class KeychainSessionStore: SessionStorage, @unchecked Sendable {
     func saveTokens(_ tokens: SessionTokens) {
         lock.withLock {
             guard let data = try? JSONEncoder().encode(tokens) else { return }
-            _ = SecItemDelete(baseKeychainQuery() as CFDictionary)
-            var attributes = baseKeychainQuery()
-            attributes[kSecValueData as String] = data
-            attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            _ = SecItemAdd(attributes as CFDictionary, nil)
+            let query = baseKeychainQuery()
+            let updateAttributes: [String: Any] = [
+                kSecValueData as String: data,
+                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            ]
+            let updateStatus = SecItemUpdate(query as CFDictionary, updateAttributes as CFDictionary)
+            if updateStatus == errSecItemNotFound {
+                var addAttributes = query
+                addAttributes.merge(updateAttributes) { _, new in new }
+                _ = SecItemAdd(addAttributes as CFDictionary, nil)
+            }
         }
     }
 

@@ -137,13 +137,16 @@ enum BillingFormatters {
         return formatter.string(from: foundationDate)
     }
 
-    static func percentChange(_ value: Decimal) -> String {
-        let sign = value > 0 ? "+" : ""
+    static func percent(_ value: Decimal) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = 1
-        let num = formatter.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)"
-        return "\(sign)\(num)%"
+        return "\(formatter.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)")%"
+    }
+
+    static func percentChange(_ value: Decimal) -> String {
+        let sign = value > 0 ? "+" : ""
+        return "\(sign)\(percent(value))"
     }
 }

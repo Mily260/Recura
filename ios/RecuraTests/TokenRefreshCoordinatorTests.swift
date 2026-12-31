@@ -53,17 +53,17 @@ struct TokenRefreshCoordinatorTests {
                 #expect(token == "refresh-1")
                 _ = await callCount.increment()
                 try? await Task.sleep(for: .milliseconds(30))
-                return SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2")
+                return .success(SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2"))
             }
         )
 
-        let results = await withTaskGroup(of: SessionTokens?.self) { group in
+        let results = await withTaskGroup(of: RefreshOutcome.self) { group in
             for _ in 0..<8 {
                 group.addTask {
                     await coordinator.refreshIfNeeded(failedAccessToken: "expired-access")
                 }
             }
-            var collected: [SessionTokens?] = []
+            var collected: [RefreshOutcome] = []
             for await item in group {
                 collected.append(item)
             }
@@ -71,7 +71,7 @@ struct TokenRefreshCoordinatorTests {
         }
 
         #expect(await callCount.value == 1)
-        #expect(results.allSatisfy { $0 == SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2") })
+        #expect(results.allSatisfy { $0 == .success(SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2")) })
         #expect(store.currentTokens() == SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2"))
     }
 
@@ -85,13 +85,13 @@ struct TokenRefreshCoordinatorTests {
             sessionStore: store,
             refreshExecutor: { _ in
                 _ = await callCount.increment()
-                return nil
+                return .unauthorized
             }
         )
 
         let result = await coordinator.refreshIfNeeded(failedAccessToken: "stale-access")
         #expect(await callCount.value == 0)
-        #expect(result == SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2"))
+        #expect(result == .success(SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2")))
     }
 
     @Test func clearsTokensAndNotifiesExpiryWhenRefreshFails() async {
@@ -102,14 +102,128 @@ struct TokenRefreshCoordinatorTests {
 
         let coordinator = TokenRefreshCoordinator(
             sessionStore: store,
-            refreshExecutor: { _ in nil },
+            refreshExecutor: { _ in .unauthorized },
             onSessionExpired: { _ = await expiredCount.increment() }
         )
 
         let result = await coordinator.refreshIfNeeded(failedAccessToken: "expired-access")
-        #expect(result == nil)
+        #expect(result == .unauthorized)
         #expect(store.currentTokens() == nil)
         #expect(await expiredCount.value == 1)
+    }
+
+    @Test func preservesTokensOnTransientRefreshFailure() async {
+        let initial = SessionTokens(accessToken: "expired-access", refreshToken: "refresh-1")
+        let store = InMemorySessionStore(
+            serverConfig: ServerConfig(baseUrl: "https://recura.mojdom.pl", allowLanHttp: false),
+            tokens: initial
+        )
+        let expiredCount = Counter()
+
+        let coordinator = TokenRefreshCoordinator(
+            sessionStore: store,
+            refreshExecutor: { _ in .transientFailure },
+            onSessionExpired: { _ = await expiredCount.increment() }
+        )
+
+        let outcome = await coordinator.refreshIfNeeded(failedAccessToken: "expired-access")
+        #expect(outcome == .transientFailure)
+        #expect(store.currentTokens() == initial)
+        #expect(await expiredCount.value == 0)
+
+        let transport503 = StubTransport { request in
+            let url = try #require(request.url)
+            let code = url.path == "/api/v1/auth/refresh" ? 503 : 401
+            let resp = HTTPURLResponse(url: url, statusCode: code, httpVersion: nil, headerFields: nil)!
+            return (Data("{}".utf8), resp)
+        }
+        let client503 = RecuraAPIClient(sessionStore: store, transport: transport503, deviceNameProvider: { "iPhone Test" })
+        do {
+            let _: UserProfileDTO = try await client503.send(method: "GET", path: "/api/v1/auth/me")
+            Issue.record("Expected serverUnreachable error on 503 refresh")
+        } catch let error as APIError {
+            #expect(error == .serverUnreachable)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(store.currentTokens() == initial)
+
+        let transportIO = StubTransport { request in
+            let url = try #require(request.url)
+            if url.path == "/api/v1/auth/refresh" {
+                throw URLError(.notConnectedToInternet)
+            }
+            let resp = HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (Data("{}".utf8), resp)
+        }
+        let clientIO = RecuraAPIClient(sessionStore: store, transport: transportIO, deviceNameProvider: { "iPhone Test" })
+        do {
+            let _: UserProfileDTO = try await clientIO.send(method: "GET", path: "/api/v1/auth/me")
+            Issue.record("Expected serverUnreachable error on IO refresh failure")
+        } catch let error as APIError {
+            #expect(error == .serverUnreachable)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(store.currentTokens() == initial)
+    }
+
+    @Test func doesNotResurrectSessionWhenLoggedOutDuringInFlightRefresh() async {
+        let store = InMemorySessionStore(
+            tokens: SessionTokens(accessToken: "expired-access", refreshToken: "refresh-1")
+        )
+        let expiredCount = Counter()
+
+        let coordinator = TokenRefreshCoordinator(
+            sessionStore: store,
+            refreshExecutor: { _ in
+                store.clearTokens()
+                return .success(SessionTokens(accessToken: "fresh-access", refreshToken: "refresh-2"))
+            },
+            onSessionExpired: { _ = await expiredCount.increment() }
+        )
+
+        let outcome = await coordinator.refreshIfNeeded(failedAccessToken: "expired-access")
+        #expect(outcome == .unauthorized)
+        #expect(store.currentTokens() == nil)
+        #expect(await expiredCount.value == 0)
+    }
+
+    @Test func maps403ToForbiddenAndBlocksRedirects() async throws {
+        let store = InMemorySessionStore(
+            serverConfig: ServerConfig(baseUrl: "https://recura.mojdom.pl", allowLanHttp: false),
+            tokens: SessionTokens(accessToken: "valid", refreshToken: "refresh-1")
+        )
+        let transport = StubTransport { request in
+            let url = try #require(request.url)
+            let resp = HTTPURLResponse(url: url, statusCode: 403, httpVersion: nil, headerFields: nil)!
+            return (Data("{}".utf8), resp)
+        }
+        let client = RecuraAPIClient(sessionStore: store, transport: transport, deviceNameProvider: { "iPhone Test" })
+        do {
+            let _: [AdminOidcProviderDTO] = try await client.send(method: "GET", path: "/api/v1/admin/oidc/providers")
+            Issue.record("Expected forbidden error on 403")
+        } catch let error as APIError {
+            #expect(error == .forbidden)
+        }
+
+        let delegate = NoRedirectDelegate()
+        let session = URLSession(configuration: .ephemeral)
+        let redirectURL = try #require(URL(string: "https://evil.example/steal"))
+        let response = HTTPURLResponse(url: redirectURL, statusCode: 302, httpVersion: nil, headerFields: nil)!
+        let task = session.dataTask(with: redirectURL)
+        let returnedRequest: URLRequest? = await withCheckedContinuation { continuation in
+            delegate.urlSession(
+                session,
+                task: task,
+                willPerformHTTPRedirection: response,
+                newRequest: URLRequest(url: redirectURL)
+            ) { req in
+                continuation.resume(returning: req)
+            }
+        }
+        #expect(returnedRequest == nil)
+        session.invalidateAndCancel()
     }
 
     @Test func apiClientRetriesOnceWithRotatedAccessTokenOn401() async throws {

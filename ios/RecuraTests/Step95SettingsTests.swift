@@ -108,11 +108,54 @@ struct Step95SettingsTests {
             ) == nil
         )
 
+        // Reject LAN HTTP issuer, accept loopback HTTP issuer
+        #expect(
+            SettingsValidators.buildOidcProviderRequest(
+                slug: "lan", displayName: "LAN", issuer: "http://192.168.1.10:9000",
+                clientId: "cid", clientSecret: "", clearClientSecret: false,
+                scopes: "openid", isEnabled: true, autoRegister: true
+            ) == nil
+        )
+        #expect(
+            SettingsValidators.buildOidcProviderRequest(
+                slug: "local", displayName: "Local", issuer: "http://localhost:8080/realms/recura",
+                clientId: "cid", clientSecret: "", clearClientSecret: false,
+                scopes: "openid", isEnabled: true, autoRegister: true
+            ) != nil
+        )
+
         let rawBackup = Data("{\"version\":1,\"subscriptions\":[]}".utf8)
         let wrapped = try #require(SettingsValidators.wrapImportBackupJson(rawDocumentData: rawBackup, mode: "Merge"))
         let obj = try #require(JSONSerialization.jsonObject(with: wrapped) as? [String: Any])
         #expect(obj["mode"] as? String == "Merge")
         #expect((obj["data"] as? [String: Any])?["version"] as? Int == 1)
         #expect(SettingsValidators.wrapImportBackupJson(rawDocumentData: Data("[]".utf8), mode: "Merge") == nil)
+    }
+
+    @Test func masksWebhookSecretsAndEnforcesImportFileSizeLimit() throws {
+        let discord = SettingsValidators.maskWebhookUrlForDisplay(
+            "https://discord.com/api/webhooks/123456/super-secret-token"
+        )
+        #expect(discord.hasPrefix("https://discord.com/"))
+        #expect(!discord.contains("super-secret-token"))
+
+        let telegram = SettingsValidators.maskWebhookUrlForDisplay(
+            "https://user:pass@api.telegram.org/bot12345:AAHsecret/sendMessage?token=xyz"
+        )
+        #expect(!telegram.contains("user:pass"))
+        #expect(!telegram.contains("AAHsecret"))
+        #expect(!telegram.contains("xyz"))
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let okFile = dir.appendingPathComponent("ok.json")
+        try Data("0123456789".utf8).write(to: okFile)
+        #expect(SettingsValidators.readDataWithLimit(from: okFile, maxBytes: 10) == Data("0123456789".utf8))
+
+        let bigFile = dir.appendingPathComponent("big.json")
+        try Data("01234567890".utf8).write(to: bigFile)
+        #expect(SettingsValidators.readDataWithLimit(from: bigFile, maxBytes: 10) == nil)
     }
 }

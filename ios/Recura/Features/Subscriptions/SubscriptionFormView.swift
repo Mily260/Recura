@@ -204,7 +204,7 @@ struct SubscriptionFormView: View {
 
                     DatePicker(
                         "detail_anchor_date",
-                        selection: calendarDateBinding(
+                        selection: CalendarDate.binding(
                             get: { draft.billingAnchorDate },
                             set: { draft.billingAnchorDate = $0 }
                         ),
@@ -214,7 +214,7 @@ struct SubscriptionFormView: View {
                     if draft.status.caseInsensitiveCompare("Trial") == .orderedSame {
                         DatePicker(
                             "detail_trial_end",
-                            selection: calendarDateBinding(
+                            selection: CalendarDate.binding(
                                 get: { draft.trialEndDate ?? draft.billingAnchorDate },
                                 set: { draft.trialEndDate = $0 }
                             ),
@@ -235,7 +235,7 @@ struct SubscriptionFormView: View {
 
                         DatePicker(
                             "form_promo_ends_on",
-                            selection: calendarDateBinding(
+                            selection: CalendarDate.binding(
                                 get: { draft.promoEndsOn ?? .today() },
                                 set: { draft.promoEndsOn = $0 }
                             ),
@@ -284,7 +284,7 @@ struct SubscriptionFormView: View {
                     if draft.contractEndDate != nil {
                         DatePicker(
                             "contract_end_date_label",
-                            selection: calendarDateBinding(
+                            selection: CalendarDate.binding(
                                 get: { draft.contractEndDate ?? .today() },
                                 set: { draft.contractEndDate = $0 }
                             ),
@@ -426,21 +426,6 @@ struct SubscriptionFormView: View {
                 dismiss()
             }
         }
-    }
-
-    private func calendarDateBinding(
-        get: @escaping () -> CalendarDate,
-        set: @escaping (CalendarDate) -> Void
-    ) -> Binding<Date> {
-        Binding(
-            get: { get().toDate() ?? Date() },
-            set: { newDate in
-                let comps = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: newDate)
-                if let parsed = CalendarDate(year: comps.year ?? 2026, month: comps.month ?? 1, day: comps.day ?? 1) {
-                    set(parsed)
-                }
-            }
-        )
     }
 
     private func statusTitleKey(_ status: String) -> LocalizedStringKey {

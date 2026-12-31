@@ -487,7 +487,13 @@ private struct ICalFeedSheet: View {
 
                         HStack(spacing: 10) {
                             Button {
-                                UIPasteboard.general.string = fullUrl
+                                UIPasteboard.general.setItems(
+                                    [["public.utf8-plain-text": fullUrl]],
+                                    options: [
+                                        .localOnly: true,
+                                        .expirationDate: Date().addingTimeInterval(120),
+                                    ]
+                                )
                                 copied = true
                             } label: {
                                 Label(copied ? "action_copied" : "action_copy_url", systemImage: copied ? "checkmark" : "doc.on.doc")

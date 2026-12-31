@@ -132,7 +132,7 @@ private struct RecuraWidgetEntryView: View {
                 }
             } else {
                 Spacer()
-                Text("Open Recura to sync")
+                Text("widget_open_to_sync")
                     .font(.caption)
                     .foregroundStyle(WidgetPalette.secondary)
             }
@@ -201,7 +201,7 @@ private struct RecuraWidgetEntryView: View {
                     .foregroundStyle(WidgetPalette.accent)
                     .widgetAccentable()
                 Spacer()
-                Text("Open Recura to sync")
+                Text("widget_open_to_sync")
                     .font(.subheadline)
                     .foregroundStyle(WidgetPalette.secondary)
                 Spacer()
@@ -280,7 +280,7 @@ struct UpcomingSpendWidget: Widget {
             RecuraWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Recura")
-        .description("Monthly subscription spend and upcoming charges.")
+        .description("widget_description")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }

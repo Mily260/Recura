@@ -393,7 +393,7 @@ struct SubscriptionsView: View {
 
                     if !privacyMode {
                         StatusPill(
-                            text: LocalizedStringKey("-\(percentText(result.savingsPercent.value))"),
+                            text: LocalizedStringKey("-\(BillingFormatters.percent(result.savingsPercent.value))"),
                             tone: .accent
                         )
                     }
@@ -547,14 +547,6 @@ struct SubscriptionsView: View {
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-    }
-
-    private func percentText(_ value: Decimal) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
-        return "\(formatter.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)")%"
     }
 
     private func statusTone(_ status: String) -> StatusPill.Tone {

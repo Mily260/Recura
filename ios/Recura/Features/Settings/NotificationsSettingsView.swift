@@ -42,31 +42,39 @@ struct NotificationsSettingsView: View {
             .listRowBackground(RecuraColors.surface)
 
             Section {
+                if store.summaryPreferencesLoadFailed {
+                    Label("notifications_summary_load_error", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(RecuraColors.danger)
+                }
+
                 Toggle(
                     "notifications_monthly_summary_toggle",
                     isOn: Binding(
-                        get: { store.summaryPreferences.monthlySummaryEnabled },
+                        get: { store.summaryPreferences?.monthlySummaryEnabled ?? false },
                         set: { newValue in
+                            guard let current = store.summaryPreferences else { return }
                             Task {
                                 await store.updateSummaryPreferences(
                                     monthly: newValue,
-                                    yearly: store.summaryPreferences.yearlySummaryEnabled
+                                    yearly: current.yearlySummaryEnabled
                                 )
                             }
                         }
                     )
                 )
                 .tint(RecuraColors.accent)
-                .disabled(store.isSavingSummaryPreferences)
+                .disabled(store.isSavingSummaryPreferences || store.summaryPreferences == nil)
 
                 Toggle(
                     "notifications_yearly_summary_toggle",
                     isOn: Binding(
-                        get: { store.summaryPreferences.yearlySummaryEnabled },
+                        get: { store.summaryPreferences?.yearlySummaryEnabled ?? false },
                         set: { newValue in
+                            guard let current = store.summaryPreferences else { return }
                             Task {
                                 await store.updateSummaryPreferences(
-                                    monthly: store.summaryPreferences.monthlySummaryEnabled,
+                                    monthly: current.monthlySummaryEnabled,
                                     yearly: newValue
                                 )
                             }
@@ -74,7 +82,7 @@ struct NotificationsSettingsView: View {
                     )
                 )
                 .tint(RecuraColors.accent)
-                .disabled(store.isSavingSummaryPreferences)
+                .disabled(store.isSavingSummaryPreferences || store.summaryPreferences == nil)
             } header: {
                 Text("notifications_summaries_section")
             } footer: {
@@ -191,11 +199,10 @@ struct NotificationsSettingsView: View {
     private func channelSubtitle(_ channel: NotificationChannelDTO) -> String {
         switch channel.type {
         case "Email":
-            let cfg = SettingsValidators.parseEmailConfig(channel.configJson)
-            return cfg.email ?? String(localized: "notifications_email_default")
+            return String(localized: "notifications_email_default")
         case "Webhook":
             let cfg = SettingsValidators.parseWebhookConfig(channel.configJson)
-            return cfg.url
+            return SettingsValidators.maskWebhookUrlForDisplay(cfg.url)
         default:
             return channel.type
         }
@@ -209,7 +216,6 @@ private struct NotificationChannelEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var channelType: String
     @State private var isEnabled: Bool
-    @State private var emailOverride: String
     @State private var webhookUrl: String
     @State private var webhookPreset: String
     @State private var webhookChatId: String
@@ -224,24 +230,14 @@ private struct NotificationChannelEditorSheet: View {
         _channelType = State(initialValue: type)
         _isEnabled = State(initialValue: editing?.isEnabled ?? true)
 
-        if let editing, editing.type == "Email" {
-            let cfg = SettingsValidators.parseEmailConfig(editing.configJson)
-            _emailOverride = State(initialValue: cfg.email ?? "")
-            _webhookUrl = State(initialValue: "")
-            _webhookPreset = State(initialValue: "Generic")
-            _webhookChatId = State(initialValue: "")
-            _webhookToken = State(initialValue: "")
-            _hasStoredToken = State(initialValue: false)
-        } else if let editing, editing.type == "Webhook" {
+        if let editing, editing.type == "Webhook" {
             let cfg = SettingsValidators.parseWebhookConfig(editing.configJson)
-            _emailOverride = State(initialValue: "")
             _webhookUrl = State(initialValue: cfg.url)
             _webhookPreset = State(initialValue: cfg.preset)
             _webhookChatId = State(initialValue: cfg.chatId ?? "")
             _webhookToken = State(initialValue: "")
             _hasStoredToken = State(initialValue: cfg.hasToken)
         } else {
-            _emailOverride = State(initialValue: "")
             _webhookUrl = State(initialValue: "")
             _webhookPreset = State(initialValue: "Generic")
             _webhookChatId = State(initialValue: "")
@@ -278,10 +274,9 @@ private struct NotificationChannelEditorSheet: View {
 
                 if channelType == "Email" {
                     Section("Email") {
-                        TextField("notifications_email_override_placeholder", text: $emailOverride)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                        Text("notifications_email_default")
+                            .font(.subheadline)
+                            .foregroundStyle(RecuraColors.textSecondary)
                     }
                     .listRowBackground(RecuraColors.surface)
                 } else {
@@ -346,7 +341,7 @@ private struct NotificationChannelEditorSheet: View {
         invalidInput = false
         let configJson: String
         if channelType == "Email" {
-            configJson = SettingsValidators.buildEmailConfigJson(email: emailOverride)
+            configJson = SettingsValidators.buildEmailConfigJson(email: nil)
         } else {
             guard let built = SettingsValidators.buildWebhookConfigJson(
                 url: webhookUrl,

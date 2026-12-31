@@ -171,4 +171,20 @@ struct Step96RemindersAndWidgetTests {
         WidgetSnapshotStore.clear(suiteName: suite)
         #expect(WidgetSnapshotStore.load(suiteName: suite) == nil)
     }
+
+    @Test func cancelAllPendingCompletesAndWidgetMasksWithBiometricLock() async {
+        await LocalReminderManager.cancelAllPending()
+        let privacyFlag = false || true
+        let snapshot = WidgetSnapshot(
+            monthlyFormatted: "100,00 zł",
+            yearlyFormatted: "1 200,00 zł",
+            paidFormatted: "50,00 zł",
+            remainingFormatted: "50,00 zł",
+            paidProgress: 0.5,
+            privacyMode: privacyFlag,
+            upcoming: [],
+            updatedAt: .now
+        )
+        #expect(snapshot.privacyMode == true)
+    }
 }

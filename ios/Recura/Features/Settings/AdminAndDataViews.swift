@@ -36,7 +36,13 @@ struct ApiTokensSettingsView: View {
 
                         HStack(spacing: 12) {
                             Button(copiedToken ? "action_copied" : "action_copy_token") {
-                                UIPasteboard.general.string = plaintext
+                                UIPasteboard.general.setItems(
+                                    [["public.utf8-plain-text": plaintext]],
+                                    options: [
+                                        .localOnly: true,
+                                        .expirationDate: Date().addingTimeInterval(120),
+                                    ]
+                                )
                                 copiedToken = true
                             }
                             .font(.footnote.weight(.semibold))
@@ -468,10 +474,11 @@ struct DataPortabilityView: View {
     @State private var showImporter = false
     @State private var pendingReplaceData: Data?
     @State private var localMessage: String?
+    @State private var localError: String?
 
     var body: some View {
         List {
-            if let error = store.errorMessage {
+            if let error = localError ?? store.errorMessage {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
@@ -588,11 +595,13 @@ struct DataPortabilityView: View {
         .onAppear {
             store.clearMessages()
             localMessage = nil
+            localError = nil
         }
     }
 
     private func triggerExportJson() async {
         localMessage = nil
+        localError = nil
         guard let data = await store.exportJsonBackup() else { return }
         exportDocument = ExportedDataDocument(data: data)
         exportContentType = .json
@@ -602,6 +611,7 @@ struct DataPortabilityView: View {
 
     private func triggerExportCsv(dataset: String, filename: String) async {
         localMessage = nil
+        localError = nil
         guard let data = await store.exportCsv(dataset: dataset) else { return }
         exportDocument = ExportedDataDocument(data: data)
         exportContentType = .commaSeparatedText
@@ -611,15 +621,26 @@ struct DataPortabilityView: View {
 
     private func handleImportedFile(_ result: Result<[URL], Error>) {
         localMessage = nil
+        localError = nil
         guard case .success(let urls) = result, let url = urls.first else { return }
-        let accessed = url.startAccessingSecurityScopedResource()
-        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else { return }
+        let mode = importMode
+        Task {
+            let readResult = await Task.detached(priority: .userInitiated) { () -> Data? in
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                return SettingsValidators.readDataWithLimit(from: url)
+            }.value
 
-        if importMode == "Replace" {
-            pendingReplaceData = data
-        } else {
-            Task { await store.importJsonBackup(rawFileData: data, mode: "Merge") }
+            guard let data = readResult else {
+                localError = String(localized: "data_import_too_large")
+                return
+            }
+
+            if mode == "Replace" {
+                pendingReplaceData = data
+            } else {
+                await store.importJsonBackup(rawFileData: data, mode: "Merge")
+            }
         }
     }
 }

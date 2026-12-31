@@ -32,6 +32,7 @@ final class RecuraCacheStore {
         static let subscriptions = "subscriptions"
         static let categories = "categories"
         static let paymentMethods = "paymentMethods"
+        static let userProfile = "userProfile"
     }
 
     private let container: ModelContainer

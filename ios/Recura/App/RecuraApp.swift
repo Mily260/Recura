@@ -15,9 +15,21 @@ struct RecuraApp: App {
         let cache = RecuraCacheStore()
         let sessionController = SessionController(
             onClearUserCache: {
+                await LocalReminderManager.cancelAllPending()
                 await MainActor.run {
+                    UserDefaults.standard.removeObject(forKey: SessionController.notifyTimeLocalKey)
                     cache.clearAll()
                     WidgetSnapshotStore.clear()
+                }
+            },
+            onSaveUserProfile: { profile in
+                await MainActor.run {
+                    cache.save(key: RecuraCacheStore.Key.userProfile, value: profile)
+                }
+            },
+            onLoadUserProfile: {
+                await MainActor.run {
+                    cache.decode(RecuraCacheStore.Key.userProfile)
                 }
             }
         )
@@ -25,20 +37,22 @@ struct RecuraApp: App {
         _session = State(initialValue: sessionController)
 
         LocalReminderManager.registerBackgroundTask {
-            await MainActor.run {
+            let context = await MainActor.run { () -> (Bool, String, [SubscriptionDTO], [PaymentMethodDTO]) in
                 let enabled = UserDefaults.standard.bool(forKey: "recura.localRemindersEnabled")
-                guard enabled else { return }
+                let notifyTime = UserDefaults.standard.string(forKey: SessionController.notifyTimeLocalKey) ?? "09:00:00"
+                let hasTokens = KeychainSessionStore().currentTokens() != nil
                 let snapshot = cache.loadSnapshot()
-                Task {
-                    await LocalReminderManager.syncReminders(
-                        enabled: true,
-                        notifyTimeLocal: "09:00:00",
-                        subscriptions: snapshot.subscriptions,
-                        paymentMethods: snapshot.paymentMethods,
-                        cacheStore: cache
-                    )
-                }
+                return (enabled && hasTokens, notifyTime, snapshot.subscriptions, snapshot.paymentMethods)
             }
+            guard context.0, !context.2.isEmpty, !Task.isCancelled else { return true }
+            await LocalReminderManager.syncReminders(
+                enabled: true,
+                notifyTimeLocal: context.1,
+                subscriptions: context.2,
+                paymentMethods: context.3,
+                cacheStore: cache
+            )
+            return !Task.isCancelled
         }
     }
 
@@ -140,6 +154,12 @@ struct RecuraApp: App {
                         LocalReminderManager.scheduleBackgroundRefresh()
                     }
                 }
+            }
+            .onChange(of: session.route) { _, newRoute in
+                if case .authenticated = newRoute {
+                    return
+                }
+                deepLinkedSubscriptionId = nil
             }
         }
     }

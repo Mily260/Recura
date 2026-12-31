@@ -9,20 +9,25 @@ enum LocalReminderManager {
     private static let sentRemindersCacheKey = "sentLocalReminders"
     private static let lookaheadDays = 7
 
-    static func registerBackgroundTask(onRefresh: @escaping @Sendable () async -> Void) {
+    static func registerBackgroundTask(onRefresh: @escaping @Sendable () async -> Bool) {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: backgroundTaskIdentifier, using: nil) { task in
             guard let refreshTask = task as? BGAppRefreshTask else {
                 task.setTaskCompleted(success: false)
                 return
             }
             let work = Task {
-                await onRefresh()
-                refreshTask.setTaskCompleted(success: true)
+                let success = await onRefresh()
+                refreshTask.setTaskCompleted(success: success && !Task.isCancelled)
             }
             refreshTask.expirationHandler = {
                 work.cancel()
             }
         }
+    }
+
+    static func cancelAllPending() async {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: backgroundTaskIdentifier)
+        await cancelPendingRecuraReminders(center: UNUserNotificationCenter.current())
     }
 
     static func scheduleBackgroundRefresh() {
@@ -52,13 +57,13 @@ enum LocalReminderManager {
         cacheStore: RecuraCacheStore
     ) async {
         let center = UNUserNotificationCenter.current()
-        guard enabled else {
+        guard enabled, !subscriptions.isEmpty else {
             await cancelPendingRecuraReminders(center: center)
             return
         }
 
         let authorized = await requestAuthorization()
-        guard authorized else { return }
+        guard authorized, !Task.isCancelled else { return }
 
         let today = CalendarDate.today()
         let nowTime = LocalTimeOfDay.now()
@@ -80,6 +85,7 @@ enum LocalReminderManager {
             alreadySent: sentKeys
         )
         for reminder in dueNow {
+            if Task.isCancelled { break }
             let content = makeNotificationContent(for: reminder)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
             let request = UNNotificationRequest(
@@ -97,6 +103,7 @@ enum LocalReminderManager {
         var scheduledKeys = sentKeys
         let startDayOffset = (nowTime < preferredTime) ? 0 : 1
         for offset in startDayOffset...lookaheadDays {
+            if Task.isCancelled { break }
             let day = today.addingDays(offset)
             let candidates = LocalReminderEvaluator.evaluateForDay(
                 day: day,
@@ -105,6 +112,7 @@ enum LocalReminderManager {
                 alreadySent: scheduledKeys
             )
             for reminder in candidates {
+                if Task.isCancelled { break }
                 var dateComponents = DateComponents()
                 dateComponents.year = day.year
                 dateComponents.month = day.month
@@ -126,7 +134,9 @@ enum LocalReminderManager {
         }
 
         cacheStore.save(key: sentRemindersCacheKey, value: Array(sentKeys))
-        scheduleBackgroundRefresh()
+        if !Task.isCancelled {
+            scheduleBackgroundRefresh()
+        }
     }
 
     private static func cancelPendingRecuraReminders(center: UNUserNotificationCenter) async {

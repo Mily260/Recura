@@ -387,7 +387,7 @@ struct DashboardView: View {
                     color: RecuraColors.textSecondary
                 )
                 if let util = utilizationPercent {
-                    Text(verbatim: percentText(util))
+                    Text(verbatim: BillingFormatters.percent(util))
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(barColor)
                 }
@@ -563,7 +563,7 @@ struct DashboardView: View {
 
                         Spacer()
 
-                        Text(percentText(item.percentage.value))
+                        Text(BillingFormatters.percent(item.percentage.value))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(RecuraColors.textMuted)
 
@@ -824,14 +824,6 @@ struct DashboardView: View {
         guard total > 0 else { return 0 }
         let quotient = NSDecimalNumber(decimal: spent).dividing(by: NSDecimalNumber(decimal: total))
         return CGFloat(min(max(quotient.doubleValue, 0), 1))
-    }
-
-    private func percentText(_ value: Decimal) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
-        return "\(formatter.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)")%"
     }
 }
 

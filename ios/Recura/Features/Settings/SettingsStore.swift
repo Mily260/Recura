@@ -6,7 +6,8 @@ import Observation
 final class SettingsStore {
     private(set) var notificationConfig = NotificationConfigDTO()
     private(set) var notificationChannels: [NotificationChannelDTO] = []
-    private(set) var summaryPreferences = NotificationSummaryPreferencesDTO()
+    private(set) var summaryPreferences: NotificationSummaryPreferencesDTO?
+    private(set) var summaryPreferencesLoadFailed = false
     private(set) var isSavingSummaryPreferences = false
     private(set) var apiTokens: [ApiTokenDTO] = []
     private(set) var newlyCreatedTokenPlaintext: String?
@@ -105,18 +106,32 @@ final class SettingsStore {
     }
 
     func loadNotifications() async {
-        await runVoidTask {
-            async let bundle = repository.loadNotifications()
-            async let prefs = repository.loadSummaryPreferences()
-            let (loadedBundle, loadedPrefs) = try await (bundle, prefs)
-            notificationConfig = loadedBundle.config
-            notificationChannels = loadedBundle.channels
-            summaryPreferences = loadedPrefs
+        isBusy = true
+        errorMessage = nil
+        statusMessage = nil
+        summaryPreferencesLoadFailed = false
+        defer { isBusy = false }
+
+        do {
+            let bundle = try await repository.loadNotifications()
+            notificationConfig = bundle.config
+            notificationChannels = bundle.channels
+        } catch let error as APIError {
+            errorMessage = mapError(error)
+        } catch {
+            errorMessage = String(localized: "offline_banner_message")
+        }
+
+        do {
+            summaryPreferences = try await repository.loadSummaryPreferences()
+        } catch {
+            summaryPreferences = nil
+            summaryPreferencesLoadFailed = true
         }
     }
 
     func updateSummaryPreferences(monthly: Bool, yearly: Bool) async {
-        let previous = summaryPreferences
+        guard let previous = summaryPreferences else { return }
         let updated = NotificationSummaryPreferencesDTO(
             monthlySummaryEnabled: monthly,
             yearlySummaryEnabled: yearly
@@ -129,6 +144,7 @@ final class SettingsStore {
 
         do {
             summaryPreferences = try await repository.updateSummaryPreferences(updated)
+            summaryPreferencesLoadFailed = false
             statusMessage = String(localized: "settings_saved_feedback")
         } catch let error as APIError {
             summaryPreferences = previous

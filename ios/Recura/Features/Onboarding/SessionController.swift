@@ -57,17 +57,25 @@ final class SessionController {
     private let oidcLauncher = OidcWebAuthLauncher()
     private let expiryStream: AsyncStream<Void>
     private let expiryContinuation: AsyncStream<Void>.Continuation
+    private let clock: @Sendable () -> Date
     private var expiryTask: Task<Void, Never>?
     private var hasBootstrapped = false
+    private var oidcInitiatedAt: Date?
 
+    static let notifyTimeLocalKey = "recura.notifyTimeLocal"
     private static let biometricLockKey = "recura.biometricLockEnabled"
+    private static let oidcFlowTTL: TimeInterval = 10 * 60
 
     init(
         sessionStore: SessionStorage = KeychainSessionStore(),
         transport: HTTPTransport = URLSessionHTTPTransport(),
-        onClearUserCache: @escaping @Sendable () async -> Void = {}
+        onClearUserCache: @escaping @Sendable () async -> Void = {},
+        onSaveUserProfile: @escaping @Sendable (UserProfileDTO) async -> Void = { _ in },
+        onLoadUserProfile: @escaping @Sendable () async -> UserProfileDTO? = { nil },
+        clock: @escaping @Sendable () -> Date = Date.init
     ) {
         self.biometricLockEnabled = UserDefaults.standard.bool(forKey: Self.biometricLockKey)
+        self.clock = clock
         let deviceName = Self.currentDeviceName()
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         self.expiryStream = stream
@@ -86,7 +94,9 @@ final class SessionController {
             apiClient: client,
             sessionStore: sessionStore,
             deviceNameProvider: { deviceName },
-            onClearUserCache: onClearUserCache
+            onClearUserCache: onClearUserCache,
+            onSaveUserProfile: onSaveUserProfile,
+            onLoadUserProfile: onLoadUserProfile
         )
     }
 
@@ -107,6 +117,7 @@ final class SessionController {
 
         do {
             if let user = try await authRepository.restoreSession() {
+                persistNotifyTime(user.notifyTimeLocal)
                 route = .authenticated(
                     serverConfig: server,
                     user: user,
@@ -118,9 +129,30 @@ final class SessionController {
         } catch let error as APIError {
             if error == .invalidCredentials || error == .sessionExpired {
                 await authRepository.clearLocalSession()
+                await enterAuth(serverConfig: server, initialError: error)
+                return
+            }
+            if error == .serverUnreachable,
+               let cachedUser = await authRepository.loadCachedUserProfile() {
+                persistNotifyTime(cachedUser.notifyTimeLocal)
+                route = .authenticated(
+                    serverConfig: server,
+                    user: cachedUser,
+                    isBiometricLocked: biometricLockEnabled && BiometricAuthenticator.isAvailable
+                )
+                return
             }
             await enterAuth(serverConfig: server, initialError: error)
         } catch {
+            if let cachedUser = await authRepository.loadCachedUserProfile() {
+                persistNotifyTime(cachedUser.notifyTimeLocal)
+                route = .authenticated(
+                    serverConfig: server,
+                    user: cachedUser,
+                    isBiometricLocked: biometricLockEnabled && BiometricAuthenticator.isAvailable
+                )
+                return
+            }
             await enterAuth(serverConfig: server, initialError: .serverUnreachable)
         }
     }
@@ -171,6 +203,8 @@ final class SessionController {
 
         do {
             let user = try await authRepository.login(email: email, password: password)
+            oidcInitiatedAt = nil
+            persistNotifyTime(user.notifyTimeLocal)
             route = .authenticated(serverConfig: state.serverConfig, user: user, isBiometricLocked: false)
         } catch let error as APIError {
             state.isBusy = false
@@ -192,6 +226,8 @@ final class SessionController {
 
         do {
             let user = try await authRepository.register(email: email, password: password)
+            oidcInitiatedAt = nil
+            persistNotifyTime(user.notifyTimeLocal)
             route = .authenticated(serverConfig: state.serverConfig, user: user, isBiometricLocked: false)
         } catch let error as APIError {
             state.isBusy = false
@@ -244,12 +280,14 @@ final class SessionController {
             return
         }
 
+        oidcInitiatedAt = clock()
         state.isBusy = true
         state.error = nil
         state.oidcErrorCode = nil
         route = .auth(state)
 
         guard let callback = await oidcLauncher.start(loginURL: loginURL) else {
+            oidcInitiatedAt = nil
             state.isBusy = false
             route = .auth(state)
             return
@@ -263,6 +301,7 @@ final class SessionController {
     }
 
     func logout() async {
+        oidcInitiatedAt = nil
         let server = authRepository.currentServerConfig()
         await authRepository.logout()
         if let server {
@@ -273,6 +312,7 @@ final class SessionController {
     }
 
     func changeServer() async {
+        oidcInitiatedAt = nil
         let previous = authRepository.currentServerConfig()
         await authRepository.changeServer()
         route = .serverSetup(
@@ -294,10 +334,13 @@ final class SessionController {
 
     func updateUser(_ updatedUser: UserProfileDTO) {
         guard case .authenticated(let serverConfig, _, let isLocked) = route else { return }
+        persistNotifyTime(updatedUser.notifyTimeLocal)
         route = .authenticated(serverConfig: serverConfig, user: updatedUser, isBiometricLocked: isLocked)
+        Task { await authRepository.saveCachedUserProfile(updatedUser) }
     }
 
     private func handleSessionExpired() async {
+        oidcInitiatedAt = nil
         await authRepository.clearLocalSession()
         if let server = authRepository.currentServerConfig() {
             await enterAuth(serverConfig: server, initialError: .sessionExpired)
@@ -307,13 +350,16 @@ final class SessionController {
     }
 
     private func handleOidcCallback(_ callback: OidcCallbackResult) async {
-        guard let server = authRepository.currentServerConfig() else { return }
-        var state: AuthRouteState
-        if case .auth(let existing) = route {
-            state = existing
-        } else {
-            state = AuthRouteState(serverConfig: server)
+        guard case .auth(var state) = route,
+              let startedAt = oidcInitiatedAt
+        else { return }
+        oidcInitiatedAt = nil
+        guard clock().timeIntervalSince(startedAt) <= Self.oidcFlowTTL else {
+            state.isBusy = false
+            route = .auth(state)
+            return
         }
+        let server = state.serverConfig
 
         switch callback {
         case .failure(let errorCode):
@@ -330,6 +376,7 @@ final class SessionController {
 
             do {
                 let user = try await authRepository.exchangeOidcCode(code)
+                persistNotifyTime(user.notifyTimeLocal)
                 route = .authenticated(serverConfig: server, user: user, isBiometricLocked: false)
             } catch let error as APIError {
                 state.isBusy = false
@@ -341,6 +388,10 @@ final class SessionController {
                 route = .auth(state)
             }
         }
+    }
+
+    private func persistNotifyTime(_ notifyTimeLocal: String) {
+        UserDefaults.standard.set(notifyTimeLocal, forKey: Self.notifyTimeLocalKey)
     }
 
     private func enterAuth(serverConfig: ServerConfig, initialError: APIError? = nil) async {

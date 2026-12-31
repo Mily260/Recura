@@ -4,3 +4,6 @@
 // DEVELOPMENT_TEAM = YOUR_TEAM_ID
 // BUNDLE_ID_PREFIX = io.github.mily260.recura
 // APP_GROUP_ID = group.io.github.mily260.recura
+//
+// Paid Apple Developer Team: enable the App Groups capability with $(APP_GROUP_ID)
+// on both `Recura` and `RecuraWidgetExtension` targets so Home/Lock Screen widgets receive synced snapshots.

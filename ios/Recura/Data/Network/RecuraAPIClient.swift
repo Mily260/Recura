@@ -4,6 +4,7 @@ enum APIError: Error, Equatable, Sendable {
     case invalidCredentials
     case emailAlreadyRegistered
     case registrationDisabled
+    case forbidden
     case rateLimited
     case serverUnreachable
     case notRecuraServer
@@ -16,6 +17,19 @@ protocol HTTPTransport: Sendable {
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
+/// Blocks automatic HTTP redirects so bearer tokens never leave the validated instance origin.
+final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+}
+
 struct URLSessionHTTPTransport: HTTPTransport {
     private let session: URLSession
 
@@ -26,7 +40,7 @@ struct URLSessionHTTPTransport: HTTPTransport {
             let config = URLSessionConfiguration.default
             config.timeoutIntervalForRequest = 20
             config.timeoutIntervalForResource = 30
-            self.session = URLSession(configuration: config)
+            self.session = URLSession(configuration: config, delegate: NoRedirectDelegate(), delegateQueue: nil)
         }
     }
 
@@ -39,16 +53,22 @@ struct URLSessionHTTPTransport: HTTPTransport {
     }
 }
 
+enum RefreshOutcome: Equatable, Sendable {
+    case success(SessionTokens)
+    case unauthorized
+    case transientFailure
+}
+
 /// Single-flight JWT refresh coordinator.
 /// Coalesces concurrent 401 responses so a rotated refresh token is never reused
 /// (which would trigger backend reuse detection and revoke all sessions).
 actor TokenRefreshCoordinator {
-    typealias RefreshExecutor = @Sendable (String) async -> SessionTokens?
+    typealias RefreshExecutor = @Sendable (String) async -> RefreshOutcome
 
     private let sessionStore: SessionStorage
     private let refreshExecutor: RefreshExecutor
     private let onSessionExpired: @Sendable () async -> Void
-    private var inFlightTask: Task<SessionTokens?, Never>?
+    private var inFlightTask: Task<RefreshOutcome, Never>?
 
     init(
         sessionStore: SessionStorage,
@@ -60,27 +80,38 @@ actor TokenRefreshCoordinator {
         self.onSessionExpired = onSessionExpired
     }
 
-    func refreshIfNeeded(failedAccessToken: String?) async -> SessionTokens? {
+    func refreshIfNeeded(failedAccessToken: String?) async -> RefreshOutcome {
         if let existingTask = inFlightTask {
             return await existingTask.value
         }
 
         guard let current = sessionStore.currentTokens() else {
-            return nil
+            return .unauthorized
         }
         if let failedAccessToken, !failedAccessToken.isEmpty, current.accessToken != failedAccessToken {
-            return current
+            return .success(current)
         }
 
-        let refreshToken = current.refreshToken
-        let task = Task<SessionTokens?, Never> { [sessionStore, refreshExecutor, onSessionExpired] in
-            if let refreshed = await refreshExecutor(refreshToken) {
+        let startingRefresh = current.refreshToken
+        let task = Task<RefreshOutcome, Never> { [sessionStore, refreshExecutor, onSessionExpired] in
+            let outcome = await refreshExecutor(startingRefresh)
+            switch outcome {
+            case .success(let refreshed):
+                // Guard against concurrent logout or account switch while refresh was in flight.
+                guard sessionStore.currentTokens()?.refreshToken == startingRefresh else {
+                    return .unauthorized
+                }
                 sessionStore.saveTokens(refreshed)
-                return refreshed
+                return .success(refreshed)
+            case .unauthorized:
+                if sessionStore.currentTokens()?.refreshToken == startingRefresh {
+                    sessionStore.clearTokens()
+                    await onSessionExpired()
+                }
+                return .unauthorized
+            case .transientFailure:
+                return .transientFailure
             }
-            sessionStore.clearTokens()
-            await onSessionExpired()
-            return nil
         }
 
         inFlightTask = task
@@ -243,7 +274,8 @@ final class RecuraAPIClient: Sendable {
 
         let (data, response) = try await performTransport(firstRequest)
         if response.statusCode == 401, authenticated {
-            if let refreshed = await refreshCoordinator.refreshIfNeeded(failedAccessToken: initialToken) {
+            switch await refreshCoordinator.refreshIfNeeded(failedAccessToken: initialToken) {
+            case .success(let refreshed):
                 var retryRequest = baseRequest
                 retryRequest.setValue("Bearer \(refreshed.accessToken)", forHTTPHeaderField: "Authorization")
                 let (retryData, retryResponse) = try await performTransport(retryRequest)
@@ -251,8 +283,11 @@ final class RecuraAPIClient: Sendable {
                     return retryData
                 }
                 throw mapError(statusCode: retryResponse.statusCode, data: retryData)
+            case .unauthorized:
+                throw APIError.sessionExpired
+            case .transientFailure:
+                throw APIError.serverUnreachable
             }
-            throw APIError.sessionExpired
         }
 
         if (200...299).contains(response.statusCode) {
@@ -315,7 +350,7 @@ final class RecuraAPIClient: Sendable {
             }
             return .invalidCredentials
         case 403:
-            return .registrationDisabled
+            return .forbidden
         case 409:
             return .emailAlreadyRegistered
         case 429:
@@ -330,12 +365,12 @@ final class RecuraAPIClient: Sendable {
         sessionStore: SessionStorage,
         transport: HTTPTransport,
         deviceName: String
-    ) async -> SessionTokens? {
+    ) async -> RefreshOutcome {
         guard let config = sessionStore.currentServerConfig(),
               case .valid(let validBase, _) = ServerUrlValidator.validate(config.baseUrl, allowLanHttp: config.allowLanHttp),
               let url = URL(string: "\(validBase)/api/v1/auth/refresh")
         else {
-            return nil
+            return .transientFailure
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -344,17 +379,24 @@ final class RecuraAPIClient: Sendable {
         guard let payload = try? JSONEncoder().encode(
             RefreshRequestDTO(refreshToken: refreshToken, deviceName: deviceName)
         ) else {
-            return nil
+            return .transientFailure
         }
         request.httpBody = payload
 
-        guard let (data, response) = try? await transport.data(for: request),
-              (200...299).contains(response.statusCode),
-              let auth = try? JSONDecoder().decode(AuthResponseDTO.self, from: data)
-        else {
-            return nil
+        let (data, response): (Data, HTTPURLResponse)
+        do {
+            (data, response) = try await transport.data(for: request)
+        } catch {
+            return .transientFailure
         }
-        return SessionTokens(accessToken: auth.accessToken, refreshToken: auth.refreshToken)
+        if (200...299).contains(response.statusCode),
+           let auth = try? JSONDecoder().decode(AuthResponseDTO.self, from: data) {
+            return .success(SessionTokens(accessToken: auth.accessToken, refreshToken: auth.refreshToken))
+        }
+        if response.statusCode == 401 || response.statusCode == 403 {
+            return .unauthorized
+        }
+        return .transientFailure
     }
 }
 

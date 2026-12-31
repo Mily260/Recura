@@ -270,7 +270,7 @@ struct AddPaymentRecordSheet: View {
                 Section("payment_form_details_section") {
                     DatePicker(
                         "payment_billing_date_label",
-                        selection: calendarDateBinding(
+                        selection: CalendarDate.binding(
                             get: { billingDate },
                             set: { billingDate = $0 }
                         ),
@@ -392,21 +392,6 @@ struct AddPaymentRecordSheet: View {
         } else {
             errorMessage = result.error ?? String(localized: "error_generic_load")
         }
-    }
-
-    private func calendarDateBinding(
-        get: @escaping () -> CalendarDate,
-        set: @escaping (CalendarDate) -> Void
-    ) -> Binding<Date> {
-        Binding(
-            get: { get().toDate() ?? Date() },
-            set: { newDate in
-                let comps = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: newDate)
-                if let parsed = CalendarDate(year: comps.year ?? 2026, month: comps.month ?? 1, day: comps.day ?? 1) {
-                    set(parsed)
-                }
-            }
-        )
     }
 }
 

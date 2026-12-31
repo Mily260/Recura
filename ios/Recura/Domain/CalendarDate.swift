@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Timezone-independent calendar date (`YYYY-MM-DD`) mirroring backend `DateOnly`.
 struct CalendarDate: Hashable, Comparable, Codable, Sendable, CustomStringConvertible {
@@ -95,5 +96,20 @@ struct CalendarDate: Hashable, Comparable, Codable, Sendable, CustomStringConver
     func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(isoString)
+    }
+
+    static func binding(
+        get: @escaping () -> CalendarDate,
+        set: @escaping (CalendarDate) -> Void
+    ) -> Binding<Date> {
+        Binding(
+            get: { get().toDate() ?? Date() },
+            set: { newDate in
+                let comps = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: newDate)
+                if let parsed = CalendarDate(year: comps.year ?? 2026, month: comps.month ?? 1, day: comps.day ?? 1) {
+                    set(parsed)
+                }
+            }
+        )
     }
 }

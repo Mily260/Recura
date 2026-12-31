@@ -308,6 +308,10 @@ struct AuthView: View {
         case .invalidCredentials: String(localized: "auth_error_invalid_credentials")
         case .emailAlreadyRegistered: String(localized: "auth_error_email_exists")
         case .registrationDisabled: String(localized: "auth_error_registration_disabled")
+        case .forbidden:
+            isRegisterMode
+                ? String(localized: "auth_error_registration_disabled")
+                : String(localized: "error_forbidden")
         case .rateLimited: String(localized: "auth_error_rate_limited")
         case .serverUnreachable, .transportRejected: String(localized: "server_error_unreachable")
         case .notRecuraServer: String(localized: "server_error_not_recura")

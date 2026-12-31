@@ -54,7 +54,7 @@ enum WidgetSnapshotStore {
     }
 
     private static func resolveDefaults(suiteName: String) -> UserDefaults {
-        // Falls back cleanly to standard defaults when signed with a free Personal Team without App Group entitlement.
+        // shortcut: falls back to standard defaults on free Personal Team without App Group; enable App Group on both targets for device widget sync.
         UserDefaults(suiteName: suiteName) ?? .standard
     }
 }

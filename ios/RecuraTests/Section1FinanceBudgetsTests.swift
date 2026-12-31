@@ -340,6 +340,14 @@ struct Section1FinanceBudgetsTests {
         )
         #expect(invalidPreview.validationError == .combinedSharesExceedAmount)
 
+        // Fixed share > 0 on a 0.00 subscription must also be rejected.
+        let fixedOnZero = ShareDraftItem(participantName: "Ala", splitType: .fixedAmount, splitValueInput: "1.00")
+        let zeroPreview = FinanceCalculations.computeCostSplitPreview(
+            fullAmount: dec("0.00"),
+            drafts: [fixedOnZero]
+        )
+        #expect(zeroPreview.validationError == .combinedSharesExceedAmount)
+
         // Exchange rate parser allows up to 6 fractional digits.
         #expect(FinanceCalculations.parseExchangeRate("4,234567") == dec("4.234567"))
         #expect(FinanceCalculations.parseExchangeRate("4.2345678") == nil)

@@ -1,6 +1,7 @@
 import Foundation
 
 enum SettingsValidators {
+    static let maxImportBytes = 5 * 1024 * 1024
     static let webhookPresets = ["Generic", "Discord", "Ntfy", "Gotify", "Telegram", "HomeAssistant"]
     static let paymentMethodTypes = ["Card", "BankAccount", "PayPal", "Other"]
     static let presetCategoryColors = [
@@ -9,6 +10,7 @@ enum SettingsValidators {
     ]
     static let supportedLocales = ["pl", "en"]
     static let apiTokenScopes = ["ReadOnly", "ReadWrite"]
+    private static let loopbackHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "0:0:0:0:0:0:0:1"]
 
     static func buildProfileRequest(
         baseCurrency: String,
@@ -118,11 +120,6 @@ enum SettingsValidators {
         return json
     }
 
-    static func parseEmailConfig(_ configJson: String) -> EmailChannelConfigDTO {
-        (try? JSONDecoder().decode(EmailChannelConfigDTO.self, from: Data(configJson.utf8)))
-            ?? EmailChannelConfigDTO()
-    }
-
     static func parseWebhookConfig(_ configJson: String) -> WebhookChannelConfigDTO {
         (try? JSONDecoder().decode(WebhookChannelConfigDTO.self, from: Data(configJson.utf8)))
             ?? WebhookChannelConfigDTO()
@@ -185,9 +182,10 @@ enum SettingsValidators {
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let issuerURL = URL(string: cleanIssuer),
               let scheme = issuerURL.scheme?.lowercased(),
-              let host = issuerURL.host, !host.isEmpty
+              let rawHost = issuerURL.host, !rawHost.isEmpty
         else { return nil }
-        let isValidIssuer = scheme == "https" || (scheme == "http" && ServerUrlValidator.isPrivateOrLocalHost(host))
+        let normalizedHost = rawHost.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        let isValidIssuer = scheme == "https" || (scheme == "http" && loopbackHosts.contains(normalizedHost))
         guard isValidIssuer else { return nil }
 
         let cleanClientId = clientId.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -214,6 +212,53 @@ enum SettingsValidators {
         let cleanBase = serverUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let cleanSlug = slug.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return "\(cleanBase)/api/v1/auth/oidc/\(cleanSlug)/callback"
+    }
+
+    static func maskWebhookUrlForDisplay(_ rawUrl: String) -> String {
+        var masked = rawUrl.replacingOccurrences(
+            of: #"(https?://)[^/@]+@"#,
+            with: "$1••••@",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        masked = masked.replacingOccurrences(
+            of: #"(/api/webhooks/[^/]+/)[^/?#]+"#,
+            with: "$1••••",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        masked = masked.replacingOccurrences(
+            of: #"(/bot)[^/?#]+"#,
+            with: "$1••••",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        masked = masked.replacingOccurrences(
+            of: #"\?[^#]*"#,
+            with: "?••••",
+            options: [.regularExpression]
+        )
+        return masked
+    }
+
+    static func readDataWithLimit(from url: URL, maxBytes: Int = maxImportBytes) -> Data? {
+        if let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+           fileSize > maxBytes {
+            return nil
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var data = Data()
+        let chunkSize = 8 * 1024
+        while data.count <= maxBytes {
+            let chunk: Data?
+            do {
+                chunk = try handle.read(upToCount: chunkSize)
+            } catch {
+                return nil
+            }
+            guard let chunk, !chunk.isEmpty else { break }
+            data.append(chunk)
+            if data.count > maxBytes { return nil }
+        }
+        return data
     }
 
     static func wrapImportBackupJson(rawDocumentData: Data, mode: String) -> Data? {

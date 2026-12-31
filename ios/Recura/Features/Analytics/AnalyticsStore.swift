@@ -21,6 +21,8 @@ final class AnalyticsStore {
     private let repository: AnalyticsRepository
     private let cacheStore: RecuraCacheStore
     private var hasLoadedInitial = false
+    private var refreshGeneration = 0
+    private var activeRefreshTask: Task<Void, Never>?
 
     init(apiClient: RecuraAPIClient, cacheStore: RecuraCacheStore) {
         self.repository = AnalyticsRepository(apiClient: apiClient)
@@ -71,45 +73,69 @@ final class AnalyticsStore {
     }
 
     func refreshCurrent() async {
+        activeRefreshTask?.cancel()
+        refreshGeneration += 1
+        let generation = refreshGeneration
+        let targetKind = periodKind
+        let targetMonth = selectedMonth
+        let targetYear = selectedYear
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
 
-        switch periodKind {
-        case .monthly:
-            let target = selectedMonth
-            do {
-                let loaded = try await repository.fetchMonthlyWrapped(year: target.year, month: target.month)
-                let now = Date()
-                if selectedMonth == target && periodKind == .monthly {
-                    monthlyReport = loaded
-                    lastSyncedAt = now
-                    isOffline = false
+        let task = Task { @MainActor in
+            defer {
+                if refreshGeneration == generation {
+                    isLoading = false
+                    activeRefreshTask = nil
                 }
-                cacheStore.save(key: Self.monthlyCacheKey(target), value: loaded, syncedAt: now)
-            } catch let error as APIError {
-                handleLoadError(error)
-            } catch {
-                isOffline = true
             }
 
-        case .yearly:
-            let target = selectedYear
-            do {
-                let loaded = try await repository.fetchYearlyWrapped(year: target)
-                let now = Date()
-                if selectedYear == target && periodKind == .yearly {
-                    yearlyReport = loaded
-                    lastSyncedAt = now
-                    isOffline = false
+            switch targetKind {
+            case .monthly:
+                do {
+                    let loaded = try await repository.fetchMonthlyWrapped(year: targetMonth.year, month: targetMonth.month)
+                    guard !Task.isCancelled else { return }
+                    let now = Date()
+                    if selectedMonth == targetMonth && periodKind == .monthly && refreshGeneration == generation {
+                        monthlyReport = loaded
+                        lastSyncedAt = now
+                        isOffline = false
+                    }
+                    cacheStore.save(key: Self.monthlyCacheKey(targetMonth), value: loaded, syncedAt: now)
+                } catch is CancellationError {
+                    return
+                } catch let error as APIError {
+                    guard refreshGeneration == generation else { return }
+                    handleLoadError(error)
+                } catch {
+                    guard refreshGeneration == generation else { return }
+                    isOffline = true
                 }
-                cacheStore.save(key: Self.yearlyCacheKey(target), value: loaded, syncedAt: now)
-            } catch let error as APIError {
-                handleLoadError(error)
-            } catch {
-                isOffline = true
+
+            case .yearly:
+                do {
+                    let loaded = try await repository.fetchYearlyWrapped(year: targetYear)
+                    guard !Task.isCancelled else { return }
+                    let now = Date()
+                    if selectedYear == targetYear && periodKind == .yearly && refreshGeneration == generation {
+                        yearlyReport = loaded
+                        lastSyncedAt = now
+                        isOffline = false
+                    }
+                    cacheStore.save(key: Self.yearlyCacheKey(targetYear), value: loaded, syncedAt: now)
+                } catch is CancellationError {
+                    return
+                } catch let error as APIError {
+                    guard refreshGeneration == generation else { return }
+                    handleLoadError(error)
+                } catch {
+                    guard refreshGeneration == generation else { return }
+                    isOffline = true
+                }
             }
         }
+        activeRefreshTask = task
+        await task.value
     }
 
     func sendCurrentReport() async {
