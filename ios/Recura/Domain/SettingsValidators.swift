@@ -60,12 +60,32 @@ enum SettingsValidators {
         return String(format: "%02d:%02d", hour, minute)
     }
 
-    static func buildCategoryRequest(name: String, colorHex: String) -> CategoryRequestDTO? {
+    static func buildCategoryRequest(
+        name: String,
+        colorHex: String,
+        monthlyBudgetLimit: DecimalNumber? = nil
+    ) -> CategoryRequestDTO? {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanColor = colorHex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard !cleanName.isEmpty, cleanName.count <= 100 else { return nil }
         guard isValidHexColor(cleanColor) else { return nil }
-        return CategoryRequestDTO(name: cleanName, colorHex: cleanColor)
+        if let limit = monthlyBudgetLimit?.value, limit <= 0 { return nil }
+        return CategoryRequestDTO(
+            name: cleanName,
+            colorHex: cleanColor,
+            monthlyBudgetLimit: monthlyBudgetLimit
+        )
+    }
+
+    static func parseOptionalBudgetLimit(_ raw: String) -> (isValid: Bool, value: Decimal?) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return (true, nil)
+        }
+        guard let parsed = SubscriptionFormValidator.parseMoney(trimmed), parsed > 0 else {
+            return (false, nil)
+        }
+        return (true, parsed)
     }
 
     static func buildPaymentMethodRequest(

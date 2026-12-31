@@ -394,6 +394,7 @@ struct AppRootView: View {
                         serverConfig: serverConfig,
                         ledgerStore: ledgerStore,
                         settingsStore: settingsStore,
+                        privacyMode: privacyMode,
                         onUserUpdated: onUserUpdated
                     )
                     .id(activeDestination)
@@ -424,6 +425,7 @@ struct AppRootView: View {
                         serverConfig: serverConfig,
                         ledgerStore: ledgerStore,
                         settingsStore: settingsStore,
+                        privacyMode: privacyMode,
                         onUserUpdated: onUserUpdated
                     )
                 }

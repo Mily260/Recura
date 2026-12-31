@@ -4,6 +4,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -62,6 +63,47 @@ interface LedgerApi {
     suspend fun getPaymentRecords(
         @Query("subscriptionId") subscriptionId: String? = null,
     ): List<PaymentRecordDto>
+
+    @POST("api/v1/payment-records")
+    suspend fun createManualPaymentRecord(
+        @Body request: CreateManualPaymentRecordRequestDto,
+    ): PaymentRecordDto
+
+    @PUT("api/v1/payment-records/{id}")
+    suspend fun updatePaymentRecord(
+        @Path("id") id: String,
+        @Body request: UpdatePaymentRecordRequestDto,
+    ): PaymentRecordDto
+
+    @DELETE("api/v1/payment-records/{id}")
+    suspend fun deleteManualPaymentRecord(@Path("id") id: String): Response<Unit>
+
+    @GET("api/v1/budgets")
+    suspend fun getBudgets(): BudgetSummaryDto
+
+    @PUT("api/v1/budgets")
+    suspend fun updateBudgets(@Body request: UpdateBudgetsRequestDto): BudgetSummaryDto
+
+    @GET("api/v1/subscriptions/{id}/shares")
+    suspend fun getSubscriptionShares(@Path("id") id: String): SubscriptionSharesResponseDto
+
+    @PUT("api/v1/subscriptions/{id}/shares")
+    suspend fun upsertSubscriptionShares(
+        @Path("id") id: String,
+        @Body request: UpsertSubscriptionSharesRequestDto,
+    ): SubscriptionSharesResponseDto
+
+    @GET("api/v1/settlements")
+    suspend fun getSettlements(
+        @Query("subscriptionId") subscriptionId: String? = null,
+        @Query("unpaidOnly") unpaidOnly: Boolean? = null,
+    ): SettlementsListResponseDto
+
+    @PATCH("api/v1/settlements/{id}")
+    suspend fun updateSettlement(
+        @Path("id") id: String,
+        @Body request: UpdateSettlementRequestDto,
+    ): ShareSettlementDto
 
     @GET("api/v1/categories")
     suspend fun getCategories(): List<CategoryDto>

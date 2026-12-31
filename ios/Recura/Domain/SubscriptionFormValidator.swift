@@ -112,6 +112,9 @@ struct SubscriptionFormDraft: Equatable, Sendable {
     var promoEndsOn: CalendarDate? = nil
     var isUnderReview: Bool = false
     var auditIntervalMonths: Int? = nil
+    var contractEndDate: CalendarDate? = nil
+    var noticePeriodDaysInput: String = ""
+    var autoRenewMonthsInput: String = ""
 }
 
 enum SubscriptionFormError: Equatable, Sendable {
@@ -128,6 +131,10 @@ enum SubscriptionFormError: Equatable, Sendable {
     case promoEndDateRequired
     case invalidPromoEndDate
     case invalidAuditInterval
+    case contractEndDateRequired
+    case invalidContractEndDate
+    case invalidNoticePeriodDays
+    case invalidAutoRenewMonths
 
     var localizationKey: LocalizedStringKey {
         switch self {
@@ -144,6 +151,10 @@ enum SubscriptionFormError: Equatable, Sendable {
         case .promoEndDateRequired: "form_error_promo_end_required"
         case .invalidPromoEndDate: "form_error_invalid_date"
         case .invalidAuditInterval: "form_error_invalid_audit_interval"
+        case .contractEndDateRequired: "form_error_contract_end_required"
+        case .invalidContractEndDate: "form_error_invalid_date"
+        case .invalidNoticePeriodDays: "form_error_invalid_notice_period"
+        case .invalidAutoRenewMonths: "form_error_invalid_auto_renew"
         }
     }
 }
@@ -266,6 +277,34 @@ enum SubscriptionFormValidator {
             return .invalid(.invalidAuditInterval)
         }
 
+        if let contractEnd = draft.contractEndDate, !isAllowedDate(contractEnd) {
+            return .invalid(.invalidContractEndDate)
+        }
+
+        let trimmedNotice = draft.noticePeriodDaysInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let noticePeriodDays: Int?
+        if trimmedNotice.isEmpty {
+            noticePeriodDays = nil
+        } else if let parsed = Int(trimmedNotice), (0...365).contains(parsed) {
+            noticePeriodDays = parsed
+        } else {
+            return .invalid(.invalidNoticePeriodDays)
+        }
+
+        let trimmedAutoRenew = draft.autoRenewMonthsInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let autoRenewMonths: Int?
+        if trimmedAutoRenew.isEmpty {
+            autoRenewMonths = nil
+        } else if let parsed = Int(trimmedAutoRenew), (1...120).contains(parsed) {
+            autoRenewMonths = parsed
+        } else {
+            return .invalid(.invalidAutoRenewMonths)
+        }
+
+        if (noticePeriodDays != nil || autoRenewMonths != nil), draft.contractEndDate == nil {
+            return .invalid(.contractEndDateRequired)
+        }
+
         let isCancelled = draft.status.caseInsensitiveCompare("Cancelled") == .orderedSame
         let trimmedNotes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let notes: String? = trimmedNotes.isEmpty ? nil : String(trimmedNotes.prefix(2000))
@@ -292,7 +331,10 @@ enum SubscriptionFormValidator {
                 promoAmount: promoAmount,
                 promoEndsOn: promoEndsOn,
                 isUnderReview: isCancelled ? false : draft.isUnderReview,
-                auditIntervalMonths: draft.auditIntervalMonths
+                auditIntervalMonths: draft.auditIntervalMonths,
+                contractEndDate: draft.contractEndDate,
+                noticePeriodDays: noticePeriodDays,
+                autoRenewMonths: autoRenewMonths
             )
         )
     }

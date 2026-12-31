@@ -65,6 +65,133 @@ struct UpcomingPaymentItemDTO: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+struct CategoryBudgetItemDTO: Codable, Equatable, Identifiable, Sendable {
+    let categoryId: String
+    let categoryName: String
+    let colorHex: String
+    let monthlyLimit: DecimalNumber?
+    let currentMonthlySpend: DecimalNumber
+    let utilizationPercent: DecimalNumber?
+    let isWarning: Bool
+    let isExceeded: Bool
+
+    var id: String { categoryId }
+
+    init(
+        categoryId: String,
+        categoryName: String,
+        colorHex: String,
+        monthlyLimit: DecimalNumber? = nil,
+        currentMonthlySpend: DecimalNumber,
+        utilizationPercent: DecimalNumber? = nil,
+        isWarning: Bool = false,
+        isExceeded: Bool = false
+    ) {
+        self.categoryId = categoryId
+        self.categoryName = categoryName
+        self.colorHex = colorHex
+        self.monthlyLimit = monthlyLimit
+        self.currentMonthlySpend = currentMonthlySpend
+        self.utilizationPercent = utilizationPercent
+        self.isWarning = isWarning
+        self.isExceeded = isExceeded
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        categoryId = try c.decode(String.self, forKey: .categoryId)
+        categoryName = try c.decode(String.self, forKey: .categoryName)
+        colorHex = try c.decode(String.self, forKey: .colorHex)
+        monthlyLimit = try c.decodeIfPresent(DecimalNumber.self, forKey: .monthlyLimit)
+        currentMonthlySpend = try c.decode(DecimalNumber.self, forKey: .currentMonthlySpend)
+        utilizationPercent = try c.decodeIfPresent(DecimalNumber.self, forKey: .utilizationPercent)
+        isWarning = try c.decodeIfPresent(Bool.self, forKey: .isWarning) ?? false
+        isExceeded = try c.decodeIfPresent(Bool.self, forKey: .isExceeded) ?? false
+    }
+}
+
+struct BudgetSummaryDTO: Codable, Equatable, Sendable {
+    let baseCurrency: String
+    let overallMonthlyLimit: DecimalNumber?
+    let overallMonthlySpend: DecimalNumber
+    let overallUtilizationPercent: DecimalNumber?
+    let isOverallWarning: Bool
+    let isOverallExceeded: Bool
+    let categories: [CategoryBudgetItemDTO]
+
+    var limitedCategories: [CategoryBudgetItemDTO] {
+        categories.filter { $0.monthlyLimit != nil }
+    }
+
+    var hasAnyLimit: Bool {
+        overallMonthlyLimit != nil || !limitedCategories.isEmpty
+    }
+
+    init(
+        baseCurrency: String,
+        overallMonthlyLimit: DecimalNumber? = nil,
+        overallMonthlySpend: DecimalNumber,
+        overallUtilizationPercent: DecimalNumber? = nil,
+        isOverallWarning: Bool = false,
+        isOverallExceeded: Bool = false,
+        categories: [CategoryBudgetItemDTO] = []
+    ) {
+        self.baseCurrency = baseCurrency
+        self.overallMonthlyLimit = overallMonthlyLimit
+        self.overallMonthlySpend = overallMonthlySpend
+        self.overallUtilizationPercent = overallUtilizationPercent
+        self.isOverallWarning = isOverallWarning
+        self.isOverallExceeded = isOverallExceeded
+        self.categories = categories
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        baseCurrency = try c.decode(String.self, forKey: .baseCurrency)
+        overallMonthlyLimit = try c.decodeIfPresent(DecimalNumber.self, forKey: .overallMonthlyLimit)
+        overallMonthlySpend = try c.decodeIfPresent(DecimalNumber.self, forKey: .overallMonthlySpend) ?? DecimalNumber(0)
+        overallUtilizationPercent = try c.decodeIfPresent(DecimalNumber.self, forKey: .overallUtilizationPercent)
+        isOverallWarning = try c.decodeIfPresent(Bool.self, forKey: .isOverallWarning) ?? false
+        isOverallExceeded = try c.decodeIfPresent(Bool.self, forKey: .isOverallExceeded) ?? false
+        categories = try c.decodeIfPresent([CategoryBudgetItemDTO].self, forKey: .categories) ?? []
+    }
+}
+
+struct CategoryBudgetLimitInputDTO: Codable, Equatable, Sendable {
+    let categoryId: String
+    let monthlyBudgetLimit: DecimalNumber?
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(categoryId, forKey: .categoryId)
+        try c.encode(monthlyBudgetLimit, forKey: .monthlyBudgetLimit)
+    }
+}
+
+struct UpdateBudgetsRequestDTO: Codable, Equatable, Sendable {
+    let overallMonthlyLimit: DecimalNumber?
+    let categoryLimits: [CategoryBudgetLimitInputDTO]
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(overallMonthlyLimit, forKey: .overallMonthlyLimit)
+        try c.encode(categoryLimits, forKey: .categoryLimits)
+    }
+}
+
+struct UpcomingContractDeadlineDTO: Codable, Equatable, Identifiable, Sendable {
+    let subscriptionId: String
+    let name: String
+    let icon: String?
+    let contractEndDate: CalendarDate
+    let cancellationDeadline: CalendarDate
+    let daysUntilDeadline: Int
+    let noticePeriodDays: Int
+    let autoRenewMonths: Int?
+
+    var id: String { "\(subscriptionId)-\(cancellationDeadline.isoString)" }
+}
+
 struct DashboardDTO: Codable, Equatable, Sendable {
     let baseCurrency: String
     let asOfDate: CalendarDate
@@ -81,6 +208,13 @@ struct DashboardDTO: Codable, Equatable, Sendable {
     let upcoming30Days: [UpcomingPaymentItemDTO]
     let underReviewCount: Int
     let underReviewMonthlyTotal: DecimalNumber
+    let ownerNormalizedMonthlyTotal: DecimalNumber?
+    let ownerNormalizedYearlyTotal: DecimalNumber?
+    let hasSharedSubscriptions: Bool
+    let pendingSettlementsTotal: DecimalNumber
+    let pendingSettlementsCount: Int
+    let budgetSummary: BudgetSummaryDTO?
+    let upcomingContractDeadlines: [UpcomingContractDeadlineDTO]
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -99,6 +233,13 @@ struct DashboardDTO: Codable, Equatable, Sendable {
         upcoming30Days = try c.decodeIfPresent([UpcomingPaymentItemDTO].self, forKey: .upcoming30Days) ?? []
         underReviewCount = try c.decodeIfPresent(Int.self, forKey: .underReviewCount) ?? 0
         underReviewMonthlyTotal = try c.decodeIfPresent(DecimalNumber.self, forKey: .underReviewMonthlyTotal) ?? DecimalNumber(0)
+        ownerNormalizedMonthlyTotal = try c.decodeIfPresent(DecimalNumber.self, forKey: .ownerNormalizedMonthlyTotal)
+        ownerNormalizedYearlyTotal = try c.decodeIfPresent(DecimalNumber.self, forKey: .ownerNormalizedYearlyTotal)
+        hasSharedSubscriptions = try c.decodeIfPresent(Bool.self, forKey: .hasSharedSubscriptions) ?? false
+        pendingSettlementsTotal = try c.decodeIfPresent(DecimalNumber.self, forKey: .pendingSettlementsTotal) ?? DecimalNumber(0)
+        pendingSettlementsCount = try c.decodeIfPresent(Int.self, forKey: .pendingSettlementsCount) ?? 0
+        budgetSummary = try c.decodeIfPresent(BudgetSummaryDTO.self, forKey: .budgetSummary)
+        upcomingContractDeadlines = try c.decodeIfPresent([UpcomingContractDeadlineDTO].self, forKey: .upcomingContractDeadlines) ?? []
     }
 }
 
@@ -132,6 +273,12 @@ struct SubscriptionDTO: Codable, Equatable, Identifiable, Sendable {
     let lastAuditedAt: String?
     let nextAuditDate: CalendarDate?
     let cancelledAt: String?
+    let contractEndDate: CalendarDate?
+    let noticePeriodDays: Int?
+    let autoRenewMonths: Int?
+    let cancellationDeadline: CalendarDate?
+    let activeSharesCount: Int
+    let ownerAmountOriginal: DecimalNumber?
 
     init(
         id: String,
@@ -162,7 +309,13 @@ struct SubscriptionDTO: Codable, Equatable, Identifiable, Sendable {
         auditIntervalMonths: Int? = nil,
         lastAuditedAt: String? = nil,
         nextAuditDate: CalendarDate? = nil,
-        cancelledAt: String? = nil
+        cancelledAt: String? = nil,
+        contractEndDate: CalendarDate? = nil,
+        noticePeriodDays: Int? = nil,
+        autoRenewMonths: Int? = nil,
+        cancellationDeadline: CalendarDate? = nil,
+        activeSharesCount: Int = 0,
+        ownerAmountOriginal: DecimalNumber? = nil
     ) {
         self.id = id
         self.name = name
@@ -193,6 +346,12 @@ struct SubscriptionDTO: Codable, Equatable, Identifiable, Sendable {
         self.lastAuditedAt = lastAuditedAt
         self.nextAuditDate = nextAuditDate
         self.cancelledAt = cancelledAt
+        self.contractEndDate = contractEndDate
+        self.noticePeriodDays = noticePeriodDays
+        self.autoRenewMonths = autoRenewMonths
+        self.cancellationDeadline = cancellationDeadline
+        self.activeSharesCount = activeSharesCount
+        self.ownerAmountOriginal = ownerAmountOriginal
     }
 
     init(from decoder: Decoder) throws {
@@ -226,6 +385,12 @@ struct SubscriptionDTO: Codable, Equatable, Identifiable, Sendable {
         lastAuditedAt = try c.decodeIfPresent(String.self, forKey: .lastAuditedAt)
         nextAuditDate = try c.decodeIfPresent(CalendarDate.self, forKey: .nextAuditDate)
         cancelledAt = try c.decodeIfPresent(String.self, forKey: .cancelledAt)
+        contractEndDate = try c.decodeIfPresent(CalendarDate.self, forKey: .contractEndDate)
+        noticePeriodDays = try c.decodeIfPresent(Int.self, forKey: .noticePeriodDays)
+        autoRenewMonths = try c.decodeIfPresent(Int.self, forKey: .autoRenewMonths)
+        cancellationDeadline = try c.decodeIfPresent(CalendarDate.self, forKey: .cancellationDeadline)
+        activeSharesCount = try c.decodeIfPresent(Int.self, forKey: .activeSharesCount) ?? 0
+        ownerAmountOriginal = try c.decodeIfPresent(DecimalNumber.self, forKey: .ownerAmountOriginal)
     }
 }
 
@@ -249,6 +414,9 @@ struct SubscriptionRequestDTO: Codable, Equatable, Sendable {
     let promoEndsOn: CalendarDate?
     let isUnderReview: Bool
     let auditIntervalMonths: Int?
+    let contractEndDate: CalendarDate?
+    let noticePeriodDays: Int?
+    let autoRenewMonths: Int?
 
     init(
         name: String,
@@ -269,7 +437,10 @@ struct SubscriptionRequestDTO: Codable, Equatable, Sendable {
         promoAmount: DecimalNumber?,
         promoEndsOn: CalendarDate?,
         isUnderReview: Bool = false,
-        auditIntervalMonths: Int? = nil
+        auditIntervalMonths: Int? = nil,
+        contractEndDate: CalendarDate? = nil,
+        noticePeriodDays: Int? = nil,
+        autoRenewMonths: Int? = nil
     ) {
         self.name = name
         self.notes = notes
@@ -290,7 +461,75 @@ struct SubscriptionRequestDTO: Codable, Equatable, Sendable {
         self.promoEndsOn = promoEndsOn
         self.isUnderReview = isUnderReview
         self.auditIntervalMonths = auditIntervalMonths
+        self.contractEndDate = contractEndDate
+        self.noticePeriodDays = noticePeriodDays
+        self.autoRenewMonths = autoRenewMonths
     }
+}
+
+enum ShareSplitType: String, Codable, CaseIterable, Identifiable, Sendable {
+    case equal = "Equal"
+    case fixedAmount = "FixedAmount"
+    case percentage = "Percentage"
+
+    var id: String { rawValue }
+}
+
+struct SubscriptionShareInputDTO: Codable, Equatable, Sendable {
+    let participantName: String
+    let participantEmail: String?
+    let splitType: ShareSplitType
+    let splitValue: DecimalNumber
+    let isActive: Bool
+}
+
+struct UpsertSubscriptionSharesRequestDTO: Codable, Equatable, Sendable {
+    let shares: [SubscriptionShareInputDTO]
+}
+
+struct SubscriptionShareDTO: Codable, Equatable, Identifiable, Sendable {
+    let id: String
+    let participantName: String
+    let participantEmail: String?
+    let linkedUserId: String?
+    let splitType: ShareSplitType
+    let splitValue: DecimalNumber
+    let isActive: Bool
+    let calculatedAmountOriginal: DecimalNumber
+}
+
+struct SubscriptionSharesResponseDTO: Codable, Equatable, Sendable {
+    let subscriptionId: String
+    let fullAmountOriginal: DecimalNumber
+    let ownerAmountOriginal: DecimalNumber
+    let currency: String
+    let shares: [SubscriptionShareDTO]
+}
+
+struct ShareSettlementDTO: Codable, Equatable, Identifiable, Sendable {
+    let id: String
+    let paymentRecordId: String
+    let subscriptionId: String
+    let subscriptionName: String
+    let billingDate: CalendarDate
+    let participantName: String
+    let amountOriginal: DecimalNumber
+    let currencyOriginal: String
+    let amountBase: DecimalNumber
+    let currencyBase: String
+    let isPaid: Bool
+    let paidAt: String?
+}
+
+struct SettlementsListResponseDTO: Codable, Equatable, Sendable {
+    let baseCurrency: String
+    let pendingTotalBase: DecimalNumber
+    let pendingCount: Int
+    let items: [ShareSettlementDTO]
+}
+
+struct UpdateSettlementRequestDTO: Codable, Equatable, Sendable {
+    let isPaid: Bool
 }
 
 struct SetSubscriptionReviewRequestDTO: Codable, Equatable, Sendable {
@@ -316,6 +555,33 @@ struct CategoryDTO: Codable, Equatable, Identifiable, Sendable {
     let colorHex: String
     let icon: String?
     let updatedAt: String
+    let monthlyBudgetLimit: DecimalNumber?
+
+    init(
+        id: String,
+        name: String,
+        colorHex: String,
+        icon: String?,
+        updatedAt: String,
+        monthlyBudgetLimit: DecimalNumber? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.colorHex = colorHex
+        self.icon = icon
+        self.updatedAt = updatedAt
+        self.monthlyBudgetLimit = monthlyBudgetLimit
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        colorHex = try c.decode(String.self, forKey: .colorHex)
+        icon = try c.decodeIfPresent(String.self, forKey: .icon)
+        updatedAt = try c.decode(String.self, forKey: .updatedAt)
+        monthlyBudgetLimit = try c.decodeIfPresent(DecimalNumber.self, forKey: .monthlyBudgetLimit)
+    }
 }
 
 struct PaymentMethodDTO: Codable, Equatable, Identifiable, Sendable {
@@ -338,6 +604,102 @@ struct PaymentRecordDTO: Codable, Equatable, Identifiable, Sendable {
     let amountBase: DecimalNumber
     let currencyBase: String
     let createdAt: String
+    let isManualOverride: Bool
+    let isManualEntry: Bool
+    let isRefunded: Bool
+    let refundedAmountBase: DecimalNumber?
+    let netAmountBase: DecimalNumber?
+    let notes: String?
+    let settlements: [ShareSettlementDTO]
+
+    var effectiveNetAmountBase: Decimal {
+        if let net = netAmountBase?.value {
+            return net
+        }
+        if isRefunded {
+            let refunded = refundedAmountBase?.value ?? amountBase.value
+            return max(Decimal.zero, amountBase.value - refunded)
+        }
+        return amountBase.value
+    }
+
+    init(
+        id: String,
+        subscriptionId: String,
+        subscriptionName: String,
+        billingDate: CalendarDate,
+        amountOriginal: DecimalNumber,
+        currencyOriginal: String,
+        exchangeRateUsed: DecimalNumber,
+        amountBase: DecimalNumber,
+        currencyBase: String,
+        createdAt: String,
+        isManualOverride: Bool = false,
+        isManualEntry: Bool = false,
+        isRefunded: Bool = false,
+        refundedAmountBase: DecimalNumber? = nil,
+        netAmountBase: DecimalNumber? = nil,
+        notes: String? = nil,
+        settlements: [ShareSettlementDTO] = []
+    ) {
+        self.id = id
+        self.subscriptionId = subscriptionId
+        self.subscriptionName = subscriptionName
+        self.billingDate = billingDate
+        self.amountOriginal = amountOriginal
+        self.currencyOriginal = currencyOriginal
+        self.exchangeRateUsed = exchangeRateUsed
+        self.amountBase = amountBase
+        self.currencyBase = currencyBase
+        self.createdAt = createdAt
+        self.isManualOverride = isManualOverride
+        self.isManualEntry = isManualEntry
+        self.isRefunded = isRefunded
+        self.refundedAmountBase = refundedAmountBase
+        self.netAmountBase = netAmountBase
+        self.notes = notes
+        self.settlements = settlements
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        subscriptionId = try c.decode(String.self, forKey: .subscriptionId)
+        subscriptionName = try c.decode(String.self, forKey: .subscriptionName)
+        billingDate = try c.decode(CalendarDate.self, forKey: .billingDate)
+        amountOriginal = try c.decode(DecimalNumber.self, forKey: .amountOriginal)
+        currencyOriginal = try c.decode(String.self, forKey: .currencyOriginal)
+        exchangeRateUsed = try c.decode(DecimalNumber.self, forKey: .exchangeRateUsed)
+        amountBase = try c.decode(DecimalNumber.self, forKey: .amountBase)
+        currencyBase = try c.decode(String.self, forKey: .currencyBase)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        isManualOverride = try c.decodeIfPresent(Bool.self, forKey: .isManualOverride) ?? false
+        isManualEntry = try c.decodeIfPresent(Bool.self, forKey: .isManualEntry) ?? false
+        isRefunded = try c.decodeIfPresent(Bool.self, forKey: .isRefunded) ?? false
+        refundedAmountBase = try c.decodeIfPresent(DecimalNumber.self, forKey: .refundedAmountBase)
+        netAmountBase = try c.decodeIfPresent(DecimalNumber.self, forKey: .netAmountBase)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes)
+        settlements = try c.decodeIfPresent([ShareSettlementDTO].self, forKey: .settlements) ?? []
+    }
+}
+
+struct CreateManualPaymentRecordRequestDTO: Codable, Equatable, Sendable {
+    let subscriptionId: String
+    let billingDate: CalendarDate
+    let amountOriginal: DecimalNumber
+    let currencyOriginal: String
+    let exchangeRateUsed: DecimalNumber?
+    let amountBase: DecimalNumber?
+    let notes: String?
+}
+
+struct UpdatePaymentRecordRequestDTO: Codable, Equatable, Sendable {
+    let amountOriginal: DecimalNumber?
+    let exchangeRateUsed: DecimalNumber?
+    let amountBase: DecimalNumber?
+    let isRefunded: Bool
+    let refundedAmountBase: DecimalNumber?
+    let notes: String?
 }
 
 struct PricePointDTO: Codable, Equatable, Identifiable, Sendable {

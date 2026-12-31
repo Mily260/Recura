@@ -234,6 +234,7 @@ private struct CategoryEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var colorHex: String
+    @State private var monthlyBudgetInput: String
     @State private var invalidInput = false
 
     init(editing: CategoryDTO?, store: SettingsStore) {
@@ -241,6 +242,7 @@ private struct CategoryEditorSheet: View {
         self.store = store
         _name = State(initialValue: editing?.name ?? "")
         _colorHex = State(initialValue: editing?.colorHex ?? SettingsValidators.presetCategoryColors[0])
+        _monthlyBudgetInput = State(initialValue: editing?.monthlyBudgetLimit.map { "\($0.value)" } ?? "")
     }
 
     var body: some View {
@@ -284,6 +286,14 @@ private struct CategoryEditorSheet: View {
                         .font(RecuraTypography.monoTechnical)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
+
+                    LabeledContent("category_monthly_budget_label") {
+                        TextField("budgets_no_limit_placeholder", text: $monthlyBudgetInput)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .font(RecuraTypography.moneySecondary)
+                            .frame(width: 110)
+                    }
                 }
                 .listRowBackground(RecuraColors.surface)
             }
@@ -307,7 +317,14 @@ private struct CategoryEditorSheet: View {
 
     private func save() async {
         invalidInput = false
-        guard let request = SettingsValidators.buildCategoryRequest(name: name, colorHex: colorHex) else {
+        let parsedBudget = SettingsValidators.parseOptionalBudgetLimit(monthlyBudgetInput)
+        guard parsedBudget.isValid,
+              let request = SettingsValidators.buildCategoryRequest(
+                  name: name,
+                  colorHex: colorHex,
+                  monthlyBudgetLimit: parsedBudget.value.map { DecimalNumber($0) }
+              )
+        else {
             invalidInput = true
             return
         }

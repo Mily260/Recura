@@ -1,6 +1,7 @@
 package io.github.mily260.recura.data.remote
 
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
 
 @Serializable
 data class UpdateProfileRequestDto(
@@ -15,6 +16,8 @@ data class CategoryRequestDto(
     val name: String,
     val colorHex: String,
     val icon: String? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val monthlyBudgetLimit: BigDecimal? = null,
 )
 
 @Serializable

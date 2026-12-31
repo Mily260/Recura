@@ -49,6 +49,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,12 +62,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
+import io.github.mily260.recura.data.remote.BudgetSummaryDto
+import io.github.mily260.recura.data.remote.CategoryBudgetLimitInputDto
 import io.github.mily260.recura.data.remote.CategoryDto
 import io.github.mily260.recura.data.remote.CategoryRequestDto
 import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
+import io.github.mily260.recura.data.remote.UpdateBudgetsRequestDto
 import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
 import io.github.mily260.recura.data.remote.UserProfileDto
+import io.github.mily260.recura.domain.FinanceHelpers
+import io.github.mily260.recura.domain.MoneyFormat
 import io.github.mily260.recura.domain.SettingsValidators
 import io.github.mily260.recura.ui.ledger.parseHexColor
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
@@ -348,15 +354,34 @@ fun ProfileSettingsScreen(
 @Composable
 fun CategoriesSettingsScreen(
     categories: List<CategoryDto>,
+    defaultCurrency: String,
     state: SettingsUiState,
     onSave: (editingId: String?, CategoryRequestDto) -> Unit,
     onDelete: (String) -> Unit,
+    onSaveBudgets: (UpdateBudgetsRequestDto, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = RecuraTheme.colors
     var showDialog by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CategoryDto?>(null) }
     var deleting by remember { mutableStateOf<CategoryDto?>(null) }
+
+    val budgetSummary = state.budgetSummary
+    val currency = budgetSummary?.baseCurrency ?: defaultCurrency
+    val savedBudgetsMsg = stringResource(R.string.budgets_saved)
+    var overallBudgetInput by remember(budgetSummary?.overallMonthlyLimit) {
+        mutableStateOf(budgetSummary?.overallMonthlyLimit?.toPlainString().orEmpty())
+    }
+    val categoryBudgetInputs = remember(categories, budgetSummary) {
+        mutableStateMapOf<String, String>().apply {
+            categories.forEach { cat ->
+                val fromSummary = budgetSummary?.categories?.firstOrNull { it.categoryId == cat.id }?.monthlyLimit
+                val initial = fromSummary ?: cat.monthlyBudgetLimit
+                put(cat.id, initial?.toPlainString().orEmpty())
+            }
+        }
+    }
+    var budgetValidationError by remember { mutableStateOf(false) }
 
     if (showDialog) {
         CategoryEditorDialog(
@@ -388,6 +413,59 @@ fun CategoriesSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "cat_banners") { SettingsStatusBanners(state) }
+
+        item(key = "budgets_editor") {
+            MonthlyBudgetsSettingsCard(
+                currency = currency,
+                categories = categories,
+                budgetSummary = budgetSummary,
+                overallInput = overallBudgetInput,
+                onOverallChange = {
+                    overallBudgetInput = it
+                    budgetValidationError = false
+                },
+                categoryInputs = categoryBudgetInputs,
+                onCategoryInputChange = { catId, value ->
+                    categoryBudgetInputs[catId] = value
+                    budgetValidationError = false
+                },
+                validationError = budgetValidationError,
+                isBusy = state.isBusy,
+                onSave = {
+                    val (overallOk, overallLimit) = FinanceHelpers.parseOptionalPositiveMoney(overallBudgetInput)
+                    if (!overallOk) {
+                        budgetValidationError = true
+                        return@MonthlyBudgetsSettingsCard
+                    }
+                    val catLimits = mutableListOf<CategoryBudgetLimitInputDto>()
+                    for (cat in categories) {
+                        val (ok, limit) = FinanceHelpers.parseOptionalPositiveMoney(
+                            categoryBudgetInputs[cat.id].orEmpty(),
+                        )
+                        if (!ok) {
+                            budgetValidationError = true
+                            return@MonthlyBudgetsSettingsCard
+                        }
+                        catLimits += CategoryBudgetLimitInputDto(
+                            categoryId = cat.id,
+                            monthlyBudgetLimit = limit,
+                        )
+                    }
+                    budgetValidationError = false
+                    onSaveBudgets(
+                        UpdateBudgetsRequestDto(
+                            overallMonthlyLimit = overallLimit,
+                            categoryLimits = catLimits,
+                        ),
+                        savedBudgetsMsg,
+                    )
+                },
+            )
+        }
+
+        item(key = "cat_divider") {
+            HorizontalDivider(thickness = 1.dp, color = colors.border)
+        }
 
         item(key = "cat_add") {
             Button(
@@ -434,8 +512,11 @@ fun CategoriesSettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(cat.name, style = MaterialTheme.typography.bodyLarge, color = colors.text)
+                            val limitText = cat.monthlyBudgetLimit?.let { lim ->
+                                " • ${stringResource(R.string.category_limit_badge_format, MoneyFormat.format(lim, currency))}"
+                            }.orEmpty()
                             Text(
-                                text = cat.colorHex,
+                                text = "${cat.colorHex}$limitText",
                                 fontFamily = RecuraMonoFont,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textMuted,
@@ -547,6 +628,7 @@ private fun CategoryEditorDialog(
             TextButton(
                 onClick = {
                     val req = SettingsValidators.buildCategoryRequest(name, colorHex)
+                        ?.copy(icon = initial?.icon, monthlyBudgetLimit = initial?.monthlyBudgetLimit)
                     if (req == null) invalid = true else onSave(req)
                 },
             ) {
@@ -794,6 +876,123 @@ private fun PaymentMethodEditorDialog(
             }
         },
     )
+}
+
+@Composable
+private fun MonthlyBudgetsSettingsCard(
+    currency: String,
+    categories: List<CategoryDto>,
+    budgetSummary: BudgetSummaryDto?,
+    overallInput: String,
+    onOverallChange: (String) -> Unit,
+    categoryInputs: Map<String, String>,
+    onCategoryInputChange: (String, String) -> Unit,
+    validationError: Boolean,
+    isBusy: Boolean,
+    onSave: () -> Unit,
+) {
+    val colors = RecuraTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, colors.border), RoundedCornerShape(10.dp))
+            .background(colors.surfaceLow, RoundedCornerShape(10.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.budgets_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.text,
+        )
+        Text(
+            text = stringResource(R.string.budgets_section_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textMuted,
+        )
+        OutlinedTextField(
+            value = overallInput,
+            onValueChange = onOverallChange,
+            label = { Text(stringResource(R.string.budgets_overall_label_format, currency)) },
+            supportingText = budgetSummary?.let { summary ->
+                {
+                    Text(
+                        stringResource(
+                            R.string.budgets_current_spend_format,
+                            MoneyFormat.format(summary.overallMonthlySpend, currency),
+                        ),
+                    )
+                }
+            },
+            singleLine = true,
+            enabled = !isBusy,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        categories.forEach { cat ->
+            val currentSpend = budgetSummary?.categories?.firstOrNull { it.categoryId == cat.id }?.currentMonthlySpend
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(parseHexColor(cat.colorHex, colors.accent), CircleShape),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = cat.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.text,
+                    )
+                    if (currentSpend != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.budgets_current_spend_format,
+                                MoneyFormat.format(currentSpend, currency),
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = categoryInputs[cat.id].orEmpty(),
+                    onValueChange = { onCategoryInputChange(cat.id, it) },
+                    placeholder = { Text(currency) },
+                    singleLine = true,
+                    enabled = !isBusy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.width(120.dp),
+                )
+            }
+        }
+        if (validationError) {
+            Text(
+                text = stringResource(R.string.budgets_validation_error),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.danger,
+            )
+        }
+        Button(
+            onClick = onSave,
+            enabled = !isBusy,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.accent,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+        ) {
+            Text(stringResource(R.string.budgets_save_button))
+        }
+    }
 }
 
 @Composable

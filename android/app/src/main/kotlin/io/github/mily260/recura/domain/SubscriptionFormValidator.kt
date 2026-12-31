@@ -29,6 +29,9 @@ data class SubscriptionFormDraft(
     val promoEndsOn: LocalDate?,
     val isUnderReview: Boolean = false,
     val auditIntervalMonths: Int? = null,
+    val contractEndDate: LocalDate? = null,
+    val noticePeriodDaysInput: String = "",
+    val autoRenewMonthsInput: String = "",
 )
 
 enum class SubscriptionFormError {
@@ -45,6 +48,10 @@ enum class SubscriptionFormError {
     PromoEndDateRequired,
     InvalidPromoEndDate,
     InvalidAuditInterval,
+    ContractEndDateRequired,
+    InvalidContractEndDate,
+    InvalidNoticePeriodDays,
+    InvalidAutoRenewMonths,
 }
 
 sealed interface SubscriptionFormValidationResult {
@@ -135,6 +142,36 @@ object SubscriptionFormValidator {
             return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidAuditInterval)
         }
 
+        val noticePeriodRaw = draft.noticePeriodDaysInput.trim()
+        val noticePeriodDays = if (noticePeriodRaw.isEmpty()) {
+            null
+        } else {
+            val parsed = noticePeriodRaw.toIntOrNull()
+            if (parsed == null || parsed !in 0..365) {
+                return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidNoticePeriodDays)
+            }
+            parsed
+        }
+
+        val autoRenewRaw = draft.autoRenewMonthsInput.trim()
+        val autoRenewMonths = if (autoRenewRaw.isEmpty()) {
+            null
+        } else {
+            val parsed = autoRenewRaw.toIntOrNull()
+            if (parsed == null || parsed !in 1..120) {
+                return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidAutoRenewMonths)
+            }
+            parsed
+        }
+
+        val contractEndDate = draft.contractEndDate
+        if ((noticePeriodDays != null || autoRenewMonths != null) && contractEndDate == null) {
+            return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.ContractEndDateRequired)
+        }
+        if (contractEndDate != null && !isAllowedDate(contractEndDate)) {
+            return SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidContractEndDate)
+        }
+
         val isCancelled = draft.status.equals("Cancelled", ignoreCase = true)
 
         return SubscriptionFormValidationResult.Valid(
@@ -158,8 +195,18 @@ object SubscriptionFormValidator {
                 promoEndsOn = promoEndsOn,
                 isUnderReview = !isCancelled && draft.isUnderReview,
                 auditIntervalMonths = auditIntervalMonths,
+                contractEndDate = contractEndDate,
+                noticePeriodDays = noticePeriodDays,
+                autoRenewMonths = autoRenewMonths,
             ),
         )
+    }
+
+    fun computeCancellationDeadline(contractEndDate: LocalDate?, noticePeriodDays: Int?): LocalDate? {
+        if (contractEndDate == null || noticePeriodDays == null || noticePeriodDays !in 0..365) {
+            return null
+        }
+        return contractEndDate.minusDays(noticePeriodDays.toLong())
     }
 
     fun filterCatalog(services: List<CatalogServiceDto>, query: String): List<CatalogServiceDto> {

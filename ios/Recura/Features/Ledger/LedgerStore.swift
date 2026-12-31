@@ -9,6 +9,7 @@ final class LedgerStore {
     private(set) var subscriptions: [SubscriptionDTO] = []
     private(set) var categories: [CategoryDTO] = []
     private(set) var paymentMethods: [PaymentMethodDTO] = []
+    private(set) var unpaidSettlements: SettlementsListResponseDTO?
     private(set) var catalogServices: [CatalogServiceDTO] = []
     private(set) var lastSyncedAt: Date?
 
@@ -77,6 +78,9 @@ final class LedgerStore {
             subscriptions = payload.subscriptions
             categories = payload.categories
             paymentMethods = payload.paymentMethods
+            if let settlements = payload.unpaidSettlements {
+                unpaidSettlements = settlements
+            }
             lastSyncedAt = now
             isOffline = false
             cacheStore.saveLedger(
@@ -332,6 +336,118 @@ final class LedgerStore {
         } catch {
             isOffline = true
             return false
+        }
+    }
+
+    func upsertSubscriptionShares(
+        subscriptionId: String,
+        shares: [SubscriptionShareInputDTO]
+    ) async -> (response: SubscriptionSharesResponseDTO?, error: String?) {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            let response = try await repository.upsertSubscriptionShares(
+                subscriptionId: subscriptionId,
+                request: UpsertSubscriptionSharesRequestDTO(shares: shares)
+            )
+            await refreshAll()
+            return (response, nil)
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            return (nil, mapErrorMessage(error))
+        } catch {
+            isOffline = true
+            return (nil, String(localized: "offline_banner_message"))
+        }
+    }
+
+    func setSettlementPaid(
+        id: String,
+        isPaid: Bool
+    ) async -> (updated: ShareSettlementDTO?, error: String?) {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            let updated = try await repository.updateSettlement(id: id, isPaid: isPaid)
+            await refreshAll()
+            return (updated, nil)
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            let msg = mapErrorMessage(error)
+            errorMessage = msg
+            return (nil, msg)
+        } catch {
+            isOffline = true
+            let msg = String(localized: "offline_banner_message")
+            errorMessage = msg
+            return (nil, msg)
+        }
+    }
+
+    func createManualPaymentRecord(
+        _ request: CreateManualPaymentRecordRequestDTO
+    ) async -> (record: PaymentRecordDTO?, error: String?) {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            let created = try await repository.createManualPaymentRecord(request)
+            await refreshAll()
+            return (created, nil)
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            return (nil, mapErrorMessage(error))
+        } catch {
+            isOffline = true
+            return (nil, String(localized: "offline_banner_message"))
+        }
+    }
+
+    func updatePaymentRecord(
+        id: String,
+        request: UpdatePaymentRecordRequestDTO
+    ) async -> (record: PaymentRecordDTO?, error: String?) {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            let updated = try await repository.updatePaymentRecord(id: id, request: request)
+            await refreshAll()
+            return (updated, nil)
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            return (nil, mapErrorMessage(error))
+        } catch {
+            isOffline = true
+            return (nil, String(localized: "offline_banner_message"))
+        }
+    }
+
+    func deleteManualPaymentRecord(id: String) async -> String? {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            try await repository.deleteManualPaymentRecord(id: id)
+            await refreshAll()
+            return nil
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            let msg = mapErrorMessage(error)
+            errorMessage = msg
+            return msg
+        } catch {
+            isOffline = true
+            let msg = String(localized: "offline_banner_message")
+            errorMessage = msg
+            return msg
         }
     }
 

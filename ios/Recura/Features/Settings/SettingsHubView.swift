@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsDestination: String, CaseIterable, Hashable, Sendable {
     case profile
+    case budgets
     case categories
     case paymentMethods
     case notifications
@@ -16,6 +17,7 @@ struct SettingsDetailRouterView: View {
     let serverConfig: ServerConfig
     let ledgerStore: LedgerStore
     let settingsStore: SettingsStore
+    var privacyMode: Bool = false
     let onUserUpdated: (UserProfileDTO) -> Void
 
     var body: some View {
@@ -25,6 +27,13 @@ struct SettingsDetailRouterView: View {
                 user: user,
                 store: settingsStore,
                 onUserUpdated: onUserUpdated
+            )
+        case .budgets:
+            BudgetsSettingsView(
+                ledgerStore: ledgerStore,
+                settingsStore: settingsStore,
+                baseCurrencyFallback: user.baseCurrency,
+                privacyMode: privacyMode
             )
         case .categories:
             CategoriesSettingsView(ledgerStore: ledgerStore, settingsStore: settingsStore)
@@ -112,6 +121,11 @@ struct SettingsHubView: View {
                     title: "settings_item_profile",
                     subtitle: "\(user.baseCurrency) · \(user.timezone)",
                     systemImage: "person.crop.circle"
+                )
+                destinationRow(
+                    .budgets,
+                    title: "settings_item_budgets",
+                    systemImage: "gauge.medium"
                 )
                 destinationRow(
                     .categories,

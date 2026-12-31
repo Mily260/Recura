@@ -10,10 +10,17 @@ struct DashboardView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var upcomingHorizon: UpcomingHorizon = .days7
+    @State private var costDisplayMode: CostDisplayMode = .owner
 
     private enum UpcomingHorizon: String, CaseIterable, Identifiable {
         case days7
         case days30
+        var id: String { rawValue }
+    }
+
+    private enum CostDisplayMode: String, CaseIterable, Identifiable {
+        case owner
+        case full
         var id: String { rawValue }
     }
 
@@ -42,6 +49,17 @@ struct DashboardView: View {
                     heroSpendSection(dashboard)
                     if dashboard.underReviewCount > 0 {
                         underReviewCard(dashboard)
+                    }
+                    if !dashboard.upcomingContractDeadlines.isEmpty {
+                        upcomingContractDeadlinesCard(dashboard)
+                    }
+                    if let budget = dashboard.budgetSummary, budget.hasAnyLimit {
+                        HairlineDivider()
+                        monthlyBudgetsCard(budget)
+                    }
+                    if dashboard.pendingSettlementsCount > 0 {
+                        HairlineDivider()
+                        pendingSettlementsCard(dashboard)
                     }
                     HairlineDivider()
                     monthlyProgressSection(dashboard)
@@ -85,6 +103,13 @@ struct DashboardView: View {
                     if dashboard.underReviewCount > 0 {
                         underReviewCard(dashboard)
                     }
+                    if !dashboard.upcomingContractDeadlines.isEmpty {
+                        upcomingContractDeadlinesCard(dashboard)
+                    }
+                    if let budget = dashboard.budgetSummary, budget.hasAnyLimit {
+                        HairlineDivider()
+                        monthlyBudgetsCard(budget)
+                    }
                     HairlineDivider()
                     monthlyProgressSection(dashboard)
 
@@ -104,6 +129,10 @@ struct DashboardView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if dashboard.pendingSettlementsCount > 0 {
+                        pendingSettlementsCard(dashboard)
+                        HairlineDivider()
+                    }
                     upcomingPaymentsSection(dashboard)
 
                     if !store.priceChanges.isEmpty {
@@ -134,16 +163,45 @@ struct DashboardView: View {
     }
 
     private func heroSpendSection(_ dashboard: DashboardDTO) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("dashboard_monthly_label")
-                .font(RecuraTypography.sectionHeader)
-                .foregroundStyle(RecuraColors.textSecondary)
-                .textCase(.uppercase)
+        let showSplitToggle = dashboard.hasSharedSubscriptions
+        let useOwner = showSplitToggle && costDisplayMode == .owner
+        let primaryMonthly = useOwner
+            ? (dashboard.ownerNormalizedMonthlyTotal?.value ?? dashboard.normalizedMonthlyTotal.value)
+            : dashboard.normalizedMonthlyTotal.value
+        let primaryYearly = useOwner
+            ? (dashboard.ownerNormalizedYearlyTotal?.value ?? dashboard.normalizedYearlyTotal.value)
+            : dashboard.normalizedYearlyTotal.value
+        let counterpartMonthly = useOwner
+            ? dashboard.normalizedMonthlyTotal.value
+            : (dashboard.ownerNormalizedMonthlyTotal?.value ?? dashboard.normalizedMonthlyTotal.value)
+        let counterpartFormatted = MoneyFormatter.format(counterpartMonthly, currencyCode: dashboard.baseCurrency)
+        let counterpartText = useOwner
+            ? String(format: String(localized: "dashboard_full_cost_counterpart_format"), counterpartFormatted)
+            : String(format: String(localized: "dashboard_owner_share_counterpart_format"), counterpartFormatted)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                Text("dashboard_monthly_label")
+                    .font(RecuraTypography.sectionHeader)
+                    .foregroundStyle(RecuraColors.textSecondary)
+                    .textCase(.uppercase)
+
+                Spacer()
+
+                if showSplitToggle {
+                    Picker("dashboard_cost_mode_label", selection: $costDisplayMode) {
+                        Text("dashboard_cost_mode_owner").tag(CostDisplayMode.owner)
+                        Text("dashboard_cost_mode_full").tag(CostDisplayMode.full)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 200)
+                }
+            }
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 MaskedMoneyText(
                     formattedAmount: MoneyFormatter.format(
-                        dashboard.normalizedMonthlyTotal.value,
+                        primaryMonthly,
                         currencyCode: dashboard.baseCurrency
                     ),
                     isPrivate: privacyMode,
@@ -154,12 +212,21 @@ struct DashboardView: View {
                     .foregroundStyle(RecuraColors.textSecondary)
             }
 
+            if showSplitToggle {
+                MaskedMoneyText(
+                    formattedAmount: counterpartText,
+                    isPrivate: privacyMode,
+                    font: .caption.monospacedDigit(),
+                    color: RecuraColors.textMuted
+                )
+            }
+
             HStack(spacing: 12) {
                 MaskedMoneyText(
                     formattedAmount: String(
                         format: String(localized: "dashboard_per_year_format"),
                         MoneyFormatter.format(
-                            dashboard.normalizedYearlyTotal.value,
+                            primaryYearly,
                             currencyCode: dashboard.baseCurrency
                         )
                     ),
@@ -181,6 +248,233 @@ struct DashboardView: View {
                     )
                 }
             }
+        }
+    }
+
+    private func upcomingContractDeadlinesCard(_ dashboard: DashboardDTO) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "calendar.badge.exclamationmark")
+                    .foregroundStyle(RecuraColors.warning)
+                Text("dashboard_contracts_card_title")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(RecuraColors.text)
+                Spacer()
+                Text(verbatim: "\(dashboard.upcomingContractDeadlines.count)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(RecuraColors.warning)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(RecuraColors.warningSoft, in: Capsule())
+            }
+
+            ForEach(Array(dashboard.upcomingContractDeadlines.enumerated()), id: \.element.id) { index, item in
+                Button {
+                    onOpenSubscription(item.subscriptionId)
+                } label: {
+                    HStack(spacing: 10) {
+                        ServiceIconView(icon: item.icon, fallbackName: item.name, size: 30)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(RecuraColors.text)
+                                .lineLimit(1)
+                            Text(
+                                String(
+                                    format: String(localized: "dashboard_contract_cancel_by_format"),
+                                    BillingFormatters.shortDate(item.cancellationDeadline)
+                                )
+                            )
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(RecuraColors.textSecondary)
+                        }
+                        Spacer(minLength: 6)
+                        Text(contractCountdownLabel(item.daysUntilDeadline))
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(item.daysUntilDeadline <= 7 ? RecuraColors.danger : RecuraColors.warning)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(
+                                (item.daysUntilDeadline <= 7 ? RecuraColors.dangerSoft : RecuraColors.warningSoft),
+                                in: Capsule()
+                            )
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if index < dashboard.upcomingContractDeadlines.count - 1 {
+                    HairlineDivider()
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RecuraColors.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(RecuraColors.warning.opacity(0.45), lineWidth: 1)
+        )
+    }
+
+    private func monthlyBudgetsCard(_ summary: BudgetSummaryDTO) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("dashboard_budgets_section")
+                .font(RecuraTypography.sectionHeader)
+                .foregroundStyle(RecuraColors.textSecondary)
+                .textCase(.uppercase)
+
+            if let overallLimit = summary.overallMonthlyLimit?.value, overallLimit > 0 {
+                budgetBarRow(
+                    title: String(localized: "budgets_overall_limit_label"),
+                    colorDot: nil,
+                    spend: summary.overallMonthlySpend.value,
+                    limit: overallLimit,
+                    currency: summary.baseCurrency,
+                    utilizationPercent: summary.overallUtilizationPercent?.value,
+                    isWarning: summary.isOverallWarning,
+                    isExceeded: summary.isOverallExceeded
+                )
+            }
+
+            ForEach(summary.limitedCategories) { cat in
+                if let limit = cat.monthlyLimit?.value, limit > 0 {
+                    budgetBarRow(
+                        title: cat.categoryName,
+                        colorDot: RecuraColors.fromHex(cat.colorHex),
+                        spend: cat.currentMonthlySpend.value,
+                        limit: limit,
+                        currency: summary.baseCurrency,
+                        utilizationPercent: cat.utilizationPercent?.value,
+                        isWarning: cat.isWarning,
+                        isExceeded: cat.isExceeded
+                    )
+                }
+            }
+        }
+    }
+
+    private func budgetBarRow(
+        title: String,
+        colorDot: Color?,
+        spend: Decimal,
+        limit: Decimal,
+        currency: String,
+        utilizationPercent: Decimal?,
+        isWarning: Bool,
+        isExceeded: Bool
+    ) -> some View {
+        let barColor: Color = isExceeded
+            ? RecuraColors.danger
+            : (isWarning ? RecuraColors.warning : RecuraColors.accent)
+        let ratio = progressRatio(spent: spend, total: limit)
+
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                if let colorDot {
+                    Circle().fill(colorDot).frame(width: 8, height: 8)
+                }
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(RecuraColors.text)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                MaskedMoneyText(
+                    formattedAmount: "\(MoneyFormatter.format(spend, currencyCode: currency)) / \(MoneyFormatter.format(limit, currencyCode: currency))",
+                    isPrivate: privacyMode,
+                    font: .caption.monospacedDigit(),
+                    color: RecuraColors.textSecondary
+                )
+                if let util = utilizationPercent {
+                    Text(verbatim: percentText(util))
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(barColor)
+                }
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(RecuraColors.surfaceLow)
+                    Capsule()
+                        .fill(barColor)
+                        .frame(width: max(0, geo.size.width * ratio))
+                }
+            }
+            .frame(height: 6)
+        }
+    }
+
+    private func pendingSettlementsCard(_ dashboard: DashboardDTO) -> some View {
+        let items = store.unpaidSettlements?.items ?? []
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("dashboard_reimbursements_section")
+                    .font(RecuraTypography.sectionHeader)
+                    .foregroundStyle(RecuraColors.textSecondary)
+                    .textCase(.uppercase)
+                Spacer()
+                MaskedMoneyText(
+                    formattedAmount: MoneyFormatter.format(
+                        dashboard.pendingSettlementsTotal.value,
+                        currencyCode: dashboard.baseCurrency
+                    ),
+                    isPrivate: privacyMode,
+                    font: RecuraTypography.moneyPrimary,
+                    color: RecuraColors.accent
+                )
+            }
+
+            if !items.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(items.prefix(5).enumerated()), id: \.element.id) { index, settlement in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(settlement.participantName)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(RecuraColors.text)
+                                    .lineLimit(1)
+                                Text(verbatim: "\(settlement.subscriptionName) · \(BillingFormatters.shortDate(settlement.billingDate))")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(RecuraColors.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            MaskedMoneyText(
+                                formattedAmount: MoneyFormatter.format(
+                                    settlement.amountOriginal.value,
+                                    currencyCode: settlement.currencyOriginal
+                                ),
+                                isPrivate: privacyMode,
+                                font: RecuraTypography.moneySecondary
+                            )
+                            Button {
+                                Task { _ = await store.setSettlementPaid(id: settlement.id, isPaid: true) }
+                            } label: {
+                                Text("settlement_mark_paid")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .recuraGlassButtonStyle(prominent: false)
+                            .tint(RecuraColors.accent)
+                            .disabled(store.isMutating)
+                        }
+                        .padding(.vertical, 8)
+
+                        if index < min(items.count, 5) - 1 {
+                            HairlineDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func contractCountdownLabel(_ days: Int) -> String {
+        switch days {
+        case 0: String(localized: "due_today")
+        case 1: String(localized: "due_tomorrow")
+        default: String(format: String(localized: "due_in_days_format"), days)
         }
     }
 

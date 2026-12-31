@@ -488,6 +488,10 @@ struct SubscriptionsView: View {
                             tone: change.percentChange.value > 0 ? .danger : .accent
                         )
                     }
+
+                    if sub.activeSharesCount > 0 {
+                        StatusPill(text: "badge_shared", tone: .neutral)
+                    }
                 }
 
                 HStack(spacing: 6) {
@@ -497,6 +501,19 @@ struct SubscriptionsView: View {
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(RecuraColors.textSecondary)
+
+                if let deadline = sub.cancellationDeadline {
+                    let daysLeft = CalendarDate.today().days(until: deadline)
+                    let toneColor = daysLeft <= 14 ? RecuraColors.warning : RecuraColors.textMuted
+                    Text(
+                        String(
+                            format: String(localized: "dashboard_contract_cancel_by_format"),
+                            BillingFormatters.shortDate(deadline)
+                        )
+                    )
+                    .font(.caption2.weight(.medium).monospacedDigit())
+                    .foregroundStyle(toneColor)
+                }
             }
 
             Spacer(minLength: 8)
@@ -507,7 +524,17 @@ struct SubscriptionsView: View {
                     isPrivate: privacyMode,
                     font: RecuraTypography.moneyPrimary
                 )
-                if promoActive {
+                if sub.activeSharesCount > 0, let ownerAmt = sub.ownerAmountOriginal?.value {
+                    MaskedMoneyText(
+                        formattedAmount: String(
+                            format: String(localized: "subscription_owner_share_short_format"),
+                            MoneyFormatter.format(ownerAmt, currencyCode: sub.currency)
+                        ),
+                        isPrivate: privacyMode,
+                        font: .caption2.monospacedDigit(),
+                        color: RecuraColors.accent
+                    )
+                } else if promoActive {
                     MaskedMoneyText(
                         formattedAmount: MoneyFormatter.format(sub.amount.value, currencyCode: sub.currency),
                         isPrivate: privacyMode,

@@ -484,4 +484,113 @@
     <string name="settings_admin_web_only_title">Full admin panel on Web</string>
     <string name="settings_admin_web_only_body">User management, background workers, and notification delivery logs are available in the Recura web app.</string>
     <string name="settings_admin_open_web">Open in browser</string>
+
+    <!-- Finance: Shared Costs, Budgets, Contracts & Manual Payments -->
+    <string name="dashboard_view_your_share">Your share</string>
+    <string name="dashboard_view_full_cost">Full cost</string>
+    <string name="dashboard_secondary_full_cost_format">Full cost: %1$s / mo</string>
+    <string name="dashboard_secondary_your_share_format">Your share: %1$s / mo</string>
+    <string name="dashboard_contract_deadlines_title">Contract cancellation deadlines</string>
+    <string name="dashboard_contract_deadline_today">Cancel today</string>
+    <plurals name="dashboard_contract_deadline_days">
+        <item quantity="one">Cancel in %1$d day (%2$s)</item>
+        <item quantity="other">Cancel in %1$d days (%2$s)</item>
+    </plurals>
+    <plurals name="dashboard_contract_autorenew_months">
+        <item quantity="one">Auto-renews for %1$d mo</item>
+        <item quantity="other">Auto-renews for %1$d mo</item>
+    </plurals>
+    <string name="dashboard_budgets_title">Monthly budgets</string>
+    <string name="dashboard_budgets_overall_label">Overall budget</string>
+    <string name="dashboard_budget_progress_format">%1$s of %2$s</string>
+    <string name="dashboard_budget_percent_format">%1$s%%</string>
+    <string name="dashboard_budget_exceeded">Over budget</string>
+    <string name="dashboard_settlements_title">Pending reimbursements</string>
+    <plurals name="dashboard_settlements_count">
+        <item quantity="one">%1$d unpaid</item>
+        <item quantity="other">%1$d unpaid</item>
+    </plurals>
+    <string name="dashboard_settlement_mark_paid">Paid</string>
+
+    <string name="sub_share_owner_format">Your share: %1$s</string>
+    <string name="sub_cancel_by_format">Cancel by %1$s</string>
+
+    <string name="detail_contract_end_label">Contract ends</string>
+    <string name="detail_notice_period_label">Notice period</string>
+    <plurals name="detail_notice_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="detail_auto_renew_label">Auto-renew term</string>
+    <string name="detail_cancellation_deadline_label">Cancel by</string>
+
+    <string name="shares_title">Cost splitting</string>
+    <string name="shares_manage_button">Manage split</string>
+    <string name="shares_empty">No cost-splitting participants yet.</string>
+    <string name="shares_owner_row_format">Your share: %1$s of %2$s</string>
+    <string name="shares_linked_badge">Linked</string>
+    <string name="shares_inactive_badge">Inactive</string>
+    <string name="shares_dialog_title">Cost-splitting participants</string>
+    <string name="shares_add_participant">Add participant</string>
+    <string name="shares_remove_participant">Remove</string>
+    <string name="shares_participant_name_label">Participant name</string>
+    <string name="shares_participant_email_label">Email (optional)</string>
+    <string name="shares_split_equal">Equal</string>
+    <string name="shares_split_fixed">Fixed</string>
+    <string name="shares_split_percent">%</string>
+    <string name="shares_split_value_fixed_label">Amount</string>
+    <string name="shares_split_value_percent_label">Percent</string>
+    <string name="shares_active_label">Active</string>
+    <string name="shares_preview_owner_format">Estimated owner share: %1$s</string>
+    <string name="shares_error_name">Enter a name for each participant.</string>
+    <string name="shares_error_email">Enter a valid email address.</string>
+    <string name="shares_error_percent">Percentage must be greater than 0 and at most 100.</string>
+    <string name="shares_error_fixed">Fixed amount must be greater than 0.</string>
+    <string name="shares_error_total_percent">Total percentage cannot exceed 100%.</string>
+    <string name="shares_error_combined">Combined participant shares exceed the subscription amount.</string>
+
+    <string name="payment_add_button">Add payment</string>
+    <string name="payment_manual_title">Add manual payment</string>
+    <string name="payment_edit_title">Edit payment record</string>
+    <string name="payment_badge_manual">Manual</string>
+    <string name="payment_badge_overridden">Overridden</string>
+    <string name="payment_badge_refunded">Refunded</string>
+    <string name="payment_net_format">Net: %1$s</string>
+    <string name="payment_refunded_toggle">Mark as refunded</string>
+    <string name="payment_refunded_amount_label">Partial refund (optional)</string>
+    <string name="payment_base_amount_label">Base amount (optional)</string>
+    <string name="payment_fx_rate_label">FX rate (optional)</string>
+    <string name="payment_billing_date_label">Billing date</string>
+    <string name="payment_notes_label">Notes (optional)</string>
+    <string name="payment_delete_confirm_title">Delete manual payment?</string>
+    <string name="payment_delete_confirm_body">Remove the manual payment recorded on %1$s?</string>
+    <string name="payment_error_invalid_amount">Enter a valid non-negative amount.</string>
+    <string name="payment_error_invalid_fx">Enter a valid positive FX rate (up to 6 decimals).</string>
+    <string name="payment_error_invalid_refund">Refund must be positive and cannot exceed the payment base amount.</string>
+    <string name="payment_error_invalid_currency">Use a 3-letter ISO currency code.</string>
+    <string name="payment_settlement_paid_state">Paid</string>
+    <string name="payment_settlement_unpaid_state">Unpaid</string>
+
+    <string name="form_contract_section_title">Contract lock-in &amp; notice period</string>
+    <string name="form_contract_end_label">Contract end date</string>
+    <string name="form_contract_clear">Clear</string>
+    <string name="form_notice_days_label">Notice (days)</string>
+    <string name="form_auto_renew_months_label">Renew (mo)</string>
+    <string name="form_cancellation_deadline_preview_format">Cancellation deadline: %1$s</string>
+    <string name="form_error_contract_end_required">Select a contract end date when setting notice period or auto-renew term.</string>
+    <string name="form_error_contract_end_date">Contract end date must be between 1970 and 2100.</string>
+    <string name="form_error_notice_days">Notice period must be between 0 and 365 days.</string>
+    <string name="form_error_auto_renew_months">Auto-renew term must be between 1 and 120 months.</string>
+    <string name="form_budget_warning_title">Budget warning</string>
+    <string name="form_budget_warning_overall_format">Overall monthly budget would reach %1$s (limit: %2$s).</string>
+    <string name="form_budget_warning_category_format">%1$s budget would reach %2$s (limit: %3$s).</string>
+
+    <string name="budgets_section_title">Monthly budgets</string>
+    <string name="budgets_section_subtitle">Leave blank to remove a limit. Evaluated against your share.</string>
+    <string name="budgets_overall_label_format">Overall limit (%1$s)</string>
+    <string name="budgets_current_spend_format">Current: %1$s / mo</string>
+    <string name="budgets_save_button">Save budgets</string>
+    <string name="budgets_saved">Monthly budgets updated.</string>
+    <string name="budgets_validation_error">Budget limits must be positive numbers with up to 2 decimals.</string>
+    <string name="category_limit_badge_format">Limit: %1$s / mo</string>
 </resources>

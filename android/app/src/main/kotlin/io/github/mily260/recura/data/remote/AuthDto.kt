@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 val RecuraJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
+    coerceInputValues = true
 }
 
 @Serializable

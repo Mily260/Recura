@@ -41,7 +41,10 @@ struct SubscriptionFormView: View {
                     promoAmountInput: sub.promoAmount.map { "\($0.value)" } ?? "",
                     promoEndsOn: sub.promoEndsOn,
                     isUnderReview: sub.isUnderReview,
-                    auditIntervalMonths: sub.auditIntervalMonths
+                    auditIntervalMonths: sub.auditIntervalMonths,
+                    contractEndDate: sub.contractEndDate,
+                    noticePeriodDaysInput: sub.noticePeriodDays.map(String.init) ?? "",
+                    autoRenewMonthsInput: sub.autoRenewMonths.map(String.init) ?? ""
                 )
             )
         } else {
@@ -100,6 +103,45 @@ struct SubscriptionFormView: View {
                             .foregroundStyle(RecuraColors.danger)
                     }
                     .listRowBackground(RecuraColors.dangerSoft)
+                }
+
+                if let budgetWarning = FinanceCalculations.evaluateBudgetOverflow(
+                    draft: draft,
+                    editing: editing,
+                    budgetSummary: store.dashboard?.budgetSummary,
+                    baseCurrency: store.dashboard?.baseCurrency ?? defaultCurrency
+                ) {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("form_budget_warning_title", systemImage: "exclamationmark.triangle")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(RecuraColors.warning)
+                            if let overall = budgetWarning.overall {
+                                Text(
+                                    String(
+                                        format: String(localized: "form_budget_warning_overall_format"),
+                                        MoneyFormatter.format(overall.projectedSpend, currencyCode: overall.currency),
+                                        MoneyFormatter.format(overall.limit, currencyCode: overall.currency)
+                                    )
+                                )
+                                .font(.caption)
+                                .foregroundStyle(RecuraColors.warning)
+                            }
+                            if let cat = budgetWarning.category {
+                                Text(
+                                    String(
+                                        format: String(localized: "form_budget_warning_category_format"),
+                                        cat.label,
+                                        MoneyFormatter.format(cat.projectedSpend, currencyCode: cat.currency),
+                                        MoneyFormatter.format(cat.limit, currencyCode: cat.currency)
+                                    )
+                                )
+                                .font(.caption)
+                                .foregroundStyle(RecuraColors.warning)
+                            }
+                        }
+                    }
+                    .listRowBackground(RecuraColors.warningSoft)
                 }
 
                 Section("form_section_service") {
@@ -216,6 +258,70 @@ struct SubscriptionFormView: View {
                         Text(String(format: String(localized: "audit_cycle_months_format"), 12)).tag(Int?.some(12))
                         if let existing = draft.auditIntervalMonths, ![3, 6, 12].contains(existing) {
                             Text(String(format: String(localized: "audit_cycle_months_format"), existing)).tag(Int?.some(existing))
+                        }
+                    }
+                }
+                .listRowBackground(RecuraColors.surface)
+
+                Section("form_section_contract") {
+                    Toggle(
+                        "contract_enable_toggle",
+                        isOn: Binding(
+                            get: { draft.contractEndDate != nil },
+                            set: { enabled in
+                                if enabled {
+                                    draft.contractEndDate = draft.contractEndDate ?? .today()
+                                } else {
+                                    draft.contractEndDate = nil
+                                    draft.noticePeriodDaysInput = ""
+                                    draft.autoRenewMonthsInput = ""
+                                }
+                            }
+                        )
+                    )
+                    .tint(RecuraColors.accent)
+
+                    if draft.contractEndDate != nil {
+                        DatePicker(
+                            "contract_end_date_label",
+                            selection: calendarDateBinding(
+                                get: { draft.contractEndDate ?? .today() },
+                                set: { draft.contractEndDate = $0 }
+                            ),
+                            displayedComponents: .date
+                        )
+
+                        HStack {
+                            Text("contract_notice_period_label")
+                            Spacer()
+                            TextField("30", text: $draft.noticePeriodDaysInput)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 64)
+                                .font(RecuraTypography.moneyPrimary)
+                        }
+
+                        HStack {
+                            Text("contract_auto_renew_label")
+                            Spacer()
+                            TextField("12", text: $draft.autoRenewMonthsInput)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 64)
+                                .font(RecuraTypography.moneyPrimary)
+                        }
+
+                        if let noticeDays = Int(draft.noticePeriodDaysInput.trimmingCharacters(in: .whitespacesAndNewlines)),
+                           (0...365).contains(noticeDays),
+                           let deadline = FinanceCalculations.cancellationDeadline(
+                               contractEndDate: draft.contractEndDate,
+                               noticePeriodDays: noticeDays
+                           ) {
+                            LabeledContent("contract_cancel_deadline_label") {
+                                Text(BillingFormatters.shortDate(deadline))
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(RecuraColors.warning)
+                            }
                         }
                     }
                 }

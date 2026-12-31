@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.mily260.recura.data.remote.AdminOidcProviderDto
 import io.github.mily260.recura.data.remote.ApiTokenDto
+import io.github.mily260.recura.data.remote.BudgetSummaryDto
 import io.github.mily260.recura.data.remote.CategoryRequestDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
 import io.github.mily260.recura.data.remote.ImportDataResponseDto
@@ -12,6 +13,7 @@ import io.github.mily260.recura.data.remote.NotificationChannelDto
 import io.github.mily260.recura.data.remote.NotificationConfigDto
 import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
+import io.github.mily260.recura.data.remote.UpdateBudgetsRequestDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
 import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
@@ -54,6 +56,7 @@ data class SettingsUiState(
     val newlyCreatedTokenPlaintext: String? = null,
     val oidcProviders: List<AdminOidcProviderDto> = emptyList(),
     val lastImportSummary: ImportDataResponseDto? = null,
+    val budgetSummary: BudgetSummaryDto? = null,
 )
 
 class SettingsViewModel(
@@ -77,6 +80,7 @@ class SettingsViewModel(
             )
         }
         when (destination) {
+            SettingsDestination.Categories -> refreshBudgets()
             SettingsDestination.Notifications -> refreshNotifications()
             SettingsDestination.ApiTokens -> refreshApiTokens()
             SettingsDestination.OidcAdmin -> refreshOidcProviders()
@@ -112,6 +116,29 @@ class SettingsViewModel(
                 is SettingsResult.Success -> {
                     onUpdated(res.data)
                     _uiState.update { it.copy(isBusy = false, successMessage = savedMessage) }
+                }
+                SettingsResult.Offline -> setOffline()
+                is SettingsResult.Failed -> setError(res.message)
+            }
+        }
+    }
+
+    fun refreshBudgets() {
+        viewModelScope.launch {
+            when (val res = repository.loadBudgets()) {
+                is SettingsResult.Success -> _uiState.update { it.copy(budgetSummary = res.data) }
+                SettingsResult.Offline -> setOffline()
+                is SettingsResult.Failed -> setError(res.message)
+            }
+        }
+    }
+
+    fun saveBudgets(request: UpdateBudgetsRequestDto, savedMessage: String) {
+        viewModelScope.launch {
+            startBusy()
+            when (val res = repository.updateBudgets(request)) {
+                is SettingsResult.Success -> _uiState.update {
+                    it.copy(isBusy = false, budgetSummary = res.data, successMessage = savedMessage)
                 }
                 SettingsResult.Offline -> setOffline()
                 is SettingsResult.Failed -> setError(res.message)

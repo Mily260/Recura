@@ -514,4 +514,121 @@
     <string name="settings_admin_web_only_title">Pełny panel administratora w Web</string>
     <string name="settings_admin_web_only_body">Zarządzanie użytkownikami, workery w tle i historia błędów powiadomień są dostępne w aplikacji webowej Recura.</string>
     <string name="settings_admin_open_web">Otwórz w przeglądarce</string>
+
+    <!-- Finance: Shared Costs, Budgets, Contracts & Manual Payments -->
+    <string name="dashboard_view_your_share">Twój udział</string>
+    <string name="dashboard_view_full_cost">Pełny koszt</string>
+    <string name="dashboard_secondary_full_cost_format">Pełny koszt: %1$s / mies.</string>
+    <string name="dashboard_secondary_your_share_format">Twój udział: %1$s / mies.</string>
+    <string name="dashboard_contract_deadlines_title">Terminy wypowiedzenia umów</string>
+    <string name="dashboard_contract_deadline_today">Wypowiedz dziś</string>
+    <plurals name="dashboard_contract_deadline_days">
+        <item quantity="one">Wypowiedz za %1$d dzień (%2$s)</item>
+        <item quantity="few">Wypowiedz za %1$d dni (%2$s)</item>
+        <item quantity="many">Wypowiedz za %1$d dni (%2$s)</item>
+        <item quantity="other">Wypowiedz za %1$d dni (%2$s)</item>
+    </plurals>
+    <plurals name="dashboard_contract_autorenew_months">
+        <item quantity="one">Auto-przedłużenie o %1$d mies.</item>
+        <item quantity="few">Auto-przedłużenie o %1$d mies.</item>
+        <item quantity="many">Auto-przedłużenie o %1$d mies.</item>
+        <item quantity="other">Auto-przedłużenie o %1$d mies.</item>
+    </plurals>
+    <string name="dashboard_budgets_title">Budżety miesięczne</string>
+    <string name="dashboard_budgets_overall_label">Budżet ogólny</string>
+    <string name="dashboard_budget_progress_format">%1$s z %2$s</string>
+    <string name="dashboard_budget_percent_format">%1$s%%</string>
+    <string name="dashboard_budget_exceeded">Przekroczony</string>
+    <string name="dashboard_settlements_title">Oczekujące zwroty</string>
+    <plurals name="dashboard_settlements_count">
+        <item quantity="one">%1$d do rozliczenia</item>
+        <item quantity="few">%1$d do rozliczenia</item>
+        <item quantity="many">%1$d do rozliczenia</item>
+        <item quantity="other">%1$d do rozliczenia</item>
+    </plurals>
+    <string name="dashboard_settlement_mark_paid">Opłacone</string>
+
+    <string name="sub_share_owner_format">Twój udział: %1$s</string>
+    <string name="sub_cancel_by_format">Wypowiedz do %1$s</string>
+
+    <string name="detail_contract_end_label">Koniec umowy</string>
+    <string name="detail_notice_period_label">Okres wypowiedzenia</string>
+    <plurals name="detail_notice_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dni</item>
+    </plurals>
+    <string name="detail_auto_renew_label">Auto-przedłużenie</string>
+    <string name="detail_cancellation_deadline_label">Wypowiedz do</string>
+
+    <string name="shares_title">Podział kosztów</string>
+    <string name="shares_manage_button">Zarządzaj</string>
+    <string name="shares_empty">Brak współdzielących osób.</string>
+    <string name="shares_owner_row_format">Twój udział: %1$s z %2$s</string>
+    <string name="shares_linked_badge">Połączone</string>
+    <string name="shares_inactive_badge">Nieaktywny</string>
+    <string name="shares_dialog_title">Uczestnicy podziału kosztów</string>
+    <string name="shares_add_participant">Dodaj osobę</string>
+    <string name="shares_remove_participant">Usuń</string>
+    <string name="shares_participant_name_label">Imię / nazwa</string>
+    <string name="shares_participant_email_label">E-mail (opcjonalnie)</string>
+    <string name="shares_split_equal">Równo</string>
+    <string name="shares_split_fixed">Stała</string>
+    <string name="shares_split_percent">%</string>
+    <string name="shares_split_value_fixed_label">Kwota</string>
+    <string name="shares_split_value_percent_label">Procent</string>
+    <string name="shares_active_label">Aktywny</string>
+    <string name="shares_preview_owner_format">Szacowany Twój udział: %1$s</string>
+    <string name="shares_error_name">Podaj nazwę dla każdego uczestnika.</string>
+    <string name="shares_error_email">Podaj poprawny adres e-mail.</string>
+    <string name="shares_error_percent">Procent musi być większy od 0 i maks. 100.</string>
+    <string name="shares_error_fixed">Stała kwota musi być większa od 0.</string>
+    <string name="shares_error_total_percent">Suma procentów nie może przekroczyć 100%.</string>
+    <string name="shares_error_combined">Suma udziałów przekracza kwotę subskrypcji.</string>
+
+    <string name="payment_add_button">Dodaj płatność</string>
+    <string name="payment_manual_title">Dodaj płatność ręcznie</string>
+    <string name="payment_edit_title">Edytuj płatność</string>
+    <string name="payment_badge_manual">Ręczna</string>
+    <string name="payment_badge_overridden">Nadpisana</string>
+    <string name="payment_badge_refunded">Zwrot</string>
+    <string name="payment_net_format">Netto: %1$s</string>
+    <string name="payment_refunded_toggle">Oznacz jako zwrot</string>
+    <string name="payment_refunded_amount_label">Zwrot częściowy (opcjonalnie)</string>
+    <string name="payment_base_amount_label">Kwota bazowa (opcjonalnie)</string>
+    <string name="payment_fx_rate_label">Kurs waluty (opcjonalnie)</string>
+    <string name="payment_billing_date_label">Data płatności</string>
+    <string name="payment_notes_label">Notatki (opcjonalnie)</string>
+    <string name="payment_delete_confirm_title">Usunąć ręczną płatność?</string>
+    <string name="payment_delete_confirm_body">Usunąć ręcznie dodaną płatność z %1$s?</string>
+    <string name="payment_error_invalid_amount">Podaj poprawną nieujemną kwotę.</string>
+    <string name="payment_error_invalid_fx">Podaj poprawny dodatni kurs (maks. 6 miejsc).</string>
+    <string name="payment_error_invalid_refund">Zwrot musi być dodatni i nie większy niż kwota płatności.</string>
+    <string name="payment_error_invalid_currency">Użyj 3-literowego kodu waluty ISO.</string>
+    <string name="payment_settlement_paid_state">Opłacone</string>
+    <string name="payment_settlement_unpaid_state">Nieopłacone</string>
+
+    <string name="form_contract_section_title">Okres umowy i wypowiedzenie</string>
+    <string name="form_contract_end_label">Koniec umowy</string>
+    <string name="form_contract_clear">Wyczyść</string>
+    <string name="form_notice_days_label">Wypow. (dni)</string>
+    <string name="form_auto_renew_months_label">Przedł. (mies.)</string>
+    <string name="form_cancellation_deadline_preview_format">Termin wypowiedzenia: %1$s</string>
+    <string name="form_error_contract_end_required">Wybierz datę końca umowy, gdy ustawiasz wypowiedzenie lub auto-przedłużenie.</string>
+    <string name="form_error_contract_end_date">Data końca umowy musi mieścić się w latach 1970–2100.</string>
+    <string name="form_error_notice_days">Okres wypowiedzenia musi wynosić 0–365 dni.</string>
+    <string name="form_error_auto_renew_months">Okres auto-przedłużenia musi wynosić 1–120 miesięcy.</string>
+    <string name="form_budget_warning_title">Ostrzeżenie budżetowe</string>
+    <string name="form_budget_warning_overall_format">Budżet ogólny osiągnie %1$s (limit: %2$s).</string>
+    <string name="form_budget_warning_category_format">Budżet „%1$s” osiągnie %2$s (limit: %3$s).</string>
+
+    <string name="budgets_section_title">Budżety miesięczne</string>
+    <string name="budgets_section_subtitle">Zostaw puste, aby usunąć limit. Liczone od Twojego udziału.</string>
+    <string name="budgets_overall_label_format">Limit ogólny (%1$s)</string>
+    <string name="budgets_current_spend_format">Obecnie: %1$s / mies.</string>
+    <string name="budgets_save_button">Zapisz budżety</string>
+    <string name="budgets_saved">Zapisano budżety miesięczne.</string>
+    <string name="budgets_validation_error">Limity budżetu muszą być dodatnie (maks. 2 miejsca po przecinku).</string>
+    <string name="category_limit_badge_format">Limit: %1$s / mies.</string>
 </resources>
