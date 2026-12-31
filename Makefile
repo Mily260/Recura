@@ -1,7 +1,7 @@
 WEB_DIR := src/Recura.Web
 SLN := Recura.sln
 
-.PHONY: help check check-backend check-frontend check-android check-ios dev dev-db dev-backend dev-frontend api-types docker-build docker-up docker-down clean
+.PHONY: help check check-backend check-frontend check-android check-ios dev dev-db dev-backend dev-frontend api-types docker-build docker-up docker-down sandbox-up sandbox-update sandbox-reset sandbox-down clean
 
 help:
 	@echo "Recura development commands:"
@@ -18,6 +18,10 @@ help:
 	@echo "  make docker-build   Build production multi-stage Docker image"
 	@echo "  make docker-up      Start full Docker Compose stack"
 	@echo "  make docker-down    Stop Docker Compose stack"
+	@echo "  make sandbox-up     Start isolated Docker sandbox with sample data (http://127.0.0.1:8088)"
+	@echo "  make sandbox-update Rebuild sandbox with latest code while keeping DB data"
+	@echo "  make sandbox-reset  Wipe sandbox DB and re-seed fresh sample data"
+	@echo "  make sandbox-down   Stop sandbox and remove its DB volume"
 
 check: check-backend check-frontend
 
@@ -66,6 +70,18 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+sandbox-up:
+	./scripts/sandbox.sh up
+
+sandbox-update:
+	./scripts/sandbox.sh update
+
+sandbox-reset:
+	./scripts/sandbox.sh reset
+
+sandbox-down:
+	./scripts/sandbox.sh down --clean
 
 clean:
 	dotnet clean $(SLN)
