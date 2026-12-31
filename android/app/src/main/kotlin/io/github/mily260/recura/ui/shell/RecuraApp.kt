@@ -45,10 +45,14 @@ import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
 import io.github.mily260.recura.data.remote.CategoryRequestDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
+import io.github.mily260.recura.data.remote.CreateManualPaymentRecordRequestDto
 import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.data.remote.SubscriptionShareInputDto
+import io.github.mily260.recura.data.remote.UpdateBudgetsRequestDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
+import io.github.mily260.recura.data.remote.UpdatePaymentRecordRequestDto
 import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
 import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
@@ -118,6 +122,11 @@ fun RecuraApp(
     onBulkCancelSelected: () -> Unit,
     onConfirmUsageCheck: (String) -> Unit,
     onToggleFlagged: (String, Boolean) -> Unit,
+    onMarkSettlementPaid: (String, Boolean) -> Unit,
+    onSaveSubscriptionShares: (String, List<SubscriptionShareInputDto>) -> Unit,
+    onCreateManualPaymentRecord: (CreateManualPaymentRecordRequestDto) -> Unit,
+    onUpdatePaymentRecord: (String, String, UpdatePaymentRecordRequestDto) -> Unit,
+    onDeleteManualPaymentRecord: (String, String) -> Unit,
     onOpenSubscription: (String) -> Unit,
     onCloseSubscription: () -> Unit,
     onOpenCreateSubscription: () -> Unit,
@@ -145,6 +154,7 @@ fun RecuraApp(
     onUserUpdated: (UserProfileDto) -> Unit,
     onSaveCategory: (String?, CategoryRequestDto) -> Unit,
     onDeleteCategory: (String) -> Unit,
+    onSaveBudgets: (UpdateBudgetsRequestDto, String) -> Unit,
     onSavePaymentMethod: (String?, PaymentMethodRequestDto) -> Unit,
     onDeletePaymentMethod: (String) -> Unit,
     onUpdateSummaryPreferences: (NotificationSummaryPreferencesDto) -> Unit,
@@ -379,6 +389,7 @@ fun RecuraApp(
                         defaultCurrency = user.baseCurrency,
                         categories = ledgerState.categories,
                         paymentMethods = ledgerState.paymentMethods,
+                        budgetSummary = ledgerState.dashboardBundle?.dashboard?.budgetSummary,
                         serverUrl = serverUrl,
                         onSave = onSaveSubscription,
                     )
@@ -394,6 +405,15 @@ fun RecuraApp(
                         onConfirmUsageCheck = { onConfirmUsageCheck(selectedSubscription.id) },
                         onToggleFlagged = {
                             onToggleFlagged(selectedSubscription.id, !selectedSubscription.isUnderReview)
+                        },
+                        onMarkSettlementPaid = onMarkSettlementPaid,
+                        onSaveShares = { shares -> onSaveSubscriptionShares(selectedSubscription.id, shares) },
+                        onCreateManualPayment = onCreateManualPaymentRecord,
+                        onUpdatePaymentRecord = { recordId, req ->
+                            onUpdatePaymentRecord(recordId, selectedSubscription.id, req)
+                        },
+                        onDeletePaymentRecord = { recordId ->
+                            onDeleteManualPaymentRecord(recordId, selectedSubscription.id)
                         },
                         onDeleteConfirmed = { onDeleteSubscription(selectedSubscription.id) },
                     )
@@ -411,6 +431,7 @@ fun RecuraApp(
                                 onOpenUnderReviewFilter()
                                 currentTab = RecuraTab.Subscriptions
                             },
+                            onMarkSettlementPaid = onMarkSettlementPaid,
                         )
                         RecuraTab.Subscriptions -> SubscriptionsScreen(
                             state = ledgerState,
@@ -482,9 +503,11 @@ fun RecuraApp(
                             )
                             SettingsDestination.Categories -> CategoriesSettingsScreen(
                                 categories = ledgerState.categories,
+                                defaultCurrency = user.baseCurrency,
                                 state = settingsState,
                                 onSave = onSaveCategory,
                                 onDelete = onDeleteCategory,
+                                onSaveBudgets = onSaveBudgets,
                             )
                             SettingsDestination.PaymentMethods -> PaymentMethodsSettingsScreen(
                                 paymentMethods = ledgerState.paymentMethods,
@@ -582,6 +605,11 @@ private fun RecuraAppLightPreview() {
             onBulkCancelSelected = {},
             onConfirmUsageCheck = {},
             onToggleFlagged = { _, _ -> },
+            onMarkSettlementPaid = { _, _ -> },
+            onSaveSubscriptionShares = { _, _ -> },
+            onCreateManualPaymentRecord = {},
+            onUpdatePaymentRecord = { _, _, _ -> },
+            onDeleteManualPaymentRecord = { _, _ -> },
             onOpenSubscription = {},
             onCloseSubscription = {},
             onOpenCreateSubscription = {},
@@ -609,6 +637,7 @@ private fun RecuraAppLightPreview() {
             onUserUpdated = {},
             onSaveCategory = { _, _ -> },
             onDeleteCategory = {},
+            onSaveBudgets = { _, _ -> },
             onSavePaymentMethod = { _, _ -> },
             onDeletePaymentMethod = {},
             onUpdateSummaryPreferences = {},
@@ -670,6 +699,11 @@ private fun RecuraAppDarkPreview() {
             onBulkCancelSelected = {},
             onConfirmUsageCheck = {},
             onToggleFlagged = { _, _ -> },
+            onMarkSettlementPaid = { _, _ -> },
+            onSaveSubscriptionShares = { _, _ -> },
+            onCreateManualPaymentRecord = {},
+            onUpdatePaymentRecord = { _, _, _ -> },
+            onDeleteManualPaymentRecord = { _, _ -> },
             onOpenSubscription = {},
             onCloseSubscription = {},
             onOpenCreateSubscription = {},
@@ -697,6 +731,7 @@ private fun RecuraAppDarkPreview() {
             onUserUpdated = {},
             onSaveCategory = { _, _ -> },
             onDeleteCategory = {},
+            onSaveBudgets = { _, _ -> },
             onSavePaymentMethod = { _, _ -> },
             onDeletePaymentMethod = {},
             onUpdateSummaryPreferences = {},

@@ -36,6 +36,63 @@ data class UpcomingPaymentItemDto(
 )
 
 @Serializable
+data class UpcomingContractDeadlineDto(
+    val subscriptionId: String,
+    val name: String,
+    val icon: String? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val contractEndDate: LocalDate,
+    @Serializable(with = LocalDateSerializer::class)
+    val cancellationDeadline: LocalDate,
+    val daysUntilDeadline: Int,
+    val noticePeriodDays: Int,
+    val autoRenewMonths: Int? = null,
+)
+
+@Serializable
+data class CategoryBudgetItemDto(
+    val categoryId: String,
+    val categoryName: String,
+    val colorHex: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val monthlyLimit: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val currentMonthlySpend: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalSerializer::class)
+    val utilizationPercent: BigDecimal? = null,
+    val isWarning: Boolean = false,
+    val isExceeded: Boolean = false,
+)
+
+@Serializable
+data class BudgetSummaryDto(
+    val baseCurrency: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val overallMonthlyLimit: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val overallMonthlySpend: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalSerializer::class)
+    val overallUtilizationPercent: BigDecimal? = null,
+    val isOverallWarning: Boolean = false,
+    val isOverallExceeded: Boolean = false,
+    val categories: List<CategoryBudgetItemDto> = emptyList(),
+)
+
+@Serializable
+data class CategoryBudgetLimitInputDto(
+    val categoryId: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val monthlyBudgetLimit: BigDecimal? = null,
+)
+
+@Serializable
+data class UpdateBudgetsRequestDto(
+    @Serializable(with = BigDecimalSerializer::class)
+    val overallMonthlyLimit: BigDecimal? = null,
+    val categoryLimits: List<CategoryBudgetLimitInputDto> = emptyList(),
+)
+
+@Serializable
 data class DashboardDto(
     val baseCurrency: String,
     @Serializable(with = LocalDateSerializer::class)
@@ -59,6 +116,16 @@ data class DashboardDto(
     val underReviewCount: Int = 0,
     @Serializable(with = BigDecimalSerializer::class)
     val underReviewMonthlyTotal: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalSerializer::class)
+    val ownerNormalizedMonthlyTotal: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val ownerNormalizedYearlyTotal: BigDecimal? = null,
+    val hasSharedSubscriptions: Boolean = false,
+    @Serializable(with = BigDecimalSerializer::class)
+    val pendingSettlementsTotal: BigDecimal = BigDecimal.ZERO,
+    val pendingSettlementsCount: Int = 0,
+    val budgetSummary: BudgetSummaryDto? = null,
+    val upcomingContractDeadlines: List<UpcomingContractDeadlineDto> = emptyList(),
 )
 
 @Serializable
@@ -99,6 +166,15 @@ data class SubscriptionDto(
     @Serializable(with = LocalDateSerializer::class)
     val nextAuditDate: LocalDate? = null,
     val cancelledAt: String? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val contractEndDate: LocalDate? = null,
+    val noticePeriodDays: Int? = null,
+    val autoRenewMonths: Int? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val cancellationDeadline: LocalDate? = null,
+    val activeSharesCount: Int = 0,
+    @Serializable(with = BigDecimalSerializer::class)
+    val ownerAmountOriginal: BigDecimal? = null,
 )
 
 @Serializable
@@ -127,6 +203,90 @@ data class SubscriptionRequestDto(
     val promoEndsOn: LocalDate? = null,
     val isUnderReview: Boolean = false,
     val auditIntervalMonths: Int? = null,
+    @Serializable(with = LocalDateSerializer::class)
+    val contractEndDate: LocalDate? = null,
+    val noticePeriodDays: Int? = null,
+    val autoRenewMonths: Int? = null,
+)
+
+@Serializable
+enum class ShareSplitType {
+    Equal,
+    FixedAmount,
+    Percentage,
+}
+
+@Serializable
+data class SubscriptionShareInputDto(
+    val participantName: String,
+    val participantEmail: String? = null,
+    val splitType: ShareSplitType = ShareSplitType.Equal,
+    @Serializable(with = BigDecimalSerializer::class)
+    val splitValue: BigDecimal = BigDecimal.ZERO,
+    val isActive: Boolean = true,
+)
+
+@Serializable
+data class UpsertSubscriptionSharesRequestDto(
+    val shares: List<SubscriptionShareInputDto>,
+)
+
+@Serializable
+data class SubscriptionShareDto(
+    val id: String,
+    val participantName: String,
+    val participantEmail: String? = null,
+    val linkedUserId: String? = null,
+    val splitType: ShareSplitType = ShareSplitType.Equal,
+    @Serializable(with = BigDecimalSerializer::class)
+    val splitValue: BigDecimal = BigDecimal.ZERO,
+    val isActive: Boolean = true,
+    @Serializable(with = BigDecimalSerializer::class)
+    val calculatedAmountOriginal: BigDecimal = BigDecimal.ZERO,
+)
+
+@Serializable
+data class SubscriptionSharesResponseDto(
+    val subscriptionId: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val fullAmountOriginal: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class)
+    val ownerAmountOriginal: BigDecimal,
+    val currency: String,
+    val shares: List<SubscriptionShareDto> = emptyList(),
+)
+
+@Serializable
+data class ShareSettlementDto(
+    val id: String,
+    val paymentRecordId: String,
+    val subscriptionId: String,
+    val subscriptionName: String,
+    @Serializable(with = LocalDateSerializer::class)
+    val billingDate: LocalDate,
+    val participantName: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountOriginal: BigDecimal,
+    val currencyOriginal: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountBase: BigDecimal,
+    val currencyBase: String,
+    val isPaid: Boolean = false,
+    val paidAt: String? = null,
+)
+
+@Serializable
+data class SettlementsListResponseDto(
+    val baseCurrency: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val pendingTotalBase: BigDecimal = BigDecimal.ZERO,
+    val pendingCount: Int = 0,
+    val items: List<ShareSettlementDto> = emptyList(),
+)
+
+@Serializable
+data class UpdateSettlementRequestDto(
+    val isPaid: Boolean,
 )
 
 @Serializable
@@ -157,6 +317,8 @@ data class CategoryDto(
     val colorHex: String,
     val icon: String? = null,
     val updatedAt: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val monthlyBudgetLimit: BigDecimal? = null,
 )
 
 @Serializable
@@ -185,6 +347,44 @@ data class PaymentRecordDto(
     val amountBase: BigDecimal,
     val currencyBase: String,
     val createdAt: String,
+    val isManualOverride: Boolean = false,
+    val isManualEntry: Boolean = false,
+    val isRefunded: Boolean = false,
+    @Serializable(with = BigDecimalSerializer::class)
+    val refundedAmountBase: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val netAmountBase: BigDecimal = BigDecimal.ZERO,
+    val notes: String? = null,
+    val settlements: List<ShareSettlementDto> = emptyList(),
+)
+
+@Serializable
+data class CreateManualPaymentRecordRequestDto(
+    val subscriptionId: String,
+    @Serializable(with = LocalDateSerializer::class)
+    val billingDate: LocalDate,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountOriginal: BigDecimal,
+    val currencyOriginal: String,
+    @Serializable(with = BigDecimalSerializer::class)
+    val exchangeRateUsed: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountBase: BigDecimal? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+data class UpdatePaymentRecordRequestDto(
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountOriginal: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val exchangeRateUsed: BigDecimal? = null,
+    @Serializable(with = BigDecimalSerializer::class)
+    val amountBase: BigDecimal? = null,
+    val isRefunded: Boolean = false,
+    @Serializable(with = BigDecimalSerializer::class)
+    val refundedAmountBase: BigDecimal? = null,
+    val notes: String? = null,
 )
 
 @Serializable

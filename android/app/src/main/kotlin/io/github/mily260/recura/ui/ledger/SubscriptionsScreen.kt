@@ -702,6 +702,17 @@ private fun SubscriptionListRow(
                     } else if (isAuditDue) {
                         StatusTag(text = stringResource(R.string.badge_audit_due), color = colors.accent)
                     }
+                    if (subscription.cancellationDeadline != null) {
+                        val daysToCancel = subscription.cancellationDeadline.toEpochDay() - today.toEpochDay()
+                        val tagColor = if (daysToCancel <= 30) colors.warning else colors.textSecondary
+                        StatusTag(
+                            text = stringResource(
+                                R.string.sub_cancel_by_format,
+                                formatShortDate(subscription.cancellationDeadline),
+                            ),
+                            color = tagColor,
+                        )
+                    }
                 }
                 if (promoActive && subscription.promoEndsOn != null) {
                     Text(
@@ -734,6 +745,20 @@ private fun SubscriptionListRow(
                             textDecoration = TextDecoration.LineThrough,
                         ),
                         color = colors.textMuted,
+                    )
+                }
+                if (subscription.activeSharesCount > 0 && subscription.ownerAmountOriginal != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.sub_share_owner_format,
+                            MoneyFormat.format(
+                                subscription.ownerAmountOriginal,
+                                subscription.currency,
+                                privacyMode = privacyMode,
+                            ),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
                     )
                 }
             }

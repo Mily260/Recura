@@ -66,6 +66,13 @@ data class CachedSubscriptionEntity(
     val lastAuditedAtIso: String? = null,
     val nextAuditDateIso: String? = null,
     val cancelledAtIso: String? = null,
+    val contractEndDateIso: String? = null,
+    val noticePeriodDays: Int? = null,
+    val autoRenewMonths: Int? = null,
+    val cancellationDeadlineIso: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val activeSharesCount: Int = 0,
+    val ownerAmountOriginalText: String? = null,
 )
 
 @Entity(tableName = "cached_categories")
@@ -75,6 +82,7 @@ data class CachedCategoryEntity(
     val colorHex: String,
     val icon: String?,
     val updatedAtIso: String,
+    val monthlyBudgetLimitText: String? = null,
 )
 
 @Entity(tableName = "cached_payment_methods")
@@ -204,7 +212,7 @@ interface RecuraCacheDao {
         CachedCalendarMonthEntity::class,
         LocalNotificationLogEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class RecuraDatabase : RoomDatabase() {
@@ -231,13 +239,39 @@ abstract class RecuraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN contractEndDateIso TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN noticePeriodDays INTEGER",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN autoRenewMonths INTEGER",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN cancellationDeadlineIso TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN activeSharesCount INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_subscriptions ADD COLUMN ownerAmountOriginalText TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE cached_categories ADD COLUMN monthlyBudgetLimitText TEXT",
+                )
+            }
+        }
+
         fun create(context: Context): RecuraDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 RecuraDatabase::class.java,
                 "recura_cache.db",
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -273,6 +307,12 @@ fun SubscriptionDto.toEntity(): CachedSubscriptionEntity = CachedSubscriptionEnt
     lastAuditedAtIso = lastAuditedAt,
     nextAuditDateIso = nextAuditDate?.toString(),
     cancelledAtIso = cancelledAt,
+    contractEndDateIso = contractEndDate?.toString(),
+    noticePeriodDays = noticePeriodDays,
+    autoRenewMonths = autoRenewMonths,
+    cancellationDeadlineIso = cancellationDeadline?.toString(),
+    activeSharesCount = activeSharesCount,
+    ownerAmountOriginalText = ownerAmountOriginal?.toPlainString(),
 )
 
 fun CachedSubscriptionEntity.toDto(): SubscriptionDto = SubscriptionDto(
@@ -305,6 +345,12 @@ fun CachedSubscriptionEntity.toDto(): SubscriptionDto = SubscriptionDto(
     lastAuditedAt = lastAuditedAtIso,
     nextAuditDate = nextAuditDateIso?.let(LocalDate::parse),
     cancelledAt = cancelledAtIso,
+    contractEndDate = contractEndDateIso?.let(LocalDate::parse),
+    noticePeriodDays = noticePeriodDays,
+    autoRenewMonths = autoRenewMonths,
+    cancellationDeadline = cancellationDeadlineIso?.let(LocalDate::parse),
+    activeSharesCount = activeSharesCount,
+    ownerAmountOriginal = ownerAmountOriginalText?.let(::BigDecimal),
 )
 
 fun CategoryDto.toEntity(): CachedCategoryEntity = CachedCategoryEntity(
@@ -313,6 +359,7 @@ fun CategoryDto.toEntity(): CachedCategoryEntity = CachedCategoryEntity(
     colorHex = colorHex,
     icon = icon,
     updatedAtIso = updatedAt,
+    monthlyBudgetLimitText = monthlyBudgetLimit?.toPlainString(),
 )
 
 fun CachedCategoryEntity.toDto(): CategoryDto = CategoryDto(
@@ -321,6 +368,7 @@ fun CachedCategoryEntity.toDto(): CategoryDto = CategoryDto(
     colorHex = colorHex,
     icon = icon,
     updatedAt = updatedAtIso,
+    monthlyBudgetLimit = monthlyBudgetLimitText?.let(::BigDecimal),
 )
 
 fun PaymentMethodDto.toEntity(): CachedPaymentMethodEntity = CachedPaymentMethodEntity(

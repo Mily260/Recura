@@ -5,11 +5,13 @@ import io.github.mily260.recura.data.local.db.CachedDashboardEntity
 import io.github.mily260.recura.data.local.db.RecuraCacheDao
 import io.github.mily260.recura.data.local.db.toDto
 import io.github.mily260.recura.data.local.db.toEntity
+import io.github.mily260.recura.data.remote.BudgetSummaryDto
 import io.github.mily260.recura.data.remote.BulkSubscriptionCancelRequestDto
 import io.github.mily260.recura.data.remote.BulkSubscriptionReviewRequestDto
 import io.github.mily260.recura.data.remote.CalendarDto
 import io.github.mily260.recura.data.remote.CatalogServiceDto
 import io.github.mily260.recura.data.remote.CategoryDto
+import io.github.mily260.recura.data.remote.CreateManualPaymentRecordRequestDto
 import io.github.mily260.recura.data.remote.DashboardDto
 import io.github.mily260.recura.data.remote.ForecastDto
 import io.github.mily260.recura.data.remote.LedgerApi
@@ -19,14 +21,23 @@ import io.github.mily260.recura.data.remote.PriceChangeSummaryDto
 import io.github.mily260.recura.data.remote.ProblemDetailsDto
 import io.github.mily260.recura.data.remote.RecuraJson
 import io.github.mily260.recura.data.remote.SetSubscriptionReviewRequestDto
+import io.github.mily260.recura.data.remote.ShareSettlementDto
 import io.github.mily260.recura.data.remote.SubscriptionDto
 import io.github.mily260.recura.data.remote.SubscriptionPriceHistoryDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.data.remote.SubscriptionShareInputDto
+import io.github.mily260.recura.data.remote.SubscriptionSharesResponseDto
+import io.github.mily260.recura.data.remote.UpdatePaymentRecordRequestDto
+import io.github.mily260.recura.data.remote.UpdateSettlementRequestDto
+import io.github.mily260.recura.data.remote.UpsertSubscriptionSharesRequestDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -47,8 +58,15 @@ data class CachedCalendarBundle(
 data class SubscriptionDetailBundle(
     val priceHistory: SubscriptionPriceHistoryDto?,
     val paymentRecords: List<PaymentRecordDto>,
+    val shares: SubscriptionSharesResponseDto? = null,
     val isOffline: Boolean,
 )
+
+sealed interface LedgerResult<out T> {
+    data class Success<T>(val data: T) : LedgerResult<T>
+    data object Offline : LedgerResult<Nothing>
+    data class Failed(val message: String?) : LedgerResult<Nothing>
+}
 
 sealed interface LedgerSyncOutcome {
     data class Synced(val syncedAtEpochMs: Long) : LedgerSyncOutcome
@@ -89,6 +107,9 @@ class LedgerRepository(
     @Volatile
     private var cachedCatalog: List<CatalogServiceDto>? = null
 
+    private val _pendingSettlementsFlow = MutableStateFlow<List<ShareSettlementDto>>(emptyList())
+    val pendingSettlementsFlow: StateFlow<List<ShareSettlementDto>> = _pendingSettlementsFlow.asStateFlow()
+
     val dashboardFlow: Flow<CachedDashboardBundle?> = cacheDao.observeDashboard().map { entity ->
         if (entity == null) return@map null
         runCatching {
@@ -121,6 +142,7 @@ class LedgerRepository(
 
     fun clearSessionMemory() {
         cachedCatalog = null
+        _pendingSettlementsFlow.value = emptyList()
     }
 
     suspend fun refreshAll(): LedgerSyncOutcome = withContext(Dispatchers.IO) {
@@ -137,6 +159,14 @@ class LedgerRepository(
                 val subscriptions = subscriptionsDeferred.await()
                 val categories = categoriesDeferred.await()
                 val paymentMethods = paymentMethodsDeferred.await()
+
+                val unpaidSettlements = if (dashboard.pendingSettlementsCount > 0) {
+                    runCatching { api.getSettlements(unpaidOnly = true).items }
+                        .getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
+                _pendingSettlementsFlow.value = unpaidSettlements
 
                 val now = clockEpochMs()
                 cacheDao.upsertDashboard(
@@ -218,18 +248,107 @@ class LedgerRepository(
                 coroutineScope {
                     val historyDeferred = async { api.getSubscriptionPriceHistory(subscriptionId) }
                     val recordsDeferred = async { api.getPaymentRecords(subscriptionId = subscriptionId) }
+                    val sharesDeferred = async {
+                        runCatching { api.getSubscriptionShares(subscriptionId) }.getOrNull()
+                    }
                     SubscriptionDetailBundle(
                         priceHistory = historyDeferred.await(),
                         paymentRecords = recordsDeferred.await(),
+                        shares = sharesDeferred.await(),
                         isOffline = false,
                     )
                 }
             } catch (ex: CancellationException) {
                 throw ex
             } catch (_: IOException) {
-                SubscriptionDetailBundle(priceHistory = null, paymentRecords = emptyList(), isOffline = true)
+                SubscriptionDetailBundle(
+                    priceHistory = null,
+                    paymentRecords = emptyList(),
+                    shares = null,
+                    isOffline = true,
+                )
             } catch (_: HttpException) {
-                SubscriptionDetailBundle(priceHistory = null, paymentRecords = emptyList(), isOffline = false)
+                SubscriptionDetailBundle(
+                    priceHistory = null,
+                    paymentRecords = emptyList(),
+                    shares = null,
+                    isOffline = false,
+                )
+            }
+        }
+
+    suspend fun getBudgets(): LedgerResult<BudgetSummaryDto> = runLedgerCall {
+        api.getBudgets()
+    }
+
+    suspend fun upsertSubscriptionShares(
+        subscriptionId: String,
+        shares: List<SubscriptionShareInputDto>,
+    ): LedgerResult<SubscriptionSharesResponseDto> = runLedgerCall {
+        val response = api.upsertSubscriptionShares(
+            id = subscriptionId,
+            request = UpsertSubscriptionSharesRequestDto(shares = shares),
+        )
+        refreshAll()
+        response
+    }
+
+    suspend fun updateSettlement(
+        settlementId: String,
+        isPaid: Boolean,
+    ): LedgerResult<ShareSettlementDto> = runLedgerCall {
+        val updated = api.updateSettlement(
+            id = settlementId,
+            request = UpdateSettlementRequestDto(isPaid = isPaid),
+        )
+        refreshAll()
+        updated
+    }
+
+    suspend fun createManualPaymentRecord(
+        request: CreateManualPaymentRecordRequestDto,
+    ): LedgerResult<PaymentRecordDto> = runLedgerCall {
+        val created = api.createManualPaymentRecord(request)
+        refreshAll()
+        created
+    }
+
+    suspend fun updatePaymentRecord(
+        id: String,
+        request: UpdatePaymentRecordRequestDto,
+    ): LedgerResult<PaymentRecordDto> = runLedgerCall {
+        val updated = api.updatePaymentRecord(id, request)
+        refreshAll()
+        updated
+    }
+
+    suspend fun deleteManualPaymentRecord(id: String): MutationOutcome = withContext(Dispatchers.IO) {
+        try {
+            val response = api.deleteManualPaymentRecord(id)
+            if (!response.isSuccessful) {
+                return@withContext MutationOutcome.Failed("HTTP ${response.code()}")
+            }
+            refreshAll()
+            MutationOutcome.Success
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: IOException) {
+            MutationOutcome.Offline
+        } catch (ex: HttpException) {
+            MutationOutcome.Failed(extractHttpMessage(ex))
+        }
+    }
+
+    private suspend fun <T> runLedgerCall(block: suspend () -> T): LedgerResult<T> =
+        withContext(Dispatchers.IO) {
+            try {
+                LedgerResult.Success(block())
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: IOException) {
+                LedgerResult.Offline
+            } catch (ex: HttpException) {
+                LedgerResult.Failed(extractHttpMessage(ex))
             }
         }
 
@@ -254,6 +373,9 @@ class LedgerRepository(
             promoEndsOn = sub.promoEndsOn,
             isUnderReview = sub.isUnderReview,
             auditIntervalMonths = sub.auditIntervalMonths,
+            contractEndDate = sub.contractEndDate,
+            noticePeriodDays = sub.noticePeriodDays,
+            autoRenewMonths = sub.autoRenewMonths,
         )
         return updateSubscription(sub.id, request)
     }

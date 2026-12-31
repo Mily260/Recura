@@ -7,15 +7,20 @@ import io.github.mily260.recura.data.analytics.AnalyticsRepository
 import io.github.mily260.recura.data.analytics.AnalyticsResult
 import io.github.mily260.recura.data.ledger.CachedDashboardBundle
 import io.github.mily260.recura.data.ledger.LedgerRepository
+import io.github.mily260.recura.data.ledger.LedgerResult
 import io.github.mily260.recura.data.ledger.LedgerSyncOutcome
 import io.github.mily260.recura.data.ledger.MutationOutcome
 import io.github.mily260.recura.data.ledger.SubscriptionDetailBundle
 import io.github.mily260.recura.data.remote.CatalogServiceDto
 import io.github.mily260.recura.data.remote.CategoryDto
+import io.github.mily260.recura.data.remote.CreateManualPaymentRecordRequestDto
 import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.PriceChangeSummaryDto
+import io.github.mily260.recura.data.remote.ShareSettlementDto
 import io.github.mily260.recura.data.remote.SubscriptionDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.data.remote.SubscriptionShareInputDto
+import io.github.mily260.recura.data.remote.UpdatePaymentRecordRequestDto
 import io.github.mily260.recura.data.remote.WhatIfResponseDto
 import io.github.mily260.recura.di.AppContainer
 import io.github.mily260.recura.domain.SubscriptionFilter
@@ -66,6 +71,7 @@ data class WhatIfUiState(
 
 data class LedgerUiState(
     val dashboardBundle: CachedDashboardBundle? = null,
+    val pendingSettlements: List<ShareSettlementDto> = emptyList(),
     val allSubscriptions: List<SubscriptionDto> = emptyList(),
     val filteredSubscriptions: List<SubscriptionDto> = emptyList(),
     val underReviewCount: Int = 0,
@@ -113,11 +119,12 @@ class LedgerViewModel(
 
     private val baseDataFlow = combine(
         repository.dashboardFlow,
+        repository.pendingSettlementsFlow,
         repository.subscriptionsFlow,
         repository.categoriesFlow,
         repository.paymentMethodsFlow,
-    ) { dashboard, subscriptions, categories, paymentMethods ->
-        BaseLedgerData(dashboard, subscriptions, categories, paymentMethods)
+    ) { dashboard, pendingSettlements, subscriptions, categories, paymentMethods ->
+        BaseLedgerData(dashboard, pendingSettlements, subscriptions, categories, paymentMethods)
     }
 
     private val overlayFlow = combine(
@@ -139,6 +146,7 @@ class LedgerViewModel(
         val flaggedCount = base.subscriptions.count { it.isUnderReview }
         LedgerUiState(
             dashboardBundle = base.dashboard,
+            pendingSettlements = base.pendingSettlements,
             allSubscriptions = base.subscriptions,
             filteredSubscriptions = SubscriptionFilter.apply(base.subscriptions, filter),
             underReviewCount = flaggedCount,
@@ -484,8 +492,155 @@ class LedgerViewModel(
         }
     }
 
+    fun markSettlementPaid(settlementId: String, isPaid: Boolean) {
+        viewModelScope.launch {
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds + settlementId, syncError = null) }
+            val activeSubId = detailFlow.value?.subscriptionId
+            if (activeSubId != null) {
+                detailFlow.update { it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null) }
+            }
+            when (val outcome = repository.updateSettlement(settlementId, isPaid)) {
+                is LedgerResult.Success -> {
+                    if (activeSubId != null) {
+                        val bundle = repository.loadSubscriptionDetail(activeSubId)
+                        detailFlow.update { current ->
+                            if (current?.subscriptionId == activeSubId) {
+                                current.copy(isMutating = false, bundle = bundle)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
+                LedgerResult.Offline -> {
+                    syncStatusFlow.update { it.copy(isOffline = true) }
+                    if (activeSubId != null) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                    }
+                }
+                is LedgerResult.Failed -> {
+                    syncStatusFlow.update { it.copy(syncError = outcome.message) }
+                    if (activeSubId != null) {
+                        detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                    }
+                }
+            }
+            syncStatusFlow.update { it.copy(quickActionBusyIds = it.quickActionBusyIds - settlementId) }
+        }
+    }
+
+    fun saveSubscriptionShares(subscriptionId: String, shares: List<SubscriptionShareInputDto>) {
+        viewModelScope.launch {
+            detailFlow.update {
+                it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null)
+            }
+            when (val outcome = repository.upsertSubscriptionShares(subscriptionId, shares)) {
+                is LedgerResult.Success -> {
+                    val bundle = repository.loadSubscriptionDetail(subscriptionId)
+                    detailFlow.update { current ->
+                        if (current?.subscriptionId == subscriptionId) {
+                            current.copy(isMutating = false, bundle = bundle)
+                        } else {
+                            current
+                        }
+                    }
+                }
+                LedgerResult.Offline -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                }
+                is LedgerResult.Failed -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                }
+            }
+        }
+    }
+
+    fun createManualPaymentRecord(request: CreateManualPaymentRecordRequestDto) {
+        val subscriptionId = request.subscriptionId
+        viewModelScope.launch {
+            detailFlow.update {
+                it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null)
+            }
+            when (val outcome = repository.createManualPaymentRecord(request)) {
+                is LedgerResult.Success -> {
+                    val bundle = repository.loadSubscriptionDetail(subscriptionId)
+                    detailFlow.update { current ->
+                        if (current?.subscriptionId == subscriptionId) {
+                            current.copy(isMutating = false, bundle = bundle)
+                        } else {
+                            current
+                        }
+                    }
+                }
+                LedgerResult.Offline -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                }
+                is LedgerResult.Failed -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                }
+            }
+        }
+    }
+
+    fun updatePaymentRecord(
+        recordId: String,
+        subscriptionId: String,
+        request: UpdatePaymentRecordRequestDto,
+    ) {
+        viewModelScope.launch {
+            detailFlow.update {
+                it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null)
+            }
+            when (val outcome = repository.updatePaymentRecord(recordId, request)) {
+                is LedgerResult.Success -> {
+                    val bundle = repository.loadSubscriptionDetail(subscriptionId)
+                    detailFlow.update { current ->
+                        if (current?.subscriptionId == subscriptionId) {
+                            current.copy(isMutating = false, bundle = bundle)
+                        } else {
+                            current
+                        }
+                    }
+                }
+                LedgerResult.Offline -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                }
+                is LedgerResult.Failed -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteManualPaymentRecord(recordId: String, subscriptionId: String) {
+        viewModelScope.launch {
+            detailFlow.update {
+                it?.copy(isMutating = true, actionErrorOffline = false, actionErrorMessage = null)
+            }
+            when (val outcome = repository.deleteManualPaymentRecord(recordId)) {
+                MutationOutcome.Success -> {
+                    val bundle = repository.loadSubscriptionDetail(subscriptionId)
+                    detailFlow.update { current ->
+                        if (current?.subscriptionId == subscriptionId) {
+                            current.copy(isMutating = false, bundle = bundle)
+                        } else {
+                            current
+                        }
+                    }
+                }
+                MutationOutcome.Offline -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorOffline = true) }
+                }
+                is MutationOutcome.Failed -> {
+                    detailFlow.update { it?.copy(isMutating = false, actionErrorMessage = outcome.message) }
+                }
+            }
+        }
+    }
+
     private data class BaseLedgerData(
         val dashboard: CachedDashboardBundle?,
+        val pendingSettlements: List<ShareSettlementDto>,
         val subscriptions: List<SubscriptionDto>,
         val categories: List<CategoryDto>,
         val paymentMethods: List<PaymentMethodDto>,

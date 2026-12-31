@@ -1,13 +1,16 @@
 package io.github.mily260.recura.data.settings
 
 import io.github.mily260.recura.data.ledger.LedgerRepository
+import io.github.mily260.recura.data.ledger.LedgerResult
 import io.github.mily260.recura.data.remote.AdminOidcProviderDto
 import io.github.mily260.recura.data.remote.ApiTokenDto
+import io.github.mily260.recura.data.remote.BudgetSummaryDto
 import io.github.mily260.recura.data.remote.CategoryDto
 import io.github.mily260.recura.data.remote.CategoryRequestDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
 import io.github.mily260.recura.data.remote.CreateApiTokenResponseDto
 import io.github.mily260.recura.data.remote.ImportDataResponseDto
+import io.github.mily260.recura.data.remote.LedgerApi
 import io.github.mily260.recura.data.remote.NotificationChannelDto
 import io.github.mily260.recura.data.remote.NotificationConfigDto
 import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
@@ -17,6 +20,7 @@ import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
 import io.github.mily260.recura.data.remote.ProblemDetailsDto
 import io.github.mily260.recura.data.remote.RecuraJson
 import io.github.mily260.recura.data.remote.SettingsApi
+import io.github.mily260.recura.data.remote.UpdateBudgetsRequestDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
 import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
@@ -46,8 +50,22 @@ data class NotificationsBundle(
 
 class SettingsRepository(
     private val api: SettingsApi,
+    private val ledgerApi: LedgerApi,
     private val ledgerRepository: LedgerRepository,
 ) {
+    suspend fun loadBudgets(): SettingsResult<BudgetSummaryDto> =
+        when (val res = ledgerRepository.getBudgets()) {
+            is LedgerResult.Success -> SettingsResult.Success(res.data)
+            LedgerResult.Offline -> SettingsResult.Offline
+            is LedgerResult.Failed -> SettingsResult.Failed(res.message ?: "Error")
+        }
+
+    suspend fun updateBudgets(request: UpdateBudgetsRequestDto): SettingsResult<BudgetSummaryDto> =
+        runCall {
+            val updated = ledgerApi.updateBudgets(request)
+            ledgerRepository.refreshAll()
+            updated
+        }
     suspend fun updateProfile(request: UpdateProfileRequestDto): SettingsResult<UserProfileDto> =
         runCall {
             val updated = api.updateProfile(request)

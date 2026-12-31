@@ -146,4 +146,54 @@ class SubscriptionFormValidatorTest {
             SubscriptionFormValidator.validate(baseDraft().copy(auditIntervalMonths = 25)),
         )
     }
+
+    @Test
+    fun validatesContractLockInNoticePeriodAndCancellationDeadline() {
+        val valid = SubscriptionFormValidator.validate(
+            baseDraft().copy(
+                contractEndDate = LocalDate.of(2027, 6, 30),
+                noticePeriodDaysInput = "30",
+                autoRenewMonthsInput = "12",
+            ),
+        )
+        assertTrue(valid is SubscriptionFormValidationResult.Valid)
+        val req = (valid as SubscriptionFormValidationResult.Valid).request
+        assertEquals(LocalDate.of(2027, 6, 30), req.contractEndDate)
+        assertEquals(30, req.noticePeriodDays)
+        assertEquals(12, req.autoRenewMonths)
+
+        assertEquals(
+            SubscriptionFormValidationResult.Invalid(SubscriptionFormError.ContractEndDateRequired),
+            SubscriptionFormValidator.validate(baseDraft().copy(noticePeriodDaysInput = "30")),
+        )
+        assertEquals(
+            SubscriptionFormValidationResult.Invalid(SubscriptionFormError.ContractEndDateRequired),
+            SubscriptionFormValidator.validate(baseDraft().copy(autoRenewMonthsInput = "12")),
+        )
+        assertEquals(
+            SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidNoticePeriodDays),
+            SubscriptionFormValidator.validate(
+                baseDraft().copy(
+                    contractEndDate = LocalDate.of(2027, 6, 30),
+                    noticePeriodDaysInput = "366",
+                ),
+            ),
+        )
+        assertEquals(
+            SubscriptionFormValidationResult.Invalid(SubscriptionFormError.InvalidAutoRenewMonths),
+            SubscriptionFormValidator.validate(
+                baseDraft().copy(
+                    contractEndDate = LocalDate.of(2027, 6, 30),
+                    autoRenewMonthsInput = "0",
+                ),
+            ),
+        )
+        assertEquals(
+            LocalDate.of(2027, 5, 31),
+            SubscriptionFormValidator.computeCancellationDeadline(LocalDate.of(2027, 6, 30), 30),
+        )
+        assertNull(
+            SubscriptionFormValidator.computeCancellationDeadline(LocalDate.of(2027, 6, 30), null),
+        )
+    }
 }

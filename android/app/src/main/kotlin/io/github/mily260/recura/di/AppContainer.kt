@@ -67,6 +67,7 @@ class AppContainer(context: Context) {
 
     val settingsRepository = SettingsRepository(
         api = settingsApi,
+        ledgerApi = ledgerApi,
         ledgerRepository = ledgerRepository,
     )
 

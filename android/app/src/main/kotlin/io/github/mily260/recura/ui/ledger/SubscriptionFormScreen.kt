@@ -62,10 +62,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mily260.recura.R
+import io.github.mily260.recura.data.remote.BudgetSummaryDto
 import io.github.mily260.recura.data.remote.CatalogServiceDto
 import io.github.mily260.recura.data.remote.CategoryDto
 import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
+import io.github.mily260.recura.domain.FinanceHelpers
 import io.github.mily260.recura.domain.MoneyFormat
 import io.github.mily260.recura.domain.SubscriptionFormDraft
 import io.github.mily260.recura.domain.SubscriptionFormError
@@ -81,6 +83,7 @@ private enum class ActiveDateField {
     BillingAnchor,
     TrialEnd,
     PromoEnd,
+    ContractEnd,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -90,6 +93,7 @@ fun SubscriptionFormScreen(
     defaultCurrency: String,
     categories: List<CategoryDto>,
     paymentMethods: List<PaymentMethodDto>,
+    budgetSummary: BudgetSummaryDto?,
     serverUrl: String,
     onSave: (SubscriptionRequestDto) -> Unit,
     modifier: Modifier = Modifier,
@@ -137,6 +141,15 @@ fun SubscriptionFormScreen(
     var notes by rememberSaveable(formKey) { mutableStateOf(editing?.notes.orEmpty()) }
     var isUnderReview by rememberSaveable(formKey) { mutableStateOf(editing?.isUnderReview ?: false) }
     var auditIntervalMonths by rememberSaveable(formKey) { mutableStateOf(editing?.auditIntervalMonths) }
+    var contractEndDateIso by rememberSaveable(formKey) {
+        mutableStateOf(editing?.contractEndDate?.toString().orEmpty())
+    }
+    var noticePeriodDaysInput by rememberSaveable(formKey) {
+        mutableStateOf(editing?.noticePeriodDays?.toString().orEmpty())
+    }
+    var autoRenewMonthsInput by rememberSaveable(formKey) {
+        mutableStateOf(editing?.autoRenewMonths?.toString().orEmpty())
+    }
     var validationError by rememberSaveable(formKey) { mutableStateOf<SubscriptionFormError?>(null) }
 
     var activeDatePicker by remember { mutableStateOf<ActiveDateField?>(null) }
@@ -151,12 +164,39 @@ fun SubscriptionFormScreen(
     val billingAnchorDate = runCatching { LocalDate.parse(billingAnchorDateIso) }.getOrElse { LocalDate.now() }
     val trialEndDate = trialEndDateIso.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val promoEndsOn = promoEndsOnIso.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val contractEndDate = contractEndDateIso.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val cancellationDeadlinePreview = SubscriptionFormValidator.computeCancellationDeadline(
+        contractEndDate = contractEndDate,
+        noticePeriodDays = noticePeriodDaysInput.trim().toIntOrNull(),
+    )
+    val budgetWarning = remember(
+        status,
+        currency,
+        amountInput,
+        intervalUnit,
+        intervalCountInput,
+        categoryId,
+        editing,
+        budgetSummary,
+    ) {
+        FinanceHelpers.evaluateBudgetOverflow(
+            draftStatus = status,
+            draftCurrency = currency,
+            draftAmount = SubscriptionFormValidator.parseMoney(amountInput),
+            draftIntervalUnit = intervalUnit,
+            draftIntervalCount = intervalCountInput.trim().toIntOrNull(),
+            selectedCategoryId = categoryId,
+            editingSubscription = editing,
+            budgetSummary = budgetSummary,
+        )
+    }
 
     if (activeDatePicker != null) {
         val initialDate = when (activeDatePicker!!) {
             ActiveDateField.BillingAnchor -> billingAnchorDate
             ActiveDateField.TrialEnd -> trialEndDate ?: LocalDate.now().plusDays(14)
             ActiveDateField.PromoEnd -> promoEndsOn ?: LocalDate.now().plusMonths(3)
+            ActiveDateField.ContractEnd -> contractEndDate ?: LocalDate.now().plusMonths(12)
         }
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
@@ -173,6 +213,7 @@ fun SubscriptionFormScreen(
                                 ActiveDateField.BillingAnchor -> billingAnchorDateIso = chosen.toString()
                                 ActiveDateField.TrialEnd -> trialEndDateIso = chosen.toString()
                                 ActiveDateField.PromoEnd -> promoEndsOnIso = chosen.toString()
+                                ActiveDateField.ContractEnd -> contractEndDateIso = chosen.toString()
                             }
                             validationError = null
                         }
@@ -707,6 +748,132 @@ fun SubscriptionFormScreen(
             }
         }
 
+        HorizontalDivider(thickness = 1.dp, color = colors.border)
+
+        Text(
+            text = stringResource(R.string.form_contract_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.text,
+        )
+        DateFieldRow(
+            label = stringResource(R.string.form_contract_end_label),
+            dateText = contractEndDate?.let(::formatMediumDate) ?: stringResource(R.string.form_pick_date),
+            enabled = !editorState.isSaving,
+            onClick = { activeDatePicker = ActiveDateField.ContractEnd },
+        )
+        if (contractEndDate != null) {
+            TextButton(
+                onClick = {
+                    contractEndDateIso = ""
+                    noticePeriodDaysInput = ""
+                    autoRenewMonthsInput = ""
+                    validationError = null
+                },
+                enabled = !editorState.isSaving,
+            ) {
+                Text(stringResource(R.string.form_contract_clear), color = colors.textSecondary)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = noticePeriodDaysInput,
+                onValueChange = {
+                    noticePeriodDaysInput = it.filter(Char::isDigit).take(3)
+                    validationError = null
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.form_notice_days_label),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                singleLine = true,
+                enabled = !editorState.isSaving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = fieldColors,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = autoRenewMonthsInput,
+                onValueChange = {
+                    autoRenewMonthsInput = it.filter(Char::isDigit).take(3)
+                    validationError = null
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.form_auto_renew_months_label),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                singleLine = true,
+                enabled = !editorState.isSaving,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = fieldColors,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (cancellationDeadlinePreview != null) {
+            Text(
+                text = stringResource(
+                    R.string.form_cancellation_deadline_preview_format,
+                    formatMediumDate(cancellationDeadlinePreview),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.warning,
+            )
+        }
+
+        if (budgetWarning != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(BorderStroke(1.dp, colors.warning.copy(alpha = 0.6f)), RoundedCornerShape(10.dp))
+                    .background(colors.surfaceLow, RoundedCornerShape(10.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.form_budget_warning_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.warning,
+                )
+                if (budgetWarning.overallExceeded && budgetWarning.overallProjected != null && budgetWarning.overallLimit != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.form_budget_warning_overall_format,
+                            MoneyFormat.format(budgetWarning.overallProjected, budgetWarning.baseCurrency),
+                            MoneyFormat.format(budgetWarning.overallLimit, budgetWarning.baseCurrency),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                if (budgetWarning.categoryExceeded &&
+                    budgetWarning.categoryName != null &&
+                    budgetWarning.categoryProjected != null &&
+                    budgetWarning.categoryLimit != null
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.form_budget_warning_category_format,
+                            budgetWarning.categoryName,
+                            MoneyFormat.format(budgetWarning.categoryProjected, budgetWarning.baseCurrency),
+                            MoneyFormat.format(budgetWarning.categoryLimit, budgetWarning.baseCurrency),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+        }
+
         val validationMessage = validationError?.let { resolveFormErrorMessage(it) }
         when {
             validationMessage != null -> Text(
@@ -749,6 +916,9 @@ fun SubscriptionFormScreen(
                     promoEndsOn = promoEndsOn,
                     isUnderReview = isUnderReview,
                     auditIntervalMonths = auditIntervalMonths,
+                    contractEndDate = contractEndDate,
+                    noticePeriodDaysInput = noticePeriodDaysInput,
+                    autoRenewMonthsInput = autoRenewMonthsInput,
                 )
                 when (val result = SubscriptionFormValidator.validate(draft)) {
                     is SubscriptionFormValidationResult.Valid -> {
@@ -890,4 +1060,8 @@ private fun resolveFormErrorMessage(error: SubscriptionFormError): String = when
     SubscriptionFormError.InvalidPromoEndDate,
     -> stringResource(R.string.form_error_promo_end)
     SubscriptionFormError.InvalidAuditInterval -> stringResource(R.string.form_error_audit_interval)
+    SubscriptionFormError.ContractEndDateRequired -> stringResource(R.string.form_error_contract_end_required)
+    SubscriptionFormError.InvalidContractEndDate -> stringResource(R.string.form_error_contract_end_date)
+    SubscriptionFormError.InvalidNoticePeriodDays -> stringResource(R.string.form_error_notice_days)
+    SubscriptionFormError.InvalidAutoRenewMonths -> stringResource(R.string.form_error_auto_renew_months)
 }
