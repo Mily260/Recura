@@ -110,6 +110,8 @@ struct SubscriptionFormDraft: Equatable, Sendable {
     var promoEnabled: Bool = false
     var promoAmountInput: String = ""
     var promoEndsOn: CalendarDate? = nil
+    var isUnderReview: Bool = false
+    var auditIntervalMonths: Int? = nil
 }
 
 enum SubscriptionFormError: Equatable, Sendable {
@@ -125,6 +127,7 @@ enum SubscriptionFormError: Equatable, Sendable {
     case invalidPromoAmount
     case promoEndDateRequired
     case invalidPromoEndDate
+    case invalidAuditInterval
 
     var localizationKey: LocalizedStringKey {
         switch self {
@@ -140,6 +143,7 @@ enum SubscriptionFormError: Equatable, Sendable {
         case .invalidPromoAmount: "form_error_invalid_promo_amount"
         case .promoEndDateRequired: "form_error_promo_end_required"
         case .invalidPromoEndDate: "form_error_invalid_date"
+        case .invalidAuditInterval: "form_error_invalid_audit_interval"
         }
     }
 }
@@ -258,6 +262,11 @@ enum SubscriptionFormValidator {
             promoEndsOn = end
         }
 
+        if let auditMonths = draft.auditIntervalMonths, !(1...24).contains(auditMonths) {
+            return .invalid(.invalidAuditInterval)
+        }
+
+        let isCancelled = draft.status.caseInsensitiveCompare("Cancelled") == .orderedSame
         let trimmedNotes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let notes: String? = trimmedNotes.isEmpty ? nil : String(trimmedNotes.prefix(2000))
         let icon = draft.icon?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -281,7 +290,9 @@ enum SubscriptionFormValidator {
                 notifyDaysBefore: notifyDays,
                 cancelUrl: cancelUrl,
                 promoAmount: promoAmount,
-                promoEndsOn: promoEndsOn
+                promoEndsOn: promoEndsOn,
+                isUnderReview: isCancelled ? false : draft.isUnderReview,
+                auditIntervalMonths: draft.auditIntervalMonths
             )
         )
     }

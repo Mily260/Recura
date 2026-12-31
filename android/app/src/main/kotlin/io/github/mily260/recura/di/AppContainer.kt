@@ -1,6 +1,7 @@
 package io.github.mily260.recura.di
 
 import android.content.Context
+import io.github.mily260.recura.data.analytics.AnalyticsRepository
 import io.github.mily260.recura.data.auth.AuthRepository
 import io.github.mily260.recura.data.auth.DeviceNameProvider
 import io.github.mily260.recura.data.ledger.LedgerRepository
@@ -53,6 +54,7 @@ class AppContainer(context: Context) {
     val authApi = apis.auth
     val ledgerApi = apis.ledger
     val settingsApi = apis.settings
+    val analyticsApi = apis.analytics
     val okHttpClient = apis.okHttpClient
 
     val ledgerRepository = LedgerRepository(
@@ -60,6 +62,8 @@ class AppContainer(context: Context) {
         cacheDao = database.cacheDao(),
         onCacheUpdated = { RecuraWidget.updateAllWidgets(appContext) },
     )
+
+    val analyticsRepository = AnalyticsRepository(api = analyticsApi)
 
     val settingsRepository = SettingsRepository(
         api = settingsApi,

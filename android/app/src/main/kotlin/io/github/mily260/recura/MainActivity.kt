@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mily260.recura.domain.OidcCallbackParser
 import io.github.mily260.recura.notifications.EXTRA_SUBSCRIPTION_ID
+import io.github.mily260.recura.ui.analytics.AnalyticsViewModel
 import io.github.mily260.recura.ui.auth.AuthScreen
 import io.github.mily260.recura.ui.auth.BiometricHelper
 import io.github.mily260.recura.ui.auth.BiometricLockScreen
@@ -47,6 +48,10 @@ class MainActivity : FragmentActivity() {
         CalendarViewModel.factory((application as RecuraApplication).container)
     }
 
+    private val analyticsViewModel: AnalyticsViewModel by viewModels {
+        AnalyticsViewModel.factory((application as RecuraApplication).container)
+    }
+
     private val settingsViewModel: SettingsViewModel by viewModels {
         SettingsViewModel.factory((application as RecuraApplication).container)
     }
@@ -63,6 +68,7 @@ class MainActivity : FragmentActivity() {
             val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
             val ledgerState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
             val calendarState by calendarViewModel.uiState.collectAsStateWithLifecycle()
+            val analyticsState by analyticsViewModel.uiState.collectAsStateWithLifecycle()
             val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val pendingSubscriptionId by appContainer.pendingSubscriptionId.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
@@ -149,6 +155,7 @@ class MainActivity : FragmentActivity() {
                                 localRemindersEnabled = uiState.localRemindersEnabled,
                                 ledgerState = ledgerState,
                                 calendarState = calendarState,
+                                analyticsState = analyticsState,
                                 settingsState = settingsState,
                                 onRefreshLedger = ledgerViewModel::refresh,
                                 onSearchQueryChange = ledgerViewModel::setSearchQuery,
@@ -156,7 +163,15 @@ class MainActivity : FragmentActivity() {
                                 onCategoryFilterChange = ledgerViewModel::setCategoryFilter,
                                 onPaymentMethodFilterChange = ledgerViewModel::setPaymentMethodFilter,
                                 onCurrencyFilterChange = ledgerViewModel::setCurrencyFilter,
+                                onUnderReviewOnlyChange = ledgerViewModel::setUnderReviewOnly,
+                                onOpenUnderReviewFilter = ledgerViewModel::openUnderReviewFilter,
                                 onSortChange = ledgerViewModel::setSort,
+                                onToggleWhatIfMode = ledgerViewModel::toggleWhatIfMode,
+                                onToggleWhatIfSelection = ledgerViewModel::toggleWhatIfSelection,
+                                onBulkFlagSelected = ledgerViewModel::bulkFlagSelectedForReview,
+                                onBulkCancelSelected = ledgerViewModel::bulkCancelSelected,
+                                onConfirmUsageCheck = ledgerViewModel::confirmUsageCheck,
+                                onToggleFlagged = ledgerViewModel::setSubscriptionFlagged,
                                 onOpenSubscription = ledgerViewModel::openSubscription,
                                 onCloseSubscription = ledgerViewModel::closeSubscription,
                                 onOpenCreateSubscription = ledgerViewModel::openCreateSubscription,
@@ -177,6 +192,11 @@ class MainActivity : FragmentActivity() {
                                 onCloseFeedDialog = calendarViewModel::closeFeedDialog,
                                 onCreateOrRotateFeed = calendarViewModel::createOrRotateFeed,
                                 onDisableFeed = calendarViewModel::disableFeed,
+                                onAnalyticsModeChange = analyticsViewModel::setMode,
+                                onAnalyticsPreviousPeriod = analyticsViewModel::previousPeriod,
+                                onAnalyticsNextPeriod = analyticsViewModel::nextPeriod,
+                                onRefreshAnalytics = analyticsViewModel::refresh,
+                                onSendWrappedNow = analyticsViewModel::sendCurrentSummary,
                                 onOpenSettingsDestination = settingsViewModel::open,
                                 onBackToSettingsHub = settingsViewModel::goBackToHub,
                                 onSaveProfile = settingsViewModel::saveProfile,
@@ -185,6 +205,7 @@ class MainActivity : FragmentActivity() {
                                 onDeleteCategory = settingsViewModel::deleteCategory,
                                 onSavePaymentMethod = settingsViewModel::savePaymentMethod,
                                 onDeletePaymentMethod = settingsViewModel::deletePaymentMethod,
+                                onUpdateSummaryPreferences = settingsViewModel::updateSummaryPreferences,
                                 onUpsertNotificationChannel = settingsViewModel::upsertNotificationChannel,
                                 onUpdateNotificationChannel = settingsViewModel::updateNotificationChannel,
                                 onDeleteNotificationChannel = settingsViewModel::deleteNotificationChannel,
@@ -217,14 +238,18 @@ class MainActivity : FragmentActivity() {
                                 onSignOut = {
                                     ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
+                                    ledgerViewModel.resetWhatIfState()
                                     calendarViewModel.resetSessionState()
+                                    analyticsViewModel.resetSessionState()
                                     settingsViewModel.resetSessionState()
                                     sessionViewModel.logout()
                                 },
                                 onChangeServer = {
                                     ledgerViewModel.closeEditor()
                                     ledgerViewModel.closeSubscription()
+                                    ledgerViewModel.resetWhatIfState()
                                     calendarViewModel.resetSessionState()
+                                    analyticsViewModel.resetSessionState()
                                     settingsViewModel.resetSessionState()
                                     sessionViewModel.changeServer()
                                 },

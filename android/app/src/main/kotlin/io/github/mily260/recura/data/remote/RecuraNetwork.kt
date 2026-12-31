@@ -225,6 +225,7 @@ data class RecuraApis(
     val auth: AuthApi,
     val ledger: LedgerApi,
     val settings: SettingsApi,
+    val analytics: AnalyticsApi,
     val okHttpClient: OkHttpClient,
 )
 
@@ -270,6 +271,7 @@ object RecuraNetworkFactory {
             auth = retrofit.create(AuthApi::class.java),
             ledger = retrofit.create(LedgerApi::class.java),
             settings = retrofit.create(SettingsApi::class.java),
+            analytics = retrofit.create(AnalyticsApi::class.java),
             okHttpClient = apiClient,
         )
     }

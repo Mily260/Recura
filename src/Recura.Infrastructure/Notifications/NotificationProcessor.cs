@@ -1,12 +1,17 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Npgsql;
+using Recura.Application.Analytics;
 using Recura.Application.Common;
 using Recura.Application.Notifications;
+using Recura.Domain.ExchangeRates;
 using Recura.Domain.Notifications;
+using Recura.Domain.Payments;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
+using Recura.Infrastructure.ExchangeRates;
 using Recura.Infrastructure.Persistence;
 
 namespace Recura.Infrastructure.Notifications;
@@ -20,7 +25,8 @@ public sealed partial class NotificationProcessor(
     RecuraDbContext dbContext,
     IEnumerable<INotificationProvider> providers,
     TimeProvider timeProvider,
-    ILogger<NotificationProcessor> logger)
+    ILogger<NotificationProcessor> logger,
+    IOptions<ExchangeRateOptions>? exchangeRateOptions = null)
 {
     private const int CardExpiryWarningDays = 30;
     private const int MaxErrorLength = 1000;
@@ -39,6 +45,9 @@ public sealed partial class NotificationProcessor(
             .Where(u => u.NotificationChannels.Any(c => c.IsEnabled))
             .ToListAsync(cancellationToken);
 
+        // Also flag due usage audits for users even if they have no enabled notification channels.
+        await FlagDueUsageAuditsAsync(cancellationToken);
+
         if (users.Count == 0)
         {
             return new NotificationRunResult(0, 0, 0);
@@ -53,6 +62,7 @@ public sealed partial class NotificationProcessor(
 
         HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentSubKeys = [];
         HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentCardKeys = [];
+        HashSet<(Guid, DateOnly, NotificationKind, NotificationChannelType)> sentUserSummaryKeys = [];
 
         foreach (NotificationLog log in existingClaimedLogs)
         {
@@ -60,10 +70,13 @@ public sealed partial class NotificationProcessor(
             {
                 sentSubKeys.Add((subId, log.TargetDate, log.NotificationKind, log.ChannelType));
             }
-
-            if (log.PaymentMethodId is Guid pmId)
+            else if (log.PaymentMethodId is Guid pmId)
             {
                 sentCardKeys.Add((pmId, log.TargetDate, log.NotificationKind, log.ChannelType));
+            }
+            else
+            {
+                sentUserSummaryKeys.Add((log.UserId, log.TargetDate, log.NotificationKind, log.ChannelType));
             }
         }
 
@@ -82,6 +95,7 @@ public sealed partial class NotificationProcessor(
 
             DateOnly localToday = DateOnly.FromDateTime(localNow.DateTime);
             List<PendingAlert> alerts = BuildDueAlerts(user, localToday);
+            await AppendSummaryAlertsAsync(user, localToday, alerts, cancellationToken);
 
             foreach (PendingAlert alert in alerts)
             {
@@ -173,6 +187,49 @@ public sealed partial class NotificationProcessor(
                             failed++;
                         }
                     }
+                    else
+                    {
+                        var key = (user.Id, alert.Payload.TargetDate, alert.Payload.Kind, channel.Type);
+                        if (sentUserSummaryKeys.Contains(key))
+                        {
+                            skipped++;
+                            continue;
+                        }
+
+                        NotificationLog? claim = await TryClaimDeliveryAsync(
+                            user.Id,
+                            null,
+                            null,
+                            channel.Type,
+                            alert.Payload.TargetDate,
+                            alert.Payload.Kind,
+                            cancellationToken);
+
+                        if (claim is null)
+                        {
+                            sentUserSummaryKeys.Add(key);
+                            skipped++;
+                            continue;
+                        }
+
+                        NotificationPayload payload = alert.Payload with
+                        {
+                            IdempotencyKey = $"recura-summary-{user.Id:D}-{alert.Payload.TargetDate:yyyy-MM-dd}-{alert.Payload.Kind}-{channel.Type}",
+                        };
+
+                        NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
+                        await CompleteClaimAsync(claim, result, cancellationToken);
+
+                        if (result.Success)
+                        {
+                            sentUserSummaryKeys.Add(key);
+                            sent++;
+                        }
+                        else
+                        {
+                            failed++;
+                        }
+                    }
                 }
             }
         }
@@ -201,6 +258,161 @@ public sealed partial class NotificationProcessor(
             localToday);
 
         return await DeliverAsync(user, channel, payload, cancellationToken);
+    }
+
+    public async Task<(int SentCount, int FailedCount)> SendSummaryNowAsync(
+        User user,
+        NotificationPayload payload,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(payload);
+
+        int sent = 0;
+        int failed = 0;
+        foreach (NotificationChannel channel in user.NotificationChannels.Where(c => c.IsEnabled))
+        {
+            NotificationDeliveryResult result = await DeliverAsync(user, channel, payload, cancellationToken);
+            if (result.Success)
+            {
+                sent++;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+
+        return (sent, failed);
+    }
+
+    private async Task FlagDueUsageAuditsAsync(CancellationToken cancellationToken)
+    {
+        List<Subscription> candidates = await dbContext.Subscriptions
+            .Include(s => s.User)
+            .Where(s => s.DeletedAt == null &&
+                        s.Status == SubscriptionStatus.Active &&
+                        !s.IsUnderReview &&
+                        s.NextAuditDate != null)
+            .ToListAsync(cancellationToken);
+
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        bool anyUpdated = false;
+        foreach (Subscription sub in candidates)
+        {
+            DateOnly localToday = UserTimeHelper.GetLocalToday(timeProvider, sub.User.Timezone);
+            if (sub.NextAuditDate is DateOnly due && due <= localToday)
+            {
+                sub.IsUnderReview = true;
+                sub.UpdatedAt = utcNow;
+                anyUpdated = true;
+            }
+        }
+
+        if (anyUpdated)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task AppendSummaryAlertsAsync(
+        User user,
+        DateOnly localToday,
+        List<PendingAlert> alerts,
+        CancellationToken cancellationToken)
+    {
+        bool sendMonthly = user.MonthlySummaryEnabled && localToday.Day == 1;
+        bool sendYearly = user.YearlySummaryEnabled && localToday is { Month: 1, Day: 1 };
+        if (!sendMonthly && !sendYearly)
+        {
+            return;
+        }
+
+        string pivotCurrency = (exchangeRateOptions?.Value.BaseCurrency ?? "EUR").Trim().ToUpperInvariant();
+        (DateOnly? rateDate, Dictionary<string, decimal> rates) = await LoadLatestRatesAsync(pivotCurrency, cancellationToken);
+
+        List<Subscription> allSubscriptions = await dbContext.Subscriptions
+            .AsNoTracking()
+            .Include(s => s.Category)
+            .Where(s => s.UserId == user.Id && s.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<PaymentRecord> allPayments = await dbContext.PaymentRecords
+            .AsNoTracking()
+            .Include(p => p.Subscription)
+            .Where(p => p.UserId == user.Id && p.BillingDate <= localToday)
+            .ToListAsync(cancellationToken);
+
+        if (sendMonthly)
+        {
+            DateOnly prevMonth = localToday.AddMonths(-1);
+            MonthlyWrappedResponse monthly = AnalyticsCalculator.ComputeMonthlyWrapped(
+                prevMonth.Year,
+                prevMonth.Month,
+                user.BaseCurrency,
+                user.Timezone,
+                localToday,
+                rateDate,
+                rates,
+                pivotCurrency,
+                allSubscriptions,
+                allPayments);
+
+            alerts.Add(new PendingAlert(
+                null,
+                null,
+                AnalyticsCalculator.BuildMonthlyWrappedNotification(monthly, user.Locale)));
+        }
+
+        if (sendYearly)
+        {
+            int completedYear = localToday.Year - 1;
+            YearlyWrappedResponse yearly = AnalyticsCalculator.ComputeYearlyWrapped(
+                completedYear,
+                user.BaseCurrency,
+                user.Timezone,
+                localToday,
+                rateDate,
+                rates,
+                pivotCurrency,
+                allSubscriptions,
+                allPayments);
+
+            alerts.Add(new PendingAlert(
+                null,
+                null,
+                AnalyticsCalculator.BuildYearlyWrappedNotification(yearly, user.Locale)));
+        }
+    }
+
+    private async Task<(DateOnly? RateDate, Dictionary<string, decimal> Rates)> LoadLatestRatesAsync(
+        string pivotCurrency,
+        CancellationToken cancellationToken)
+    {
+        DateOnly? latestDate = await dbContext.ExchangeRates
+            .AsNoTracking()
+            .Where(r => r.BaseCurrency == pivotCurrency)
+            .Select(r => (DateOnly?)r.RateDate)
+            .OrderByDescending(d => d)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (latestDate is null)
+        {
+            return (null, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase));
+        }
+
+        List<ExchangeRate> rows = await dbContext.ExchangeRates
+            .AsNoTracking()
+            .Where(r => r.BaseCurrency == pivotCurrency && r.RateDate == latestDate.Value)
+            .ToListAsync(cancellationToken);
+
+        Dictionary<string, decimal> rates = new(rows.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (ExchangeRate row in rows)
+        {
+            rates[row.TargetCurrency.Trim().ToUpperInvariant()] = row.Rate;
+        }
+
+        return (latestDate, rates);
     }
 
     private async Task<NotificationLog?> TryClaimDeliveryAsync(
@@ -267,6 +479,7 @@ public sealed partial class NotificationProcessor(
     {
         List<PendingAlert> alerts = [];
         HashSet<Guid> activePaymentMethodIds = [];
+        bool polish = string.Equals(user.Locale, "pl", StringComparison.OrdinalIgnoreCase);
 
         foreach (Subscription sub in user.Subscriptions)
         {
@@ -290,6 +503,30 @@ public sealed partial class NotificationProcessor(
                             $"Upcoming renewal: {sub.Name}",
                             $"{sub.Name} ({amountFormatted} {sub.Currency}) renews on {sub.NextBillingDate:yyyy-MM-dd}.",
                             sub.NextBillingDate,
+                            SubscriptionName: sub.Name,
+                            Amount: effectiveAmount,
+                            Currency: sub.Currency)));
+                }
+
+                if (sub.NextAuditDate is DateOnly auditDue && auditDue <= localToday)
+                {
+                    decimal effectiveAmount = sub.GetEffectiveAmount(localToday);
+                    string amountFormatted = effectiveAmount.ToString("0.00", CultureInfo.InvariantCulture);
+                    string auditTitle = polish
+                        ? $"Czy nadal używasz {sub.Name}?"
+                        : $"Still using {sub.Name}?";
+                    string auditBody = polish
+                        ? $"Nadszedł cykliczny przegląd dla {sub.Name} ({amountFormatted} {sub.Currency}). Oznacz usługę jako nadal używaną lub rozważ jej anulowanie."
+                        : $"Time for your periodic audit of {sub.Name} ({amountFormatted} {sub.Currency}). Confirm you still use it or consider cancelling.";
+
+                    alerts.Add(new PendingAlert(
+                        sub.Id,
+                        null,
+                        new NotificationPayload(
+                            NotificationKind.UsageAudit,
+                            auditTitle,
+                            auditBody,
+                            auditDue,
                             SubscriptionName: sub.Name,
                             Amount: effectiveAmount,
                             Currency: sub.Currency)));

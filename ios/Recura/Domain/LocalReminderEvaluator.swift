@@ -4,6 +4,7 @@ enum LocalReminderKind: String, Codable, Equatable, Hashable, Sendable {
     case renewal
     case trialEnding
     case cardExpiring
+    case usageAudit
 }
 
 struct ReminderLogKey: Hashable, Codable, Sendable {
@@ -108,6 +109,22 @@ enum LocalReminderEvaluator {
                                 amount: SubscriptionFilter.effectiveAmount(sub, onDate: target),
                                 currency: sub.currency,
                                 daysRemaining: day.days(until: target)
+                            )
+                        )
+                    }
+                }
+
+                if let nextAudit = sub.nextAuditDate, nextAudit <= day {
+                    let auditKey = ReminderLogKey(entityId: sub.id, targetDate: nextAudit, kind: .usageAudit)
+                    if !alreadySent.contains(auditKey) {
+                        due.append(
+                            DueLocalReminder(
+                                key: auditKey,
+                                titleName: sub.name,
+                                subscriptionId: sub.id,
+                                amount: nil,
+                                currency: nil,
+                                daysRemaining: day.days(until: nextAudit)
                             )
                         )
                     }

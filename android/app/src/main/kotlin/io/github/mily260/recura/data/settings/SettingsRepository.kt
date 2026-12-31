@@ -10,6 +10,7 @@ import io.github.mily260.recura.data.remote.CreateApiTokenResponseDto
 import io.github.mily260.recura.data.remote.ImportDataResponseDto
 import io.github.mily260.recura.data.remote.NotificationChannelDto
 import io.github.mily260.recura.data.remote.NotificationConfigDto
+import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.NotificationTestDto
 import io.github.mily260.recura.data.remote.PaymentMethodDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
@@ -40,6 +41,7 @@ sealed interface SettingsResult<out T> {
 data class NotificationsBundle(
     val config: NotificationConfigDto,
     val channels: List<NotificationChannelDto>,
+    val summaryPreferences: NotificationSummaryPreferencesDto,
 )
 
 class SettingsRepository(
@@ -99,8 +101,22 @@ class SettingsRepository(
         coroutineScope {
             val configDeferred = async { api.getNotificationConfig() }
             val channelsDeferred = async { api.getNotificationChannels() }
-            NotificationsBundle(configDeferred.await(), channelsDeferred.await())
+            val summaryPrefsDeferred = async {
+                runCatching { api.getNotificationSummaryPreferences() }
+                    .getOrDefault(NotificationSummaryPreferencesDto())
+            }
+            NotificationsBundle(
+                config = configDeferred.await(),
+                channels = channelsDeferred.await(),
+                summaryPreferences = summaryPrefsDeferred.await(),
+            )
         }
+    }
+
+    suspend fun updateSummaryPreferences(
+        preferences: NotificationSummaryPreferencesDto,
+    ): SettingsResult<NotificationSummaryPreferencesDto> = runCall {
+        api.updateNotificationSummaryPreferences(preferences)
     }
 
     suspend fun upsertNotificationChannel(

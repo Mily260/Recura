@@ -11,6 +11,7 @@ enum class LocalReminderKind {
     Renewal,
     TrialEnding,
     CardExpiring,
+    UsageAudit,
 }
 
 data class ReminderLogKey(
@@ -66,6 +67,22 @@ object LocalReminderEvaluator {
                                 amount = effective,
                                 currency = sub.currency,
                                 daysRemaining = (target.toEpochDay() - today.toEpochDay()).toInt(),
+                            )
+                        }
+                    }
+
+                    val auditDate = sub.nextAuditDate
+                    if (auditDate != null && !auditDate.isAfter(today)) {
+                        val auditKey = ReminderLogKey(sub.id, auditDate, LocalReminderKind.UsageAudit)
+                        if (auditKey !in alreadySent) {
+                            val effective = SubscriptionFilter.effectiveAmount(sub, today)
+                            due += DueLocalReminder(
+                                key = auditKey,
+                                titleName = sub.name,
+                                subscriptionId = sub.id,
+                                amount = effective,
+                                currency = sub.currency,
+                                daysRemaining = 0,
                             )
                         }
                     }

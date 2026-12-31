@@ -78,6 +78,22 @@ struct NotificationTestDTO: Codable, Equatable, Sendable {
     let errorMessage: String?
 }
 
+struct NotificationSummaryPreferencesDTO: Codable, Equatable, Sendable {
+    let monthlySummaryEnabled: Bool
+    let yearlySummaryEnabled: Bool
+
+    init(monthlySummaryEnabled: Bool = false, yearlySummaryEnabled: Bool = false) {
+        self.monthlySummaryEnabled = monthlySummaryEnabled
+        self.yearlySummaryEnabled = yearlySummaryEnabled
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        monthlySummaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .monthlySummaryEnabled) ?? false
+        yearlySummaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .yearlySummaryEnabled) ?? false
+    }
+}
+
 struct EmailChannelConfigDTO: Codable, Equatable, Sendable {
     let email: String?
 

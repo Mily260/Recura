@@ -4,6 +4,7 @@
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_calendar">Calendar</string>
+    <string name="nav_reports">Reports</string>
     <string name="nav_settings">Settings</string>
     <string name="action_add_subscription">Add subscription</string>
     <string name="action_privacy_mode_hide">Hide amounts</string>
@@ -381,6 +382,102 @@
     <string name="notif_local_trial_body">Ends %1$s (%2$s after trial)</string>
     <string name="notif_local_card_title">Card expiring soon: %1$s</string>
     <string name="notif_local_card_body">Expires %1$s — update linked subscriptions</string>
+    <string name="notif_local_audit_title">Still using %1$s?</string>
+    <string name="notif_local_audit_body">Periodic usage check due — review this %1$s subscription in Recura.</string>
+    <string name="notif_wrapped_section_title">Recura Wrapped summaries</string>
+    <string name="notif_wrapped_monthly_title">Monthly summary</string>
+    <string name="notif_wrapped_monthly_subtitle">Send a recap of spending, price hikes, and savings every month.</string>
+    <string name="notif_wrapped_yearly_title">Yearly summary</string>
+    <string name="notif_wrapped_yearly_subtitle">Send an annual recap with next-year load map.</string>
+
+    <!-- Usage Review, What-If Simulator & Reports -->
+    <plurals name="dashboard_under_review_title">
+        <item quantity="one">%1$d subscription under review</item>
+        <item quantity="other">%1$d subscriptions under review</item>
+    </plurals>
+    <string name="dashboard_under_review_body_format">%1$s / mo potential savings • Tap to review</string>
+    <string name="filter_under_review">Under review</string>
+    <string name="filter_under_review_count_format">Under review (%1$d)</string>
+    <string name="badge_under_review">Under review</string>
+    <string name="badge_audit_due">Check usage</string>
+    <string name="action_still_using">Still using</string>
+    <string name="action_flag_review">Flag</string>
+    <string name="action_unflag_review">Unflag</string>
+    <string name="whatif_toggle_button">What-if</string>
+    <string name="whatif_exit_button">Done</string>
+    <string name="whatif_banner_title">What-if simulator</string>
+    <string name="whatif_banner_hint">Select active subscriptions to calculate exact savings if cancelled.</string>
+    <plurals name="whatif_selected_count">
+        <item quantity="one">%1$d active selected</item>
+        <item quantity="other">%1$d active selected</item>
+    </plurals>
+    <string name="whatif_savings_monthly_label">Monthly savings</string>
+    <string name="whatif_savings_yearly_label">Yearly savings</string>
+    <string name="whatif_projected_format">New total: %1$s / mo (-%2$s%%)</string>
+    <string name="whatif_action_flag_selected">Flag for review</string>
+    <string name="whatif_action_cancel_selected">Cancel selected</string>
+    <string name="whatif_bulk_cancel_confirm_title">Cancel selected subscriptions?</string>
+    <plurals name="whatif_bulk_cancel_confirm_body">
+        <item quantity="one">This marks %1$d active subscription as Cancelled and records its cancellation date.</item>
+        <item quantity="other">This marks %1$d active subscriptions as Cancelled and records their cancellation date.</item>
+    </plurals>
+    <string name="whatif_bulk_cancel_confirm_action">Cancel subscriptions</string>
+    <string name="whatif_bulk_flagged_success">Selected subscriptions flagged for review.</string>
+    <string name="whatif_bulk_cancelled_success">Selected subscriptions cancelled.</string>
+    <string name="form_under_review_toggle">Flag as under review</string>
+    <string name="form_under_review_subtitle">Include in the savings review list and dashboard card.</string>
+    <string name="form_audit_cycle_label">Usage audit cycle</string>
+    <string name="form_audit_cycle_none">None</string>
+    <plurals name="form_audit_cycle_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="form_error_audit_interval">Audit cycle must be between 1 and 24 months.</string>
+    <string name="detail_next_audit_label">Next usage check</string>
+    <string name="detail_audit_cycle_label">Usage check cycle</string>
+    <string name="reports_mode_monthly">Monthly</string>
+    <string name="reports_mode_yearly">Yearly</string>
+    <string name="reports_prev_period">Previous period</string>
+    <string name="reports_next_period">Next period</string>
+    <string name="reports_total_spent_label">Total spent</string>
+    <string name="reports_delta_vs_prev_format">%1$s vs previous period</string>
+    <string name="reports_projected_remaining_label">Projected remaining</string>
+    <string name="reports_avg_monthly_label">Monthly average</string>
+    <string name="reports_heaviest_month_label">Heaviest month</string>
+    <plurals name="reports_payments_count">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+    <plurals name="reports_active_count">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="reports_categories_title">Spending by category</string>
+    <string name="reports_categories_empty">No categorized charges in this period.</string>
+    <string name="reports_price_increases_title">Price increases</string>
+    <string name="reports_price_increases_empty">No price increases detected in this period.</string>
+    <string name="reports_cancelled_savings_title">Savings from cancelled services</string>
+    <string name="reports_cancelled_in_period_label">Saved in period</string>
+    <string name="reports_cancelled_annualized_label">Annualized savings</string>
+    <string name="reports_cancelled_empty">No cancelled services recorded in this period.</string>
+    <string name="reports_cancelled_on_format">Cancelled %1$s</string>
+    <string name="reports_cancelled_annualized_item_format">%1$s / yr</string>
+    <string name="reports_under_review_summary_label">Under review potential</string>
+    <string name="reports_monthly_series_title">Monthly spending</string>
+    <string name="reports_upcoming_load_title_format">Load map (%1$d)</string>
+    <string name="reports_upcoming_heaviest_format">Peak: %1$s (%2$s)</string>
+    <plurals name="reports_charge_count">
+        <item quantity="one">%1$d charge</item>
+        <item quantity="other">%1$d charges</item>
+    </plurals>
+    <string name="reports_badge_peak">Peak</string>
+    <string name="reports_send_now_button">Send summary now</string>
+    <plurals name="reports_send_success">
+        <item quantity="one">Summary sent to %1$d channel.</item>
+        <item quantity="other">Summary sent to %1$d channels.</item>
+    </plurals>
+    <string name="reports_send_partial_format">Sent: %1$d • Failed: %2$d</string>
+    <string name="reports_empty_state">No report data available for this period.</string>
     <string name="widget_description">Monthly spend and upcoming subscription charges</string>
     <string name="widget_empty_state">Open Recura to sync your subscriptions.</string>
     <string name="widget_no_upcoming">No charges due in the next 30 days.</string>

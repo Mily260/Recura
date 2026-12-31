@@ -16,6 +16,7 @@ export interface DashboardPageProps {
   onAddSubscription: () => void;
   onAddManual: () => void;
   onNavigateSubscriptions: () => void;
+  onNavigateUnderReview?: () => void;
 }
 
 type UpcomingGroupKey = 'groupToday' | 'groupTomorrow' | 'groupThisWeek' | 'groupLater';
@@ -54,6 +55,7 @@ export function DashboardPage({
   onAddSubscription,
   onAddManual,
   onNavigateSubscriptions,
+  onNavigateUnderReview,
 }: DashboardPageProps) {
   const { t, i18n } = useTranslation();
   const [upcomingRange, setUpcomingRange] = useState<7 | 30>(7);
@@ -308,6 +310,38 @@ export function DashboardPage({
                 </span>
               </div>
             </div>
+
+            {(dashboard.underReviewCount ?? 0) > 0 ? (
+              <div className="ui-alert-warning flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="space-y-0.5">
+                  <p className="font-medium">
+                    {t('dashboard.underReviewBanner.title', {
+                      count: dashboard.underReviewCount ?? 0,
+                    })}
+                  </p>
+                  <p className="text-xs opacity-90">
+                    {t('dashboard.underReviewBanner.potential')}{' '}
+                    <MaskedMoney
+                      amount={dashboard.underReviewMonthlyTotal ?? 0}
+                      currency={baseCurrency}
+                      locale={i18n.language}
+                      privacyMode={privacyMode}
+                      hiddenLabel={hiddenLabel}
+                      className="font-medium"
+                    />{' '}
+                    {t('analytics.perMonth')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateUnderReview ?? onNavigateSubscriptions}
+                  className="ui-btn-secondary shrink-0 text-xs"
+                >
+                  <span>{t('dashboard.underReviewBanner.action')}</span>
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
           </section>
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

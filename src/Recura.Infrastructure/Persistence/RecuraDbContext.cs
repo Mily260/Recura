@@ -81,6 +81,16 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasDefaultValue(new TimeOnly(9, 0))
                 .IsRequired();
 
+            entity.Property(u => u.MonthlySummaryEnabled)
+                .HasColumnName("monthly_summary_enabled")
+                .HasDefaultValue(true)
+                .IsRequired();
+
+            entity.Property(u => u.YearlySummaryEnabled)
+                .HasColumnName("yearly_summary_enabled")
+                .HasDefaultValue(true)
+                .IsRequired();
+
             entity.Property(u => u.CalendarFeedTokenHash)
                 .HasColumnName("calendar_feed_token_hash")
                 .HasMaxLength(255);
@@ -430,6 +440,26 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .HasColumnName("cancel_url")
                 .HasMaxLength(500);
 
+            entity.Property(s => s.IsUnderReview)
+                .HasColumnName("is_under_review")
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            entity.Property(s => s.AuditIntervalMonths)
+                .HasColumnName("audit_interval_months");
+
+            entity.Property(s => s.LastAuditedAt)
+                .HasColumnName("last_audited_at")
+                .HasColumnType("timestamp with time zone");
+
+            entity.Property(s => s.NextAuditDate)
+                .HasColumnName("next_audit_date")
+                .HasColumnType("date");
+
+            entity.Property(s => s.CancelledAt)
+                .HasColumnName("cancelled_at")
+                .HasColumnType("timestamp with time zone");
+
             entity.Property(s => s.CreatedAt)
                 .HasColumnName("created_at")
                 .HasColumnType("timestamp with time zone")
@@ -678,6 +708,11 @@ public sealed class RecuraDbContext(DbContextOptions<RecuraDbContext> options) :
                 .IsUnique()
                 .HasFilter("status IN ('Pending', 'Sent') AND payment_method_id IS NOT NULL")
                 .HasDatabaseName("ix_notification_logs_card_idempotency");
+
+            entity.HasIndex(nl => new { nl.UserId, nl.TargetDate, nl.NotificationKind, nl.ChannelType })
+                .IsUnique()
+                .HasFilter("status IN ('Pending', 'Sent') AND subscription_id IS NULL AND payment_method_id IS NULL")
+                .HasDatabaseName("ix_notification_logs_user_summary_idempotency");
 
             entity.HasOne(nl => nl.User)
                 .WithMany()

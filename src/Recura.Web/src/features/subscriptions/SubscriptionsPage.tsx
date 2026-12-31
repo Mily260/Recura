@@ -1,21 +1,28 @@
-import { ExternalLink, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Check, ExternalLink, Flag, Scissors, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useWhatIfQuery } from '../../api/analytics';
 import type { UserProfile } from '../../api/authTypes';
 import type { Subscription, SubscriptionStatus } from '../../api/coreTypes';
 import { usePriceChangesQuery } from '../../api/priceHistory';
 import {
+  useBulkCancelSubscriptionsMutation,
+  useBulkReviewSubscriptionsMutation,
   useCategoriesQuery,
+  useConfirmSubscriptionAuditMutation,
   useDeleteSubscriptionMutation,
+  useSetSubscriptionReviewMutation,
   useSubscriptionsQuery,
 } from '../../api/subscriptions';
 import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 import { MaskedMoney } from '../../components/MaskedMoney';
 import { PriceChangeBadge } from '../../components/PriceChangeBadge';
 import { ServiceIcon } from '../../components/ServiceIcon';
+import { AdminConfirmDialog } from '../settings/AdminConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   formatDateOnly,
+  formatPercent,
   formatShortDate,
   getSafeHttpUrl,
   getTodayDateInTimeZone,
@@ -39,6 +46,7 @@ const STATUS_DOT_CLASSES: Record<SubscriptionStatus, string> = {
 export interface SubscriptionsPageProps {
   user: UserProfile;
   privacyMode: boolean;
+  underReviewFocusTick?: number;
   onAddSubscription: () => void;
   onEditSubscription: (sub: Subscription) => void;
 }
@@ -46,6 +54,7 @@ export interface SubscriptionsPageProps {
 export function SubscriptionsPage({
   user,
   privacyMode,
+  underReviewFocusTick = 0,
   onAddSubscription,
   onEditSubscription,
 }: SubscriptionsPageProps) {
@@ -53,20 +62,38 @@ export function SubscriptionsPage({
 
   const [statusFilter, setStatusFilter] = useState<SubscriptionStatus | ''>('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [underReviewOnly, setUnderReviewOnly] = useState(underReviewFocusTick > 0);
   const [searchQuery, setSearchQuery] = useState('');
+  const [whatIfMode, setWhatIfMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkCancelDialogOpen, setBulkCancelDialogOpen] = useState(false);
+  const [actionBanner, setActionBanner] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteErrorId, setDeleteErrorId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (underReviewFocusTick > 0) {
+      setUnderReviewOnly(true);
+      setStatusFilter('');
+    }
+  }, [underReviewFocusTick]);
 
   const debouncedSearch = useDebouncedValue(searchQuery, 280);
   const categoriesQuery = useCategoriesQuery();
   const subscriptionsQuery = useSubscriptionsQuery({
     status: statusFilter,
     categoryId: categoryFilter || undefined,
+    underReview: underReviewOnly ? true : undefined,
     q: debouncedSearch,
   });
   const allSubscriptionsQuery = useSubscriptionsQuery({});
   const priceChangesQuery = usePriceChangesQuery();
   const deleteMutation = useDeleteSubscriptionMutation();
+  const setReviewMutation = useSetSubscriptionReviewMutation();
+  const confirmAuditMutation = useConfirmSubscriptionAuditMutation();
+  const bulkReviewMutation = useBulkReviewSubscriptionsMutation();
+  const bulkCancelMutation = useBulkCancelSubscriptionsMutation();
+  const whatIfQuery = useWhatIfQuery(selectedIds, whatIfMode);
 
   const priceChangesBySub = useMemo(
     () => new Map((priceChangesQuery.data ?? []).map((change) => [change.subscriptionId, change])),
@@ -75,35 +102,233 @@ export function SubscriptionsPage({
 
   const categories = categoriesQuery.data ?? [];
   const subscriptions = subscriptionsQuery.data ?? [];
+  const underReviewTotalCount = useMemo(
+    () =>
+      (allSubscriptionsQuery.data ?? []).filter(
+        (s) => s.isUnderReview && (s.status === 'Active' || s.status === 'Trial'),
+      ).length,
+    [allSubscriptionsQuery.data],
+  );
   const todayIso = getTodayDateInTimeZone(user.timezone);
   const totalCount = allSubscriptionsQuery.data?.length ?? subscriptions.length;
   const hiddenLabel = t('privacy.hiddenValue');
   const hasActiveFilters =
-    statusFilter !== '' || categoryFilter !== '' || searchQuery.trim() !== '';
+    statusFilter !== '' || categoryFilter !== '' || underReviewOnly || searchQuery.trim() !== '';
 
   const clearFilters = () => {
     setStatusFilter('');
     setCategoryFilter('');
+    setUnderReviewOnly(false);
     setSearchQuery('');
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleToggleWhatIfMode = () => {
+    setActionBanner(null);
+    setWhatIfMode((prev) => {
+      if (prev) {
+        setSelectedIds([]);
+      }
+      return !prev;
+    });
+  };
+
+  const handleBulkReview = () => {
+    if (selectedIds.length === 0) return;
+    bulkReviewMutation.mutate(
+      { subscriptionIds: selectedIds, isUnderReview: true },
+      {
+        onSuccess: (res) => {
+          setActionBanner(t('whatIf.flaggedSuccess', { count: res.affectedCount }));
+          setSelectedIds([]);
+        },
+      },
+    );
+  };
+
+  const handleConfirmBulkCancel = () => {
+    if (selectedIds.length === 0) return;
+    bulkCancelMutation.mutate(selectedIds, {
+      onSuccess: (res) => {
+        setBulkCancelDialogOpen(false);
+        setActionBanner(t('whatIf.cancelledSuccess', { count: res.affectedCount }));
+        setSelectedIds([]);
+        setWhatIfMode(false);
+      },
+      onError: () => {
+        setBulkCancelDialogOpen(false);
+      },
+    });
   };
 
   return (
     <div className="min-w-0 space-y-8">
-      <header className="flex flex-wrap items-baseline gap-3">
-        <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[var(--ui-text)] sm:text-[2rem]">
-          {t('dashboard.subscriptions.title')}
-        </h1>
-        {!subscriptionsQuery.isLoading && !subscriptionsQuery.isError ? (
-          <span className="text-xs text-[var(--ui-text-muted)] tabular-nums">
-            {hasActiveFilters
-              ? t('dashboard.subscriptions.filteredCount', {
-                  shown: subscriptions.length,
-                  total: totalCount,
-                })
-              : t('dashboard.subscriptions.totalCount', { count: subscriptions.length })}
-          </span>
-        ) : null}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[var(--ui-text)] sm:text-[2rem]">
+            {t('dashboard.subscriptions.title')}
+          </h1>
+          {!subscriptionsQuery.isLoading && !subscriptionsQuery.isError ? (
+            <span className="text-xs text-[var(--ui-text-muted)] tabular-nums">
+              {hasActiveFilters
+                ? t('dashboard.subscriptions.filteredCount', {
+                    shown: subscriptions.length,
+                    total: totalCount,
+                  })
+                : t('dashboard.subscriptions.totalCount', { count: subscriptions.length })}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={underReviewOnly}
+            onClick={() => setUnderReviewOnly((prev) => !prev)}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              underReviewOnly
+                ? 'border-[var(--ui-warning)] bg-[var(--ui-warning-bg)] text-[var(--ui-warning-text)]'
+                : 'border-[var(--ui-border-strong)] bg-[var(--ui-surface)] text-[var(--ui-text-secondary)] hover:bg-[var(--ui-raised)] hover:text-[var(--ui-text)]'
+            }`}
+          >
+            <Flag size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t('audits.filterUnderReview')}</span>
+            {underReviewTotalCount > 0 ? (
+              <span className="rounded-full bg-[var(--ui-surface)] px-1.5 py-0.25 text-[11px] text-[var(--ui-text)] tabular-nums">
+                {underReviewTotalCount}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={whatIfMode}
+            onClick={handleToggleWhatIfMode}
+            className={whatIfMode ? 'ui-btn-primary text-xs' : 'ui-btn-secondary text-xs'}
+          >
+            <Scissors size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>{whatIfMode ? t('whatIf.exitMode') : t('whatIf.enterMode')}</span>
+          </button>
+        </div>
       </header>
+
+      {actionBanner ? (
+        <div
+          role="status"
+          className="ui-alert-success flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+        >
+          <span>{actionBanner}</span>
+          <button
+            type="button"
+            onClick={() => setActionBanner(null)}
+            className="ui-btn-ghost min-h-8 px-2 text-xs"
+            aria-label={t('common.close', { defaultValue: 'Close' })}
+          >
+            <X size={14} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {whatIfMode ? (
+        <section
+          aria-label={t('whatIf.title')}
+          className="ui-surface-card sticky top-2 z-10 space-y-3 border-[var(--ui-accent)] p-4 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-[var(--ui-accent)]">{t('whatIf.title')}</p>
+              <p className="text-xs text-[var(--ui-text-secondary)]">
+                {selectedIds.length === 0
+                  ? t('whatIf.hint')
+                  : t('whatIf.selectedCount', { count: selectedIds.length })}
+              </p>
+            </div>
+
+            {whatIfQuery.data ? (
+              <div className="flex flex-wrap items-baseline gap-5 text-xs tabular-nums">
+                <div>
+                  <span className="block text-[var(--ui-text-muted)]">
+                    {t('whatIf.savingsMonthly')}
+                  </span>
+                  <span className="font-display text-lg font-medium text-[var(--ui-positive)]">
+                    <MaskedMoney
+                      amount={whatIfQuery.data.savingsMonthly}
+                      currency={whatIfQuery.data.baseCurrency}
+                      locale={i18n.language}
+                      privacyMode={privacyMode}
+                      hiddenLabel={hiddenLabel}
+                    />
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[var(--ui-text-muted)]">
+                    {t('whatIf.savingsYearly')}
+                  </span>
+                  <span className="font-display text-lg font-medium text-[var(--ui-positive)]">
+                    <MaskedMoney
+                      amount={whatIfQuery.data.savingsYearly}
+                      currency={whatIfQuery.data.baseCurrency}
+                      locale={i18n.language}
+                      privacyMode={privacyMode}
+                      hiddenLabel={hiddenLabel}
+                    />
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[var(--ui-text-muted)]">
+                    {t('whatIf.projectedMonthly')}
+                  </span>
+                  <span className="font-medium text-[var(--ui-text)]">
+                    <MaskedMoney
+                      amount={whatIfQuery.data.projectedMonthlyTotal}
+                      currency={whatIfQuery.data.baseCurrency}
+                      locale={i18n.language}
+                      privacyMode={privacyMode}
+                      hiddenLabel={hiddenLabel}
+                    />{' '}
+                    {!privacyMode && whatIfQuery.data.savingsPercent > 0
+                      ? `(-${formatPercent(whatIfQuery.data.savingsPercent, i18n.language, 1)})`
+                      : ''}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--ui-border)] pt-3">
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={() => setSelectedIds([])}
+              className="ui-btn-ghost text-xs"
+            >
+              {t('whatIf.clearSelection')}
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.length === 0 || bulkReviewMutation.isPending}
+              onClick={handleBulkReview}
+              className="ui-btn-secondary text-xs"
+            >
+              <Flag size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>{t('whatIf.flagForReview')}</span>
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.length === 0 || bulkCancelMutation.isPending}
+              onClick={() => setBulkCancelDialogOpen(true)}
+              className="ui-btn-danger text-xs"
+            >
+              <span>{t('whatIf.cancelSelected')}</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section aria-label={t('dashboard.subscriptions.title')} className="space-y-5">
         <div role="search" className="space-y-3">
@@ -288,6 +513,16 @@ export function SubscriptionsPage({
                   >
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)_7.5rem] lg:items-center lg:gap-4">
                       <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                        {whatIfMode ? (
+                          <input
+                            type="checkbox"
+                            disabled={sub.status !== 'Active'}
+                            checked={selectedIds.includes(sub.id)}
+                            aria-label={t('whatIf.selectSubAria', { name: sub.name })}
+                            onChange={() => toggleSelected(sub.id)}
+                            className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--ui-border-strong)] sm:mt-0"
+                          />
+                        ) : null}
                         <ServiceIcon
                           name={sub.name}
                           icon={sub.icon}
@@ -305,6 +540,12 @@ export function SubscriptionsPage({
                               />
                               {t(`status.${sub.status}`)}
                             </span>
+                            {sub.isUnderReview ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ui-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-warning-text)]">
+                                <Flag size={10} strokeWidth={2} aria-hidden="true" />
+                                <span>{t('audits.badgeUnderReview')}</span>
+                              </span>
+                            ) : null}
                             {sub.categoryName ? (
                               <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--ui-text-muted)]">
                                 <span
@@ -345,6 +586,41 @@ export function SubscriptionsPage({
                               </span>
                             ) : null}
                           </div>
+
+                          {sub.status !== 'Cancelled' ? (
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                              {sub.isUnderReview ? (
+                                <button
+                                  type="button"
+                                  disabled={confirmAuditMutation.isPending}
+                                  onClick={() => confirmAuditMutation.mutate(sub.id)}
+                                  className="inline-flex min-h-7 items-center gap-1 rounded border border-[var(--ui-accent)]/40 bg-[var(--ui-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-accent-soft-text)] hover:opacity-90"
+                                >
+                                  <Check size={11} strokeWidth={2} aria-hidden="true" />
+                                  <span>{t('audits.stillUsing')}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={setReviewMutation.isPending}
+                                  onClick={() =>
+                                    setReviewMutation.mutate({ id: sub.id, isUnderReview: true })
+                                  }
+                                  className="inline-flex min-h-7 items-center gap-1 text-[11px] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                                >
+                                  <Flag size={11} strokeWidth={1.5} aria-hidden="true" />
+                                  <span>{t('audits.markUnderReview')}</span>
+                                </button>
+                              )}
+                              {sub.nextAuditDate ? (
+                                <span className="text-[11px] text-[var(--ui-text-muted)] tabular-nums">
+                                  {t('audits.nextAudit', {
+                                    date: formatShortDate(sub.nextAuditDate, i18n.language),
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
 
                           {safeCancelUrl ? (
                             <a
@@ -528,6 +804,21 @@ export function SubscriptionsPage({
           </div>
         )}
       </section>
+      <AdminConfirmDialog
+        open={bulkCancelDialogOpen}
+        title={t('whatIf.cancelDialog.title')}
+        description={t('whatIf.cancelDialog.description', { count: selectedIds.length })}
+        confirmLabel={
+          bulkCancelMutation.isPending
+            ? t('whatIf.cancelDialog.confirming')
+            : t('whatIf.cancelDialog.confirm')
+        }
+        cancelLabel={t('admin.cancel')}
+        tone="danger"
+        isPending={bulkCancelMutation.isPending}
+        onConfirm={handleConfirmBulkCancel}
+        onClose={() => setBulkCancelDialogOpen(false)}
+      />
     </div>
   );
 }

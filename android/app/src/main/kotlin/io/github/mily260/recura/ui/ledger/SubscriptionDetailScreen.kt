@@ -65,6 +65,8 @@ fun SubscriptionDetailScreen(
     privacyMode: Boolean,
     onEdit: () -> Unit,
     onTogglePauseResume: () -> Unit,
+    onConfirmUsageCheck: () -> Unit,
+    onToggleFlagged: () -> Unit,
     onDeleteConfirmed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -146,6 +148,16 @@ fun SubscriptionDetailScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = if (isPaused) colors.warning else colors.accent,
                         )
+                        if (subscription.isUnderReview) {
+                            Text(
+                                text = stringResource(R.string.badge_under_review),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.warning,
+                                modifier = Modifier
+                                    .border(1.dp, colors.warning.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
                         if (subscription.categoryName != null) {
                             Box(
                                 modifier = Modifier
@@ -231,6 +243,22 @@ fun SubscriptionDetailScreen(
                         subscription.notifyDaysBefore,
                     ),
                 )
+                if (subscription.auditIntervalMonths != null) {
+                    MetadataRow(
+                        label = stringResource(R.string.detail_audit_cycle_label),
+                        value = pluralStringResource(
+                            R.plurals.form_audit_cycle_months,
+                            subscription.auditIntervalMonths,
+                            subscription.auditIntervalMonths,
+                        ),
+                    )
+                }
+                if (subscription.nextAuditDate != null) {
+                    MetadataRow(
+                        label = stringResource(R.string.detail_next_audit_label),
+                        value = formatMediumDate(subscription.nextAuditDate),
+                    )
+                }
                 if (!subscription.notes.isNullOrBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -331,6 +359,57 @@ fun SubscriptionDetailScreen(
                             maxLines = 1,
                             softWrap = false,
                         )
+                    }
+                }
+
+                if (!subscription.status.equals("Cancelled", ignoreCase = true)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onConfirmUsageCheck,
+                            enabled = !detailState.isMutating,
+                            border = BorderStroke(1.dp, colors.accent),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_still_using),
+                                color = colors.accent,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onToggleFlagged,
+                            enabled = !detailState.isMutating,
+                            border = BorderStroke(
+                                1.dp,
+                                if (subscription.isUnderReview) colors.warning else colors.borderStrong,
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (subscription.isUnderReview) {
+                                        R.string.action_unflag_review
+                                    } else {
+                                        R.string.action_flag_review
+                                    },
+                                ),
+                                color = if (subscription.isUnderReview) colors.warning else colors.text,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                 }
 

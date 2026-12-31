@@ -38,14 +38,16 @@
     "privacyHide": "Ukryj kwoty",
     "privacyShow": "Pokaż kwoty",
     "opensInNewTab": "(otwiera się w nowej karcie)",
-    "calendar": "Kalendarz"
+    "calendar": "Kalendarz",
+    "analytics": "Raporty"
   },
   "titles": {
     "overview": "Podsumowanie · Recura",
     "subscriptions": "Subskrypcje · Recura",
     "settings": "Ustawienia · Recura",
     "auth": "Logowanie · Recura",
-    "calendar": "Kalendarz · Recura"
+    "calendar": "Kalendarz · Recura",
+    "analytics": "Raporty · Recura"
   },
   "privacy": {
     "hiddenValue": "Kwota ukryta",
@@ -295,6 +297,11 @@
         "actions": "Akcje"
       },
       "promoUntil": "Promocja do {{date}}"
+    },
+    "underReviewBanner": {
+      "title": "Usługi do rozważenia: {{count}}",
+      "potential": "Potencjalna oszczędność:",
+      "action": "Przejrzyj usługi"
     }
   },
   "subscriptionModal": {
@@ -357,7 +364,13 @@
       "notesPlaceholder": "Opcjonalne szczegóły planu lub przypomnienia",
       "promoAmount": "Cena promocyjna (opcjonalnie)",
       "promoAmountPlaceholder": "np. 9.99",
-      "promoEndsOn": "Koniec promocji"
+      "promoEndsOn": "Koniec promocji",
+      "auditInterval": "Cykliczny audyt użycia",
+      "auditIntervalNone": "Wyłączony",
+      "auditInterval3": "Co 3 miesiące",
+      "auditInterval6": "Co 6 miesięcy",
+      "auditInterval12": "Co 12 miesięcy",
+      "isUnderReview": "Oznacz jako „Do rozważenia”"
     },
     "validation": {
       "nameRequired": "Podaj nazwę usługi.",
@@ -474,7 +487,10 @@
     "kind": {
       "Renewal": "Odnowienie",
       "TrialEnding": "Koniec okresu próbnego",
-      "CardExpiring": "Wygasająca karta"
+      "CardExpiring": "Wygasająca karta",
+      "UsageAudit": "Audyt użycia",
+      "MonthlySummary": "Podsumowanie miesiąca",
+      "YearlySummary": "Podsumowanie roku"
     },
     "webhookPresetLabel": "Preset",
     "webhookChatIdLabel": "Telegram Chat ID",
@@ -487,6 +503,14 @@
       "Gotify": "Gotify",
       "Telegram": "Telegram",
       "HomeAssistant": "Home Assistant"
+    },
+    "summaries": {
+      "title": "Automatyczne podsumowania Recura Wrapped",
+      "subtitle": "Wysyłaj raporty wydatków automatycznie przez włączone kanały powiadomień po zakończeniu okresu.",
+      "monthlyLabel": "Podsumowanie miesięczne (1. dnia miesiąca)",
+      "monthlyHint": "Łączne wydatki, podwyżki cen, oszczędności z anulowanych usług i pozycje do rozważenia za poprzedni miesiąc.",
+      "yearlyLabel": "Podsumowanie roczne (1 stycznia)",
+      "yearlyHint": "Raport za cały rok: wydatki, największe podwyżki, oszczędności z anulowań i mapa najcięższych miesięcy w nowym roku."
     }
   },
   "pwa": {
@@ -849,7 +873,10 @@
       "kind": {
         "Renewal": "Odnowienie",
         "TrialEnding": "Koniec okresu próbnego",
-        "CardExpiring": "Wygasająca karta"
+        "CardExpiring": "Wygasająca karta",
+        "UsageAudit": "Audyt użycia",
+        "MonthlySummary": "Podsumowanie miesiąca",
+        "YearlySummary": "Podsumowanie roku"
       },
       "columns": {
         "time": "Czas",
@@ -868,6 +895,85 @@
         "confirm": "Wyczyść błędy",
         "confirming": "Czyszczenie…"
       }
+    }
+  },
+  "whatIf": {
+    "title": "Symulator cięcia kosztów („What-if”)",
+    "enterMode": "Symulator cięcia",
+    "exitMode": "Zakończ symulator",
+    "hint": "Zaznacz aktywne subskrypcje poniżej, aby zobaczyć dokładne oszczędności miesięczne i roczne.",
+    "selectedCount": "Zaznaczono subskrypcji: {{count}}",
+    "savingsMonthly": "Oszczędność / mies.",
+    "savingsYearly": "Oszczędność / rok",
+    "projectedMonthly": "Nowy koszt / mies.",
+    "clearSelection": "Wyczyść",
+    "flagForReview": "Oznacz Do rozważenia",
+    "cancelSelected": "Anuluj zaznaczone",
+    "selectSubAria": "Zaznacz {{name}} w symulatorze cięcia",
+    "flaggedSuccess": "Oznaczono jako „Do rozważenia”: {{count}}.",
+    "cancelledSuccess": "Anulowano subskrypcji: {{count}}.",
+    "cancelDialog": {
+      "title": "Anulować zaznaczone subskrypcje?",
+      "description": "Zmienić status zaznaczonych subskrypcji ({{count}}) na Anulowana? Historia płatności pozostanie nietknięta, a usługi możesz później reaktywować.",
+      "confirm": "Anuluj subskrypcje",
+      "confirming": "Anulowanie…"
+    }
+  },
+  "audits": {
+    "filterUnderReview": "Do rozważenia",
+    "badgeUnderReview": "Do rozważenia",
+    "stillUsing": "Nadal używam",
+    "markUnderReview": "Do rozważenia",
+    "nextAudit": "Audyt {{date}}"
+  },
+  "analytics": {
+    "title": "Recura Wrapped",
+    "subtitle": "Podsumowania miesięczne i roczne, podwyżki cen, oszczędności z anulowań i mapa najcięższych miesięcy.",
+    "periodModeLabel": "Okres podsumowania",
+    "monthly": "Miesiąc",
+    "yearly": "Rok",
+    "prevPeriod": "Poprzedni okres",
+    "nextPeriod": "Następny okres",
+    "loadError": "Nie udało się wczytać raportu analitycznego.",
+    "perMonth": "/ mies.",
+    "perYear": "/ rok",
+    "reviewNow": "Przejrzyj oznaczone usługi",
+    "peakMonth": "Szczyt",
+    "cancelledOn": "Anulowano {{date}}",
+    "wrapped": {
+      "sendNow": "Wyślij raport teraz",
+      "sending": "Wysyłanie…",
+      "sentSuccess": "Wysłano raport na {{sent}} kanał(y) (błędów: {{failed}}).",
+      "sentFailed": "Nie udało się wysłać raportu. Upewnij się, że masz włączony co najmniej jeden kanał powiadomień."
+    },
+    "kpi": {
+      "totalSpent": "Łączne wydatki",
+      "deltaVsPrev": "{{delta}} względem poprzedniego okresu",
+      "paymentsCount": "Zapisanych płatności: {{count}}",
+      "cancelledSavings": "Zaoszczędzono na anulowanych",
+      "annualizedRunRate": "Rocznie: {{amount}}/rok",
+      "cancelledCount": "Anulowanych usług: {{count}}",
+      "priceIncreases": "Podwyżki cen",
+      "noPriceHikes": "Brak podwyżek w tym okresie",
+      "underReview": "Do rozważenia"
+    },
+    "upcomingHeatmap": {
+      "title": "Najcięższe miesiące w {{year}}",
+      "subtitle": "Prognozowane obciążenia miesięczne w {{year}} ({{currency}}) na podstawie aktywnych subskrypcji."
+    },
+    "pastSeries": {
+      "title": "Wydatki miesięczne ({{year}})",
+      "subtitle": "Zarejestrowane płatności w poszczególnych miesiącach {{year}}."
+    },
+    "sections": {
+      "priceIncreases": "Największe podwyżki cen",
+      "cancelledSavings": "Oszczędności z anulowanych usług",
+      "categories": "Wydatki według kategorii"
+    },
+    "empty": {
+      "priceIncreases": "Brak wykrytych podwyżek cen w tym okresie.",
+      "cancelledSavings": "Brak anulowanych usług w tym okresie.",
+      "categories": "Brak zapisanych płatności w tym okresie."
     }
   }
 }

@@ -25,6 +25,9 @@ class LocalReminderEvaluatorTest {
         paymentMethodId: String? = "pm-1",
         promoAmount: String? = null,
         promoEndsOn: LocalDate? = null,
+        isUnderReview: Boolean = false,
+        auditIntervalMonths: Int? = null,
+        nextAuditDate: LocalDate? = null,
     ) = SubscriptionDto(
         id = id,
         name = name,
@@ -42,6 +45,9 @@ class LocalReminderEvaluatorTest {
         updatedAt = "2026-01-17T00:00:00Z",
         promoAmount = promoAmount?.let(::BigDecimal),
         promoEndsOn = promoEndsOn,
+        isUnderReview = isUnderReview,
+        auditIntervalMonths = auditIntervalMonths,
+        nextAuditDate = nextAuditDate,
     )
 
     private fun card(
@@ -180,5 +186,68 @@ class LocalReminderEvaluatorTest {
         assertEquals("mBank Visa", due.titleName)
         assertEquals(16, due.daysRemaining)
         assertEquals(null, due.subscriptionId)
+    }
+
+    @Test
+    fun emitsIdempotentUsageCheckReminderWhenActiveSubscriptionNextAuditDateIsDueOrPast() {
+        val subs = listOf(
+            sub(
+                id = "a-due",
+                name = "Adobe CC",
+                status = "Active",
+                amount = "99.99",
+                nextBilling = LocalDate.of(2026, 4, 20),
+                nextAuditDate = LocalDate.of(2026, 3, 15),
+            ),
+            sub(
+                id = "a-overdue",
+                name = "Hetzner",
+                status = "Active",
+                amount = "5.35",
+                currency = "EUR",
+                nextBilling = LocalDate.of(2026, 4, 20),
+                nextAuditDate = LocalDate.of(2026, 3, 10),
+            ),
+            sub(
+                id = "a-future",
+                name = "Spotify",
+                status = "Active",
+                nextBilling = LocalDate.of(2026, 4, 20),
+                nextAuditDate = LocalDate.of(2026, 3, 16),
+            ),
+            sub(
+                id = "a-paused",
+                name = "Old Tool",
+                status = "Paused",
+                nextBilling = LocalDate.of(2026, 4, 20),
+                nextAuditDate = LocalDate.of(2026, 3, 1),
+            ),
+        )
+
+        val firstRun = LocalReminderEvaluator.evaluate(
+            today = today,
+            nowTime = LocalTime.of(10, 0),
+            preferredNotifyTime = notifyAt,
+            subscriptions = subs,
+            paymentMethods = emptyList(),
+            alreadySent = emptySet(),
+        )
+
+        assertEquals(2, firstRun.size)
+        assertTrue(firstRun.all { it.key.kind == LocalReminderKind.UsageAudit })
+        assertEquals(listOf("Adobe CC", "Hetzner"), firstRun.map { it.titleName })
+        assertEquals(BigDecimal("99.99"), firstRun[0].amount)
+        assertEquals(0, firstRun[0].daysRemaining)
+
+        // Idempotency: claimed keys must not re-fire
+        val secondRun = LocalReminderEvaluator.evaluate(
+            today = today,
+            nowTime = LocalTime.of(18, 0),
+            preferredNotifyTime = notifyAt,
+            subscriptions = subs,
+            paymentMethods = emptyList(),
+            alreadySent = firstRun.map { it.key }.toSet(),
+        )
+        assertTrue(secondRun.isEmpty())
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mily260.recura.R
 import io.github.mily260.recura.data.remote.CategoryRequestDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
+import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
@@ -53,6 +54,9 @@ import io.github.mily260.recura.data.remote.UpsertNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
 import io.github.mily260.recura.data.remote.UserProfileDto
 import io.github.mily260.recura.domain.SubscriptionSort
+import io.github.mily260.recura.ui.analytics.AnalyticsPeriodMode
+import io.github.mily260.recura.ui.analytics.AnalyticsScreen
+import io.github.mily260.recura.ui.analytics.AnalyticsUiState
 import io.github.mily260.recura.ui.calendar.CalendarScreen
 import io.github.mily260.recura.ui.calendar.CalendarUiState
 import io.github.mily260.recura.ui.ledger.DashboardScreen
@@ -81,6 +85,7 @@ enum class RecuraTab(
     Dashboard(R.string.nav_dashboard, R.drawable.ic_tab_dashboard),
     Subscriptions(R.string.nav_subscriptions, R.drawable.ic_tab_subscriptions),
     Calendar(R.string.nav_calendar, R.drawable.ic_tab_calendar),
+    Reports(R.string.nav_reports, R.drawable.ic_tab_reports),
     Settings(R.string.nav_settings, R.drawable.ic_tab_settings),
 }
 
@@ -96,6 +101,7 @@ fun RecuraApp(
     localRemindersEnabled: Boolean,
     ledgerState: LedgerUiState,
     calendarState: CalendarUiState,
+    analyticsState: AnalyticsUiState,
     settingsState: SettingsUiState,
     onRefreshLedger: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -103,7 +109,15 @@ fun RecuraApp(
     onCategoryFilterChange: (String?) -> Unit,
     onPaymentMethodFilterChange: (String?) -> Unit,
     onCurrencyFilterChange: (String?) -> Unit,
+    onUnderReviewOnlyChange: (Boolean) -> Unit,
+    onOpenUnderReviewFilter: () -> Unit,
     onSortChange: (SubscriptionSort) -> Unit,
+    onToggleWhatIfMode: () -> Unit,
+    onToggleWhatIfSelection: (String) -> Unit,
+    onBulkFlagSelected: () -> Unit,
+    onBulkCancelSelected: () -> Unit,
+    onConfirmUsageCheck: (String) -> Unit,
+    onToggleFlagged: (String, Boolean) -> Unit,
     onOpenSubscription: (String) -> Unit,
     onCloseSubscription: () -> Unit,
     onOpenCreateSubscription: () -> Unit,
@@ -120,6 +134,11 @@ fun RecuraApp(
     onCloseFeedDialog: () -> Unit,
     onCreateOrRotateFeed: () -> Unit,
     onDisableFeed: () -> Unit,
+    onAnalyticsModeChange: (AnalyticsPeriodMode) -> Unit,
+    onAnalyticsPreviousPeriod: () -> Unit,
+    onAnalyticsNextPeriod: () -> Unit,
+    onRefreshAnalytics: () -> Unit,
+    onSendWrappedNow: () -> Unit,
     onOpenSettingsDestination: (SettingsDestination) -> Unit,
     onBackToSettingsHub: () -> Unit,
     onSaveProfile: (UpdateProfileRequestDto, String, (UserProfileDto) -> Unit) -> Unit,
@@ -128,6 +147,7 @@ fun RecuraApp(
     onDeleteCategory: (String) -> Unit,
     onSavePaymentMethod: (String?, PaymentMethodRequestDto) -> Unit,
     onDeletePaymentMethod: (String) -> Unit,
+    onUpdateSummaryPreferences: (NotificationSummaryPreferencesDto) -> Unit,
     onUpsertNotificationChannel: (UpsertNotificationChannelRequestDto) -> Unit,
     onUpdateNotificationChannel: (String, UpdateNotificationChannelRequestDto) -> Unit,
     onDeleteNotificationChannel: (String) -> Unit,
@@ -328,6 +348,9 @@ fun RecuraApp(
                                     Text(
                                         text = stringResource(tab.labelRes),
                                         style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
@@ -368,6 +391,10 @@ fun RecuraApp(
                         privacyMode = privacyMode,
                         onEdit = onOpenEditSubscription,
                         onTogglePauseResume = onTogglePauseResume,
+                        onConfirmUsageCheck = { onConfirmUsageCheck(selectedSubscription.id) },
+                        onToggleFlagged = {
+                            onToggleFlagged(selectedSubscription.id, !selectedSubscription.isUnderReview)
+                        },
                         onDeleteConfirmed = { onDeleteSubscription(selectedSubscription.id) },
                     )
                 }
@@ -380,6 +407,10 @@ fun RecuraApp(
                             privacyMode = privacyMode,
                             onRefresh = onRefreshLedger,
                             onOpenSubscription = onOpenSubscription,
+                            onOpenUnderReviewSubscriptions = {
+                                onOpenUnderReviewFilter()
+                                currentTab = RecuraTab.Subscriptions
+                            },
                         )
                         RecuraTab.Subscriptions -> SubscriptionsScreen(
                             state = ledgerState,
@@ -391,7 +422,14 @@ fun RecuraApp(
                             onCategoryFilterChange = onCategoryFilterChange,
                             onPaymentMethodFilterChange = onPaymentMethodFilterChange,
                             onCurrencyFilterChange = onCurrencyFilterChange,
+                            onUnderReviewOnlyChange = onUnderReviewOnlyChange,
                             onSortChange = onSortChange,
+                            onToggleWhatIfMode = onToggleWhatIfMode,
+                            onToggleWhatIfSelection = onToggleWhatIfSelection,
+                            onBulkFlagSelected = onBulkFlagSelected,
+                            onBulkCancelSelected = onBulkCancelSelected,
+                            onConfirmUsageCheck = onConfirmUsageCheck,
+                            onToggleFlagged = onToggleFlagged,
                             onOpenSubscription = onOpenSubscription,
                         )
                         RecuraTab.Calendar -> CalendarScreen(
@@ -408,6 +446,16 @@ fun RecuraApp(
                             onCloseFeedDialog = onCloseFeedDialog,
                             onCreateOrRotateFeed = onCreateOrRotateFeed,
                             onDisableFeed = onDisableFeed,
+                        )
+                        RecuraTab.Reports -> AnalyticsScreen(
+                            state = analyticsState,
+                            privacyMode = privacyMode,
+                            onModeChange = onAnalyticsModeChange,
+                            onPreviousPeriod = onAnalyticsPreviousPeriod,
+                            onNextPeriod = onAnalyticsNextPeriod,
+                            onRefresh = onRefreshAnalytics,
+                            onSendSummaryNow = onSendWrappedNow,
+                            onOpenSubscription = onOpenSubscription,
                         )
                         RecuraTab.Settings -> when (settingsState.destination) {
                             SettingsDestination.Hub -> SettingsHubScreen(
@@ -448,6 +496,7 @@ fun RecuraApp(
                                 state = settingsState,
                                 localRemindersEnabled = localRemindersEnabled,
                                 onLocalRemindersChange = onLocalRemindersChange,
+                                onUpdateSummaryPreferences = onUpdateSummaryPreferences,
                                 onUpsertChannel = onUpsertNotificationChannel,
                                 onUpdateChannel = onUpdateNotificationChannel,
                                 onDeleteChannel = onDeleteNotificationChannel,
@@ -516,6 +565,7 @@ private fun RecuraAppLightPreview() {
             localRemindersEnabled = true,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
+            analyticsState = AnalyticsUiState(),
             settingsState = SettingsUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
@@ -523,7 +573,15 @@ private fun RecuraAppLightPreview() {
             onCategoryFilterChange = {},
             onPaymentMethodFilterChange = {},
             onCurrencyFilterChange = {},
+            onUnderReviewOnlyChange = {},
+            onOpenUnderReviewFilter = {},
             onSortChange = {},
+            onToggleWhatIfMode = {},
+            onToggleWhatIfSelection = {},
+            onBulkFlagSelected = {},
+            onBulkCancelSelected = {},
+            onConfirmUsageCheck = {},
+            onToggleFlagged = { _, _ -> },
             onOpenSubscription = {},
             onCloseSubscription = {},
             onOpenCreateSubscription = {},
@@ -540,6 +598,11 @@ private fun RecuraAppLightPreview() {
             onCloseFeedDialog = {},
             onCreateOrRotateFeed = {},
             onDisableFeed = {},
+            onAnalyticsModeChange = {},
+            onAnalyticsPreviousPeriod = {},
+            onAnalyticsNextPeriod = {},
+            onRefreshAnalytics = {},
+            onSendWrappedNow = {},
             onOpenSettingsDestination = {},
             onBackToSettingsHub = {},
             onSaveProfile = { _, _, _ -> },
@@ -548,6 +611,7 @@ private fun RecuraAppLightPreview() {
             onDeleteCategory = {},
             onSavePaymentMethod = { _, _ -> },
             onDeletePaymentMethod = {},
+            onUpdateSummaryPreferences = {},
             onUpsertNotificationChannel = {},
             onUpdateNotificationChannel = { _, _ -> },
             onDeleteNotificationChannel = {},
@@ -589,6 +653,7 @@ private fun RecuraAppDarkPreview() {
             localRemindersEnabled = false,
             ledgerState = LedgerUiState(),
             calendarState = CalendarUiState(),
+            analyticsState = AnalyticsUiState(),
             settingsState = SettingsUiState(),
             onRefreshLedger = {},
             onSearchQueryChange = {},
@@ -596,7 +661,15 @@ private fun RecuraAppDarkPreview() {
             onCategoryFilterChange = {},
             onPaymentMethodFilterChange = {},
             onCurrencyFilterChange = {},
+            onUnderReviewOnlyChange = {},
+            onOpenUnderReviewFilter = {},
             onSortChange = {},
+            onToggleWhatIfMode = {},
+            onToggleWhatIfSelection = {},
+            onBulkFlagSelected = {},
+            onBulkCancelSelected = {},
+            onConfirmUsageCheck = {},
+            onToggleFlagged = { _, _ -> },
             onOpenSubscription = {},
             onCloseSubscription = {},
             onOpenCreateSubscription = {},
@@ -613,6 +686,11 @@ private fun RecuraAppDarkPreview() {
             onCloseFeedDialog = {},
             onCreateOrRotateFeed = {},
             onDisableFeed = {},
+            onAnalyticsModeChange = {},
+            onAnalyticsPreviousPeriod = {},
+            onAnalyticsNextPeriod = {},
+            onRefreshAnalytics = {},
+            onSendWrappedNow = {},
             onOpenSettingsDestination = {},
             onBackToSettingsHub = {},
             onSaveProfile = { _, _, _ -> },
@@ -621,6 +699,7 @@ private fun RecuraAppDarkPreview() {
             onDeleteCategory = {},
             onSavePaymentMethod = { _, _ -> },
             onDeletePaymentMethod = {},
+            onUpdateSummaryPreferences = {},
             onUpsertNotificationChannel = {},
             onUpdateNotificationChannel = { _, _ -> },
             onDeleteNotificationChannel = {},

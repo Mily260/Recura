@@ -6,6 +6,8 @@ import Observation
 final class SettingsStore {
     private(set) var notificationConfig = NotificationConfigDTO()
     private(set) var notificationChannels: [NotificationChannelDTO] = []
+    private(set) var summaryPreferences = NotificationSummaryPreferencesDTO()
+    private(set) var isSavingSummaryPreferences = false
     private(set) var apiTokens: [ApiTokenDTO] = []
     private(set) var newlyCreatedTokenPlaintext: String?
     private(set) var oidcProviders: [AdminOidcProviderDTO] = []
@@ -79,9 +81,36 @@ final class SettingsStore {
 
     func loadNotifications() async {
         await runVoidTask {
-            let bundle = try await repository.loadNotifications()
-            notificationConfig = bundle.config
-            notificationChannels = bundle.channels
+            async let bundle = repository.loadNotifications()
+            async let prefs = repository.loadSummaryPreferences()
+            let (loadedBundle, loadedPrefs) = try await (bundle, prefs)
+            notificationConfig = loadedBundle.config
+            notificationChannels = loadedBundle.channels
+            summaryPreferences = loadedPrefs
+        }
+    }
+
+    func updateSummaryPreferences(monthly: Bool, yearly: Bool) async {
+        let previous = summaryPreferences
+        let updated = NotificationSummaryPreferencesDTO(
+            monthlySummaryEnabled: monthly,
+            yearlySummaryEnabled: yearly
+        )
+        summaryPreferences = updated
+        isSavingSummaryPreferences = true
+        errorMessage = nil
+        statusMessage = nil
+        defer { isSavingSummaryPreferences = false }
+
+        do {
+            summaryPreferences = try await repository.updateSummaryPreferences(updated)
+            statusMessage = String(localized: "settings_saved_feedback")
+        } catch let error as APIError {
+            summaryPreferences = previous
+            errorMessage = mapError(error)
+        } catch {
+            summaryPreferences = previous
+            errorMessage = String(localized: "offline_banner_message")
         }
     }
 

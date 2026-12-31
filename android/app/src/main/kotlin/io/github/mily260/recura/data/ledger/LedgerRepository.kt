@@ -5,6 +5,8 @@ import io.github.mily260.recura.data.local.db.CachedDashboardEntity
 import io.github.mily260.recura.data.local.db.RecuraCacheDao
 import io.github.mily260.recura.data.local.db.toDto
 import io.github.mily260.recura.data.local.db.toEntity
+import io.github.mily260.recura.data.remote.BulkSubscriptionCancelRequestDto
+import io.github.mily260.recura.data.remote.BulkSubscriptionReviewRequestDto
 import io.github.mily260.recura.data.remote.CalendarDto
 import io.github.mily260.recura.data.remote.CatalogServiceDto
 import io.github.mily260.recura.data.remote.CategoryDto
@@ -16,6 +18,7 @@ import io.github.mily260.recura.data.remote.PaymentRecordDto
 import io.github.mily260.recura.data.remote.PriceChangeSummaryDto
 import io.github.mily260.recura.data.remote.ProblemDetailsDto
 import io.github.mily260.recura.data.remote.RecuraJson
+import io.github.mily260.recura.data.remote.SetSubscriptionReviewRequestDto
 import io.github.mily260.recura.data.remote.SubscriptionDto
 import io.github.mily260.recura.data.remote.SubscriptionPriceHistoryDto
 import io.github.mily260.recura.data.remote.SubscriptionRequestDto
@@ -249,9 +252,83 @@ class LedgerRepository(
             cancelUrl = sub.cancelUrl,
             promoAmount = sub.promoAmount,
             promoEndsOn = sub.promoEndsOn,
+            isUnderReview = sub.isUnderReview,
+            auditIntervalMonths = sub.auditIntervalMonths,
         )
         return updateSubscription(sub.id, request)
     }
+
+    suspend fun setSubscriptionFlagged(id: String, isUnderReview: Boolean): MutationOutcome =
+        withContext(Dispatchers.IO) {
+            try {
+                val updated = api.setSubscriptionReview(
+                    id = id,
+                    request = SetSubscriptionReviewRequestDto(isUnderReview = isUnderReview),
+                )
+                cacheDao.upsertSubscription(updated.toEntity())
+                refreshAll()
+                MutationOutcome.Success
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: IOException) {
+                MutationOutcome.Offline
+            } catch (ex: HttpException) {
+                MutationOutcome.Failed(extractHttpMessage(ex))
+            }
+        }
+
+    suspend fun confirmUsageCheck(id: String): MutationOutcome =
+        withContext(Dispatchers.IO) {
+            try {
+                val updated = api.confirmSubscriptionAudit(id = id)
+                cacheDao.upsertSubscription(updated.toEntity())
+                refreshAll()
+                MutationOutcome.Success
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: IOException) {
+                MutationOutcome.Offline
+            } catch (ex: HttpException) {
+                MutationOutcome.Failed(extractHttpMessage(ex))
+            }
+        }
+
+    suspend fun bulkSetFlagged(ids: List<String>, isUnderReview: Boolean): MutationOutcome =
+        withContext(Dispatchers.IO) {
+            try {
+                api.bulkSetSubscriptionReview(
+                    BulkSubscriptionReviewRequestDto(
+                        subscriptionIds = ids,
+                        isUnderReview = isUnderReview,
+                    ),
+                )
+                refreshAll()
+                MutationOutcome.Success
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: IOException) {
+                MutationOutcome.Offline
+            } catch (ex: HttpException) {
+                MutationOutcome.Failed(extractHttpMessage(ex))
+            }
+        }
+
+    suspend fun bulkCancelSubscriptions(ids: List<String>): MutationOutcome =
+        withContext(Dispatchers.IO) {
+            try {
+                api.bulkCancelSubscriptions(
+                    BulkSubscriptionCancelRequestDto(subscriptionIds = ids),
+                )
+                refreshAll()
+                MutationOutcome.Success
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: IOException) {
+                MutationOutcome.Offline
+            } catch (ex: HttpException) {
+                MutationOutcome.Failed(extractHttpMessage(ex))
+            }
+        }
 
     suspend fun deleteSubscription(id: String): MutationOutcome = withContext(Dispatchers.IO) {
         try {

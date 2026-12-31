@@ -23,6 +23,7 @@ class SubscriptionFilterTest {
         promoAmount: String? = null,
         promoEndsOn: LocalDate? = null,
         notes: String? = null,
+        isUnderReview: Boolean = false,
     ) = SubscriptionDto(
         id = id,
         name = name,
@@ -41,6 +42,7 @@ class SubscriptionFilterTest {
         updatedAt = "2026-01-20T00:00:00Z",
         promoAmount = promoAmount?.let(::BigDecimal),
         promoEndsOn = promoEndsOn,
+        isUnderReview = isUnderReview,
     )
 
     @Test
@@ -114,5 +116,19 @@ class SubscriptionFilterTest {
             onDate = today,
         )
         assertEquals(listOf("3"), vpsSearch.map { it.id })
+    }
+
+    @Test
+    fun filtersUnderReviewOnlySubscriptions() {
+        val items = listOf(
+            sampleSub(id = "1", name = "Keep", isUnderReview = false),
+            sampleSub(id = "2", name = "Reconsider", isUnderReview = true),
+        )
+        val filtered = SubscriptionFilter.apply(
+            items,
+            SubscriptionFilterCriteria(underReviewOnly = true),
+            onDate = today,
+        )
+        assertEquals(listOf("2"), filtered.map { it.id })
     }
 }

@@ -36,4 +36,6 @@ public sealed record DashboardResponse(
     int TrialSubscriptionsCount,
     IReadOnlyList<CategoryBreakdownItem> CategoryBreakdown,
     IReadOnlyList<UpcomingPaymentItem> Upcoming7Days,
-    IReadOnlyList<UpcomingPaymentItem> Upcoming30Days);
+    IReadOnlyList<UpcomingPaymentItem> Upcoming30Days,
+    int UnderReviewCount = 0,
+    decimal UnderReviewMonthlyTotal = 0m);

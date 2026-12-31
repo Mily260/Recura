@@ -14,7 +14,9 @@ interface LedgerApi {
     suspend fun getDashboard(): DashboardDto
 
     @GET("api/v1/subscriptions")
-    suspend fun getSubscriptions(): List<SubscriptionDto>
+    suspend fun getSubscriptions(
+        @Query("underReview") underReview: Boolean? = null,
+    ): List<SubscriptionDto>
 
     @GET("api/v1/subscriptions/{id}")
     suspend fun getSubscription(@Path("id") id: String): SubscriptionDto
@@ -30,6 +32,25 @@ interface LedgerApi {
 
     @DELETE("api/v1/subscriptions/{id}")
     suspend fun deleteSubscription(@Path("id") id: String): Response<Unit>
+
+    @POST("api/v1/subscriptions/{id}/review")
+    suspend fun setSubscriptionReview(
+        @Path("id") id: String,
+        @Body request: SetSubscriptionReviewRequestDto,
+    ): SubscriptionDto
+
+    @POST("api/v1/subscriptions/{id}/audit-confirm")
+    suspend fun confirmSubscriptionAudit(@Path("id") id: String): SubscriptionDto
+
+    @POST("api/v1/subscriptions/bulk-review")
+    suspend fun bulkSetSubscriptionReview(
+        @Body request: BulkSubscriptionReviewRequestDto,
+    ): BulkSubscriptionActionResponseDto
+
+    @POST("api/v1/subscriptions/bulk-cancel")
+    suspend fun bulkCancelSubscriptions(
+        @Body request: BulkSubscriptionCancelRequestDto,
+    ): BulkSubscriptionActionResponseDto
 
     @GET("api/v1/subscriptions/{id}/price-history")
     suspend fun getSubscriptionPriceHistory(@Path("id") id: String): SubscriptionPriceHistoryDto

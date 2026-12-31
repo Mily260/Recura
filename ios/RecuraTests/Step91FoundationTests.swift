@@ -22,7 +22,7 @@ struct Step91FoundationTests {
         #expect(ThemeMode.system.colorScheme == nil)
         #expect(ThemeMode.light.colorScheme == .light)
         #expect(ThemeMode.dark.colorScheme == .dark)
-        #expect(RecuraTab.allCases == [.dashboard, .subscriptions, .calendar, .settings])
+        #expect(RecuraTab.allCases == [.dashboard, .subscriptions, .calendar, .reports, .settings])
     }
 
     @MainActor

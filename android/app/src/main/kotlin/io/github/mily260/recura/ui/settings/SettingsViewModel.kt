@@ -10,6 +10,7 @@ import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
 import io.github.mily260.recura.data.remote.ImportDataResponseDto
 import io.github.mily260.recura.data.remote.NotificationChannelDto
 import io.github.mily260.recura.data.remote.NotificationConfigDto
+import io.github.mily260.recura.data.remote.NotificationSummaryPreferencesDto
 import io.github.mily260.recura.data.remote.PaymentMethodRequestDto
 import io.github.mily260.recura.data.remote.UpdateNotificationChannelRequestDto
 import io.github.mily260.recura.data.remote.UpdateProfileRequestDto
@@ -46,6 +47,7 @@ data class SettingsUiState(
     val successMessage: String? = null,
     val notificationConfig: NotificationConfigDto? = null,
     val notificationChannels: List<NotificationChannelDto> = emptyList(),
+    val summaryPreferences: NotificationSummaryPreferencesDto = NotificationSummaryPreferencesDto(),
     val testResultSuccess: Boolean? = null,
     val testResultMessage: String? = null,
     val apiTokens: List<ApiTokenDto> = emptyList(),
@@ -180,10 +182,29 @@ class SettingsViewModel(
                         isBusy = false,
                         notificationConfig = res.data.config,
                         notificationChannels = res.data.channels,
+                        summaryPreferences = res.data.summaryPreferences,
                     )
                 }
                 SettingsResult.Offline -> setOffline()
                 is SettingsResult.Failed -> setError(res.message)
+            }
+        }
+    }
+
+    fun updateSummaryPreferences(preferences: NotificationSummaryPreferencesDto) {
+        val previous = _uiState.value.summaryPreferences
+        _uiState.update { it.copy(summaryPreferences = preferences, errorMessage = null, isOffline = false) }
+        viewModelScope.launch {
+            when (val res = repository.updateSummaryPreferences(preferences)) {
+                is SettingsResult.Success -> _uiState.update {
+                    it.copy(summaryPreferences = res.data)
+                }
+                SettingsResult.Offline -> _uiState.update {
+                    it.copy(summaryPreferences = previous, isOffline = true)
+                }
+                is SettingsResult.Failed -> _uiState.update {
+                    it.copy(summaryPreferences = previous, errorMessage = res.message)
+                }
             }
         }
     }

@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   CalendarDays,
   Download,
   Eye,
@@ -25,6 +26,7 @@ import type { Subscription } from './api/coreTypes';
 import { useCategoriesQuery, usePaymentMethodsQuery } from './api/subscriptions';
 import { clearTokens, getTokens, subscribeTokens } from './api/tokenStorage';
 import { RecuraLogo } from './components/RecuraLogo';
+import { AnalyticsPage } from './features/analytics/AnalyticsPage';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { CalendarPage } from './features/calendar/CalendarPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
@@ -42,12 +44,13 @@ const LANGUAGES = [
   { code: 'pl', label: 'PL' },
 ] as const;
 
-type AppView = 'overview' | 'subscriptions' | 'calendar' | 'settings';
+type AppView = 'overview' | 'subscriptions' | 'calendar' | 'analytics' | 'settings';
 
 const VIEW_PATHS: Record<AppView, string> = {
   overview: '/',
   subscriptions: '/subscriptions',
   calendar: '/calendar',
+  analytics: '/analytics',
   settings: '/settings',
 };
 
@@ -59,6 +62,9 @@ function parseViewFromPath(pathname: string): AppView {
   if (normalized === '/calendar') {
     return 'calendar';
   }
+  if (normalized === '/analytics') {
+    return 'analytics';
+  }
   if (normalized === '/settings') {
     return 'settings';
   }
@@ -67,12 +73,14 @@ function parseViewFromPath(pathname: string): AppView {
 
 const NAV_ITEMS: ReadonlyArray<{
   id: AppView;
-  labelKey: 'nav.overview' | 'nav.subscriptions' | 'nav.calendar' | 'nav.settings';
+  labelKey:
+    'nav.overview' | 'nav.subscriptions' | 'nav.calendar' | 'nav.analytics' | 'nav.settings';
   icon: typeof LayoutGrid;
 }> = [
   { id: 'overview', labelKey: 'nav.overview', icon: LayoutGrid },
   { id: 'subscriptions', labelKey: 'nav.subscriptions', icon: Repeat },
   { id: 'calendar', labelKey: 'nav.calendar', icon: CalendarDays },
+  { id: 'analytics', labelKey: 'nav.analytics', icon: BarChart3 },
   { id: 'settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
 ];
 
@@ -145,6 +153,7 @@ function AuthenticatedShell({
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitialTab, setModalInitialTab] = useState<'catalog' | 'form'>('catalog');
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
+  const [underReviewFocusTick, setUnderReviewFocusTick] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuId = useId();
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -239,6 +248,11 @@ function AuthenticatedShell({
     </div>
   ) : null;
 
+  const handleNavigateUnderReview = () => {
+    setUnderReviewFocusTick((prev) => prev + 1);
+    onChangeView('subscriptions');
+  };
+
   const pageContent =
     activeView === 'overview' ? (
       <DashboardPage
@@ -247,16 +261,24 @@ function AuthenticatedShell({
         onAddSubscription={() => openAddModal('catalog')}
         onAddManual={() => openAddModal('form')}
         onNavigateSubscriptions={() => onChangeView('subscriptions')}
+        onNavigateUnderReview={handleNavigateUnderReview}
       />
     ) : activeView === 'subscriptions' ? (
       <SubscriptionsPage
         user={user}
         privacyMode={privacyMode}
+        underReviewFocusTick={underReviewFocusTick}
         onAddSubscription={() => openAddModal('catalog')}
         onEditSubscription={openEditModal}
       />
     ) : activeView === 'calendar' ? (
       <CalendarPage user={user} privacyMode={privacyMode} />
+    ) : activeView === 'analytics' ? (
+      <AnalyticsPage
+        user={user}
+        privacyMode={privacyMode}
+        onNavigateUnderReview={handleNavigateUnderReview}
+      />
     ) : (
       <SettingsPage user={user} />
     );
@@ -457,6 +479,15 @@ function AuthenticatedShell({
           <div className="flex items-center gap-1" ref={moreMenuRef}>
             <button
               type="button"
+              aria-label={t('nav.addQuickAria')}
+              onClick={() => openAddModal('catalog')}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ui-accent)] transition-colors hover:bg-[var(--ui-accent-soft)]"
+            >
+              <Plus size={18} strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               aria-label={privacyLabel}
               aria-pressed={privacyMode}
               onClick={onTogglePrivacyMode}
@@ -618,18 +649,6 @@ function AuthenticatedShell({
               </button>
             );
           })}
-
-          <button
-            type="button"
-            aria-label={t('nav.addQuickAria')}
-            onClick={() => openAddModal('catalog')}
-            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium text-[var(--ui-accent)] transition-colors hover:bg-[var(--ui-accent-soft)] min-[360px]:text-[11px]"
-          >
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[var(--ui-cta-bg)] text-[var(--ui-cta-text)]">
-              <Plus size={14} strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="max-w-full truncate">{t('nav.addQuick')}</span>
-          </button>
         </div>
       </nav>
 
@@ -707,7 +726,9 @@ export function App() {
           ? 'titles.subscriptions'
           : activeView === 'calendar'
             ? 'titles.calendar'
-            : 'titles.settings';
+            : activeView === 'analytics'
+              ? 'titles.analytics'
+              : 'titles.settings';
 
   useEffect(() => {
     document.title = t(titleKey);

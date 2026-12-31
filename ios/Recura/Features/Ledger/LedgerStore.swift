@@ -17,16 +17,29 @@ final class LedgerStore {
     private(set) var errorMessage: String?
     private(set) var isMutating = false
 
+    private(set) var isSimulationMode = false
+    private(set) var selectedForSimulation: Set<String> = []
+    private(set) var whatIfResult: WhatIfResponseDTO?
+    private(set) var isComputingWhatIf = false
+    private(set) var whatIfErrorMessage: String?
+
     var criteria = SubscriptionFilterCriteria()
 
     private let repository: LedgerRepository
+    private let analyticsRepository: AnalyticsRepository
     private let cacheStore: RecuraCacheStore
     private var hasLoadedInitial = false
+    private var whatIfGeneration = 0
 
     init(apiClient: RecuraAPIClient, cacheStore: RecuraCacheStore) {
         self.repository = LedgerRepository(apiClient: apiClient)
+        self.analyticsRepository = AnalyticsRepository(apiClient: apiClient)
         self.cacheStore = cacheStore
         hydrateFromCache()
+    }
+
+    var underReviewCount: Int {
+        subscriptions.filter(\.isUnderReview).count
     }
 
     var filteredSubscriptions: [SubscriptionDTO] {
@@ -74,6 +87,15 @@ final class LedgerStore {
                 paymentMethods: payload.paymentMethods,
                 syncedAt: now
             )
+            if isSimulationMode {
+                let validActiveIds = Set(
+                    payload.subscriptions
+                        .filter { $0.status.caseInsensitiveCompare("Active") == .orderedSame }
+                        .map(\.id)
+                )
+                selectedForSimulation.formIntersection(validActiveIds)
+                await refreshWhatIf()
+            }
         } catch let error as APIError {
             if error == .serverUnreachable {
                 isOffline = true
@@ -163,6 +185,154 @@ final class LedgerStore {
         criteria.categoryId = nil
         criteria.paymentMethodId = nil
         criteria.currency = nil
+        criteria.underReviewOnly = false
+    }
+
+    func toggleSimulationMode() {
+        isSimulationMode.toggle()
+        if !isSimulationMode {
+            clearSimulationSelection()
+        }
+    }
+
+    func clearSimulationSelection() {
+        whatIfGeneration += 1
+        selectedForSimulation.removeAll()
+        whatIfResult = nil
+        whatIfErrorMessage = nil
+        isComputingWhatIf = false
+    }
+
+    func toggleSimulationSelection(for sub: SubscriptionDTO) {
+        guard sub.status.caseInsensitiveCompare("Active") == .orderedSame else { return }
+        if selectedForSimulation.contains(sub.id) {
+            selectedForSimulation.remove(sub.id)
+        } else {
+            selectedForSimulation.insert(sub.id)
+        }
+        Task { await refreshWhatIf() }
+    }
+
+    func refreshWhatIf() async {
+        whatIfGeneration += 1
+        let generation = whatIfGeneration
+        let ids = Array(selectedForSimulation)
+        whatIfErrorMessage = nil
+
+        guard !ids.isEmpty else {
+            whatIfResult = nil
+            isComputingWhatIf = false
+            return
+        }
+
+        isComputingWhatIf = true
+        defer {
+            if whatIfGeneration == generation {
+                isComputingWhatIf = false
+            }
+        }
+
+        do {
+            let result = try await analyticsRepository.computeWhatIf(subscriptionIds: ids)
+            if whatIfGeneration == generation {
+                whatIfResult = result
+                isOffline = false
+            }
+        } catch let error as APIError {
+            if whatIfGeneration == generation {
+                isOffline = (error == .serverUnreachable)
+                whatIfErrorMessage = mapErrorMessage(error)
+            }
+        } catch {
+            if whatIfGeneration == generation {
+                isOffline = true
+                whatIfErrorMessage = String(localized: "offline_banner_message")
+            }
+        }
+    }
+
+    func setSubscriptionReview(id: String, isUnderReview: Bool) async -> Bool {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            _ = try await repository.setSubscriptionReview(id: id, isUnderReview: isUnderReview)
+            await refreshAll()
+            return true
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            errorMessage = mapErrorMessage(error)
+            return false
+        } catch {
+            isOffline = true
+            return false
+        }
+    }
+
+    func confirmSubscriptionUsage(id: String) async -> Bool {
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            _ = try await repository.confirmSubscriptionUsage(id: id)
+            await refreshAll()
+            return true
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            errorMessage = mapErrorMessage(error)
+            return false
+        } catch {
+            isOffline = true
+            return false
+        }
+    }
+
+    func bulkFlagSelectedForReview() async -> Bool {
+        let ids = Array(selectedForSimulation)
+        guard !ids.isEmpty else { return false }
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            _ = try await repository.bulkSetSubscriptionReview(ids: ids, isUnderReview: true)
+            isSimulationMode = false
+            clearSimulationSelection()
+            await refreshAll()
+            return true
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            errorMessage = mapErrorMessage(error)
+            return false
+        } catch {
+            isOffline = true
+            return false
+        }
+    }
+
+    func bulkCancelSelected() async -> Bool {
+        let ids = Array(selectedForSimulation)
+        guard !ids.isEmpty else { return false }
+        isMutating = true
+        errorMessage = nil
+        defer { isMutating = false }
+
+        do {
+            _ = try await repository.bulkCancelSubscriptions(ids: ids)
+            isSimulationMode = false
+            clearSimulationSelection()
+            await refreshAll()
+            return true
+        } catch let error as APIError {
+            isOffline = (error == .serverUnreachable)
+            errorMessage = mapErrorMessage(error)
+            return false
+        } catch {
+            isOffline = true
+            return false
+        }
     }
 
     private func hydrateFromCache() {

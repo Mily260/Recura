@@ -22,7 +22,9 @@ public sealed record SubscriptionRequest(
     int NotifyDaysBefore,
     string? CancelUrl,
     decimal? PromoAmount = null,
-    DateOnly? PromoEndsOn = null);
+    DateOnly? PromoEndsOn = null,
+    bool IsUnderReview = false,
+    int? AuditIntervalMonths = null);
 
 public sealed record SubscriptionResponse(
     Guid Id,
@@ -48,7 +50,22 @@ public sealed record SubscriptionResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     decimal? PromoAmount = null,
-    DateOnly? PromoEndsOn = null);
+    DateOnly? PromoEndsOn = null,
+    bool IsUnderReview = false,
+    int? AuditIntervalMonths = null,
+    DateTimeOffset? LastAuditedAt = null,
+    DateOnly? NextAuditDate = null,
+    DateTimeOffset? CancelledAt = null);
+
+public sealed record SetSubscriptionReviewRequest(bool IsUnderReview);
+
+public sealed record BulkSubscriptionReviewRequest(
+    IReadOnlyList<Guid> SubscriptionIds,
+    bool IsUnderReview);
+
+public sealed record BulkSubscriptionCancelRequest(IReadOnlyList<Guid> SubscriptionIds);
+
+public sealed record BulkSubscriptionActionResponse(int AffectedCount);
 
 public sealed class SubscriptionRequestValidator : AbstractValidator<SubscriptionRequest>
 {
@@ -133,6 +150,10 @@ public sealed class SubscriptionRequestValidator : AbstractValidator<Subscriptio
             .Must(IsValidHttpUrl)
             .When(x => !string.IsNullOrWhiteSpace(x.CancelUrl))
             .WithMessage("CancelUrl must be a valid HTTP or HTTPS URL.");
+
+        RuleFor(x => x.AuditIntervalMonths)
+            .InclusiveBetween(1, 24)
+            .When(x => x.AuditIntervalMonths.HasValue);
     }
 
     public static bool IsAllowedIntervalCount(BillingIntervalUnit unit, int count) =>

@@ -2,8 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './client';
 
 export type NotificationChannelType = 'Email' | 'WebPush' | 'Webhook';
-export type NotificationKind = 'Renewal' | 'TrialEnding' | 'CardExpiring';
+export type NotificationKind =
+  'Renewal' | 'TrialEnding' | 'CardExpiring' | 'UsageAudit' | 'MonthlySummary' | 'YearlySummary';
 export type NotificationDeliveryStatus = 'Pending' | 'Sent' | 'Failed';
+
+export interface NotificationSummaryPreferences {
+  monthlySummaryEnabled: boolean;
+  yearlySummaryEnabled: boolean;
+}
 
 export interface NotificationConfigResponse {
   smtpConfigured: boolean;
@@ -53,6 +59,7 @@ export const NOTIFICATION_QUERY_KEYS = {
   config: ['notifications', 'config'] as const,
   channels: ['notifications', 'channels'] as const,
   logs: ['notifications', 'logs'] as const,
+  summaryPreferences: ['notifications', 'summary-preferences'] as const,
 };
 
 export function useNotificationConfigQuery() {
@@ -130,5 +137,30 @@ export function useTestNotificationChannelMutation() {
       apiRequest<NotificationTestResponse>(`/api/v1/notifications/channels/${id}/test`, {
         method: 'POST',
       }),
+  });
+}
+
+export function useNotificationSummaryPreferencesQuery() {
+  return useQuery({
+    queryKey: NOTIFICATION_QUERY_KEYS.summaryPreferences,
+    queryFn: ({ signal }) =>
+      apiRequest<NotificationSummaryPreferences>('/api/v1/notifications/summary-preferences', {
+        signal,
+      }),
+  });
+}
+
+export function useUpdateNotificationSummaryPreferencesMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: NotificationSummaryPreferences) =>
+      apiRequest<NotificationSummaryPreferences>('/api/v1/notifications/summary-preferences', {
+        method: 'PUT',
+        body: payload,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(NOTIFICATION_QUERY_KEYS.summaryPreferences, data);
+    },
   });
 }

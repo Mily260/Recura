@@ -77,6 +77,8 @@ public static class DashboardCalculator
         decimal currentMonthRemaining = 0m;
         int activeCount = 0;
         int trialCount = 0;
+        int underReviewCount = 0;
+        decimal underReviewMonthlyTotal = 0m;
 
         foreach (Subscription sub in subscriptions)
         {
@@ -95,6 +97,15 @@ public static class DashboardCalculator
 
             decimal currentAmount = sub.GetEffectiveAmount(asOfDate);
             decimal? amountBase = TryConvertToBase(currentAmount, currency, normalizedBase, rates, normalizedPivot);
+
+            if (sub.IsUnderReview)
+            {
+                underReviewCount++;
+                if (amountBase is not null)
+                {
+                    underReviewMonthlyTotal += CostNormalizer.ToMonthly(amountBase.Value, sub.IntervalUnit, sub.IntervalCount);
+                }
+            }
 
             if (sub.Status == SubscriptionStatus.Active)
             {
@@ -212,7 +223,9 @@ public static class DashboardCalculator
             trialCount,
             categoryBreakdown,
             upcoming7Days,
-            upcoming30Days);
+            upcoming30Days,
+            underReviewCount,
+            underReviewMonthlyTotal);
     }
 
     internal static decimal? TryConvertToBase(

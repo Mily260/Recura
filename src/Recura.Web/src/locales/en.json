@@ -38,14 +38,16 @@
     "privacyHide": "Hide amounts",
     "privacyShow": "Show amounts",
     "opensInNewTab": "(opens in a new tab)",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "analytics": "Reports"
   },
   "titles": {
     "overview": "Overview · Recura",
     "subscriptions": "Subscriptions · Recura",
     "settings": "Settings · Recura",
     "auth": "Sign in · Recura",
-    "calendar": "Calendar · Recura"
+    "calendar": "Calendar · Recura",
+    "analytics": "Reports · Recura"
   },
   "privacy": {
     "hiddenValue": "Amount hidden",
@@ -269,6 +271,11 @@
         "actions": "Actions"
       },
       "promoUntil": "Promo until {{date}}"
+    },
+    "underReviewBanner": {
+      "title": "{{count}} service(s) flagged for review",
+      "potential": "Potential savings:",
+      "action": "Review services"
     }
   },
   "subscriptionModal": {
@@ -329,7 +336,13 @@
       "notesPlaceholder": "Optional plan details or reminder notes",
       "promoAmount": "Promo price (optional)",
       "promoAmountPlaceholder": "e.g. 9.99",
-      "promoEndsOn": "Promo ends on"
+      "promoEndsOn": "Promo ends on",
+      "auditInterval": "Usage audit reminder",
+      "auditIntervalNone": "Off",
+      "auditInterval3": "Every 3 months",
+      "auditInterval6": "Every 6 months",
+      "auditInterval12": "Every 12 months",
+      "isUnderReview": "Flag as under review"
     },
     "validation": {
       "nameRequired": "Enter a service name.",
@@ -446,7 +459,10 @@
     "kind": {
       "Renewal": "Renewal",
       "TrialEnding": "Trial ending",
-      "CardExpiring": "Card expiring"
+      "CardExpiring": "Card expiring",
+      "UsageAudit": "Usage audit",
+      "MonthlySummary": "Monthly Wrapped",
+      "YearlySummary": "Yearly Wrapped"
     },
     "webhookPresetLabel": "Preset",
     "webhookChatIdLabel": "Telegram chat ID",
@@ -459,6 +475,14 @@
       "Gotify": "Gotify",
       "Telegram": "Telegram",
       "HomeAssistant": "Home Assistant"
+    },
+    "summaries": {
+      "title": "Automatic Recura Wrapped summaries",
+      "subtitle": "Deliver spending summaries automatically via your enabled notification channels after each completed period.",
+      "monthlyLabel": "Monthly summary (1st of each month)",
+      "monthlyHint": "Total spent, price increases, cancellation savings, and services under review for the previous month.",
+      "yearlyLabel": "Yearly summary (January 1st)",
+      "yearlyHint": "Full year spending breakdown, top price hikes, cancellation savings, and heaviest upcoming months."
     }
   },
   "pwa": {
@@ -815,7 +839,10 @@
       "kind": {
         "Renewal": "Renewal",
         "TrialEnding": "Trial ending",
-        "CardExpiring": "Card expiring"
+        "CardExpiring": "Card expiring",
+        "UsageAudit": "Usage audit",
+        "MonthlySummary": "Monthly Wrapped",
+        "YearlySummary": "Yearly Wrapped"
       },
       "columns": {
         "time": "Timestamp",
@@ -834,6 +861,85 @@
         "confirm": "Purge old failures",
         "confirming": "Purging…"
       }
+    }
+  },
+  "whatIf": {
+    "title": "What-if cost-cutting simulator",
+    "enterMode": "What-if simulator",
+    "exitMode": "Exit simulator",
+    "hint": "Select active subscriptions below to see exact monthly and yearly savings.",
+    "selectedCount": "{{count}} subscription(s) selected",
+    "savingsMonthly": "Monthly savings",
+    "savingsYearly": "Yearly savings",
+    "projectedMonthly": "New monthly total",
+    "clearSelection": "Clear",
+    "flagForReview": "Flag as under review",
+    "cancelSelected": "Cancel selected",
+    "selectSubAria": "Select {{name}} in what-if simulator",
+    "flaggedSuccess": "Flagged {{count}} subscription(s) for review.",
+    "cancelledSuccess": "Cancelled {{count}} subscription(s).",
+    "cancelDialog": {
+      "title": "Cancel selected subscriptions?",
+      "description": "Change status of {{count}} selected subscription(s) to Cancelled? You can reactivate them later, and historical payment records will remain intact.",
+      "confirm": "Cancel subscriptions",
+      "confirming": "Cancelling…"
+    }
+  },
+  "audits": {
+    "filterUnderReview": "Under review",
+    "badgeUnderReview": "Under review",
+    "stillUsing": "Still using",
+    "markUnderReview": "Flag for review",
+    "nextAudit": "Audit {{date}}"
+  },
+  "analytics": {
+    "title": "Recura Wrapped",
+    "subtitle": "Monthly and yearly spending summaries, price hikes, cancellation savings, and upcoming peak months.",
+    "periodModeLabel": "Summary period",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "loadError": "Could not load analytics report.",
+    "perMonth": "/ mo",
+    "perYear": "/ yr",
+    "reviewNow": "Review flagged services",
+    "peakMonth": "Peak",
+    "cancelledOn": "Cancelled {{date}}",
+    "wrapped": {
+      "sendNow": "Send report now",
+      "sending": "Sending…",
+      "sentSuccess": "Summary delivered to {{sent}} channel(s) ({{failed}} failed).",
+      "sentFailed": "Could not send summary. Make sure at least one notification channel is enabled."
+    },
+    "kpi": {
+      "totalSpent": "Total spent",
+      "deltaVsPrev": "{{delta}} vs previous period",
+      "paymentsCount": "{{count}} recorded payment(s)",
+      "cancelledSavings": "Saved from cancellations",
+      "annualizedRunRate": "Annualized: {{amount}}/yr",
+      "cancelledCount": "{{count}} cancelled service(s)",
+      "priceIncreases": "Price increases",
+      "noPriceHikes": "No price hikes in this period",
+      "underReview": "Under review"
+    },
+    "upcomingHeatmap": {
+      "title": "Heaviest months ahead ({{year}})",
+      "subtitle": "Projected renewal load across {{year}} in {{currency}} based on active subscriptions."
+    },
+    "pastSeries": {
+      "title": "Monthly spending ({{year}})",
+      "subtitle": "Recorded payments by month in {{year}}."
+    },
+    "sections": {
+      "priceIncreases": "Biggest price increases",
+      "cancelledSavings": "Savings from cancelled services",
+      "categories": "Spending by category"
+    },
+    "empty": {
+      "priceIncreases": "No price increases detected in this period.",
+      "cancelledSavings": "No cancelled services recorded for this period.",
+      "categories": "No recorded payments in this period yet."
     }
   }
 }
