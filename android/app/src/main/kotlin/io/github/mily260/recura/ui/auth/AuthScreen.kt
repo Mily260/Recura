@@ -42,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ fun AuthScreen(
     onRegister: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onClearPasswordResetSent: () -> Unit,
+    onOidcLoginStarted: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,8 +88,9 @@ fun AuthScreen(
 
     var mode by rememberSaveable { mutableStateOf(AuthMode.SignIn) }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    // Never persist raw password in savedInstanceState Bundle.
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var validationError by rememberSaveable { mutableStateOf<Int?>(null) }
 
     if (mode == AuthMode.Register && !state.allowRegistration) {
@@ -408,10 +411,16 @@ fun AuthScreen(
                             state.serverConfig.baseUrl,
                             provider.slug,
                         )
-                        CustomTabsIntent.Builder()
-                            .setShowTitle(true)
-                            .build()
-                            .launchUrl(context, loginUrl.toUri())
+                        onOidcLoginStarted()
+                        val launched = runCatching {
+                            CustomTabsIntent.Builder()
+                                .setShowTitle(true)
+                                .build()
+                                .launchUrl(context, loginUrl.toUri())
+                        }.isSuccess
+                        if (!launched) {
+                            validationError = R.string.error_no_browser
+                        }
                     },
                     enabled = !state.isBusy,
                     border = BorderStroke(1.dp, colors.borderStrong),
@@ -471,6 +480,7 @@ private fun AuthScreenPreview() {
             onRegister = { _, _ -> },
             onForgotPassword = {},
             onClearPasswordResetSent = {},
+            onOidcLoginStarted = {},
             onChangeServer = {},
         )
     }

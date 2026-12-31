@@ -58,13 +58,14 @@ import io.github.mily260.recura.data.remote.ApiTokenDto
 import io.github.mily260.recura.data.remote.CreateApiTokenRequestDto
 import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
 import io.github.mily260.recura.domain.SettingsValidators
+import io.github.mily260.recura.ui.ledger.copySensitiveText
 import io.github.mily260.recura.ui.ledger.formatShortDate
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.nio.charset.StandardCharsets
+import java.io.InputStream
 import java.time.LocalDate
 
 private fun copyText(context: Context, label: String, text: String) {
@@ -138,7 +139,7 @@ fun ApiTokensSettingsScreen(
                     )
                     OutlinedButton(
                         onClick = {
-                            copyText(context, "Recura PAT", state.newlyCreatedTokenPlaintext)
+                            copySensitiveText(context, "Recura PAT", state.newlyCreatedTokenPlaintext)
                             copiedToken = true
                         },
                         border = BorderStroke(1.dp, colors.accent),
@@ -674,8 +675,8 @@ private fun OidcProviderEditorDialog(
 @Composable
 fun DataPortabilitySettingsScreen(
     state: SettingsUiState,
-    onExportJsonToUri: (write: (ByteArray) -> Boolean, okMsg: String, failMsg: String) -> Unit,
-    onExportCsvToUri: (dataset: String, write: (ByteArray) -> Boolean, okMsg: String, failMsg: String) -> Unit,
+    onExportJsonToUri: (write: (InputStream) -> Boolean, okMsg: String, failMsg: String) -> Unit,
+    onExportCsvToUri: (dataset: String, write: (InputStream) -> Boolean, okMsg: String, failMsg: String) -> Unit,
     onImportJson: (wrappedPayload: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -684,6 +685,7 @@ fun DataPortabilitySettingsScreen(
     val scope = rememberCoroutineScope()
     var importMode by rememberSaveable { mutableStateOf("Merge") }
     var invalidFileError by remember { mutableStateOf(false) }
+    var fileTooLargeError by remember { mutableStateOf(false) }
     var pendingReplacePayload by remember { mutableStateOf<String?>(null) }
 
     pendingReplacePayload?.let { payload ->
@@ -707,9 +709,12 @@ fun DataPortabilitySettingsScreen(
     ) { uri ->
         if (uri != null) {
             onExportJsonToUri(
-                { bytes ->
+                { input ->
                     runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            input.copyTo(out)
+                            true
+                        } ?: false
                     }.getOrDefault(false)
                 },
                 exportedMsg,
@@ -726,9 +731,12 @@ fun DataPortabilitySettingsScreen(
             val dataset = pendingCsvDataset
             onExportCsvToUri(
                 dataset,
-                { bytes ->
+                { input ->
                     runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            input.copyTo(out)
+                            true
+                        } ?: false
                     }.getOrDefault(false)
                 },
                 exportedMsg,
@@ -743,13 +751,20 @@ fun DataPortabilitySettingsScreen(
         if (uri != null) {
             val selectedMode = importMode
             scope.launch {
-                val raw = withContext(Dispatchers.IO) {
+                val readResult = withContext(Dispatchers.IO) {
                     runCatching {
-                        context.contentResolver.openInputStream(uri)?.use {
-                            it.readBytes().toString(StandardCharsets.UTF_8)
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            SettingsValidators.readUtf8WithLimit(stream)
                         }
-                    }.getOrNull()
+                    }
                 }
+                val raw = readResult.getOrNull()
+                if (readResult.isSuccess && raw == null) {
+                    fileTooLargeError = true
+                    invalidFileError = false
+                    return@launch
+                }
+                fileTooLargeError = false
                 val wrapped = raw?.let { SettingsValidators.wrapImportBackupJson(it, selectedMode) }
                 if (wrapped == null) {
                     invalidFileError = true
@@ -774,7 +789,13 @@ fun DataPortabilitySettingsScreen(
     ) {
         SettingsStatusBanners(state)
 
-        if (invalidFileError) {
+        if (fileTooLargeError) {
+            Text(
+                text = stringResource(R.string.data_import_too_large),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.danger,
+            )
+        } else if (invalidFileError) {
             Text(
                 text = stringResource(R.string.data_import_invalid_json),
                 style = MaterialTheme.typography.bodyMedium,
@@ -882,6 +903,7 @@ fun DataPortabilitySettingsScreen(
         Button(
             onClick = {
                 invalidFileError = false
+                fileTooLargeError = false
                 openJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
             },
             enabled = !state.isBusy,

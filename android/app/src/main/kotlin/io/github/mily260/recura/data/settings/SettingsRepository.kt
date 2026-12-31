@@ -35,6 +35,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.io.IOException
+import java.io.InputStream
 
 sealed interface SettingsResult<out T> {
     data class Success<T>(val data: T) : SettingsResult<T>
@@ -45,7 +46,7 @@ sealed interface SettingsResult<out T> {
 data class NotificationsBundle(
     val config: NotificationConfigDto,
     val channels: List<NotificationChannelDto>,
-    val summaryPreferences: NotificationSummaryPreferencesDto,
+    val summaryPreferences: NotificationSummaryPreferencesDto?,
 )
 
 class SettingsRepository(
@@ -120,8 +121,13 @@ class SettingsRepository(
             val configDeferred = async { api.getNotificationConfig() }
             val channelsDeferred = async { api.getNotificationChannels() }
             val summaryPrefsDeferred = async {
-                runCatching { api.getNotificationSummaryPreferences() }
-                    .getOrDefault(NotificationSummaryPreferencesDto())
+                try {
+                    api.getNotificationSummaryPreferences()
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (_: Exception) {
+                    null
+                }
             }
             NotificationsBundle(
                 config = configDeferred.await(),
@@ -189,12 +195,12 @@ class SettingsRepository(
         if (!resp.isSuccessful) throw HttpException(resp)
     }
 
-    suspend fun downloadJsonBackup(): SettingsResult<ByteArray> = runCall {
-        api.exportJson().use { it.bytes() }
+    suspend fun streamJsonBackup(writeStream: (InputStream) -> Boolean): SettingsResult<Boolean> = runCall {
+        api.exportJson().use { body -> body.byteStream().use(writeStream) }
     }
 
-    suspend fun downloadCsv(dataset: String): SettingsResult<ByteArray> = runCall {
-        api.exportCsv(dataset).use { it.bytes() }
+    suspend fun streamCsv(dataset: String, writeStream: (InputStream) -> Boolean): SettingsResult<Boolean> = runCall {
+        api.exportCsv(dataset).use { body -> body.byteStream().use(writeStream) }
     }
 
     suspend fun importJsonBackup(wrappedJsonPayload: String): SettingsResult<ImportDataResponseDto> = runCall {

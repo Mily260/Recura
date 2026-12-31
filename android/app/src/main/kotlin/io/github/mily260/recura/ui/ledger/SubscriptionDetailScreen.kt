@@ -95,6 +95,7 @@ fun SubscriptionDetailScreen(
     var showAddPaymentDialog by remember { mutableStateOf(false) }
     var editingPaymentRecord by remember { mutableStateOf<PaymentRecordDto?>(null) }
     var deletingPaymentRecord by remember { mutableStateOf<PaymentRecordDto?>(null) }
+    var noBrowserError by remember { mutableStateOf(false) }
 
     if (showSharesDialog) {
         SharesEditorDialog(
@@ -416,6 +417,16 @@ fun SubscriptionDetailScreen(
             }
         }
 
+        if (noBrowserError) {
+            item(key = "no_browser_err") {
+                Text(
+                    text = stringResource(R.string.error_no_browser),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.danger,
+                )
+            }
+        }
+
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val cancelUrl = subscription.cancelUrl?.trim()
@@ -424,10 +435,13 @@ fun SubscriptionDetailScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            CustomTabsIntent.Builder()
-                                .setShowTitle(true)
-                                .build()
-                                .launchUrl(context, cancelUrl.toUri())
+                            val launched = runCatching {
+                                CustomTabsIntent.Builder()
+                                    .setShowTitle(true)
+                                    .build()
+                                    .launchUrl(context, cancelUrl.toUri())
+                            }.isSuccess
+                            noBrowserError = !launched
                         },
                         border = BorderStroke(1.dp, colors.borderStrong),
                         shape = RoundedCornerShape(10.dp),
@@ -628,7 +642,10 @@ fun SubscriptionDetailScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 if (history.latestChange != null) {
-                                    PriceChangeBadge(percentChange = history.latestChange.percentChange)
+                                    PriceChangeBadge(
+                                        percentChange = history.latestChange.percentChange,
+                                        privacyMode = privacyMode,
+                                    )
                                     Spacer(modifier = Modifier.height(4.dp))
                                 }
                                 Text(
@@ -904,9 +921,6 @@ private fun CostSplittingCard(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (share.isActive) colors.text else colors.textMuted,
                                 )
-                                if (share.linkedUserId != null) {
-                                    SmallTag(stringResource(R.string.shares_linked_badge), colors.accent)
-                                }
                                 if (!share.isActive) {
                                     SmallTag(stringResource(R.string.shares_inactive_badge), colors.textMuted)
                                 }
@@ -918,7 +932,11 @@ private fun CostSplittingCard(
                                     sharesResponse.currency,
                                     privacyMode = privacyMode,
                                 )
-                                ShareSplitType.Percentage -> "${share.splitValue.stripTrailingZeros().toPlainString()}%"
+                                ShareSplitType.Percentage -> if (privacyMode) {
+                                    "••%"
+                                } else {
+                                    "${share.splitValue.stripTrailingZeros().toPlainString()}%"
+                                }
                             }
                             val detailText = if (!share.participantEmail.isNullOrBlank()) {
                                 "$ruleText • ${share.participantEmail}"

@@ -309,7 +309,6 @@ private fun SettingsNavRow(
     onClick: () -> Unit,
 ) {
     val colors = RecuraTheme.colors
-    val context = LocalContext.current
     Column {
         Row(
             modifier = Modifier

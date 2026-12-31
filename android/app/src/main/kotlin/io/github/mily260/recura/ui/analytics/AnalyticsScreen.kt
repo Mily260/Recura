@@ -522,8 +522,12 @@ private fun WrappedHeroCard(
             color = colors.text,
         )
         if (deltaPercent != null) {
-            val sign = if (deltaPercent > BigDecimal.ZERO) "+" else ""
-            val deltaLabel = "$sign${deltaPercent.stripTrailingZeros().toPlainString()}%"
+            val deltaLabel = if (privacyMode) {
+                "••%"
+            } else {
+                val sign = if (deltaPercent > BigDecimal.ZERO) "+" else ""
+                "$sign${deltaPercent.stripTrailingZeros().toPlainString()}%"
+            }
             val deltaColor = if (deltaPercent > BigDecimal.ZERO) colors.warning else colors.accent
             Text(
                 text = stringResource(R.string.reports_delta_vs_prev_format, deltaLabel),
@@ -605,12 +609,8 @@ private fun UnderReviewSummaryCard(
 ) {
     val colors = RecuraTheme.colors
     val formatted = MoneyFormat.format(potentialAmount, currency, privacyMode = privacyMode)
-    val unitSuffix = stringResource(
-        if (isYearly) R.string.dashboard_per_year_format else R.string.reports_cancelled_annualized_item_format,
-        formatted,
-    )
     val valueText = if (isYearly) {
-        unitSuffix
+        stringResource(R.string.dashboard_per_year_format, formatted)
     } else {
         "$formatted ${stringResource(R.string.dashboard_per_month)}"
     }
@@ -700,7 +700,11 @@ private fun WrappedCategorySection(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = "${cat.percentage.stripTrailingZeros().toPlainString()}%",
+                            text = if (privacyMode) {
+                                "••%"
+                            } else {
+                                "${cat.percentage.stripTrailingZeros().toPlainString()}%"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textMuted,
                         )
@@ -783,7 +787,7 @@ private fun WrappedPriceIncreasesSection(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                PriceChangeBadge(percentChange = item.percentChange)
+                PriceChangeBadge(percentChange = item.percentChange, privacyMode = privacyMode)
             }
         }
     }

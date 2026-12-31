@@ -200,12 +200,10 @@ object FinanceHelpers {
         if (totalPct > ONE_HUNDRED) {
             return ShareValidationError.TotalPercentageExceeded
         }
-        if (subscriptionAmount > BigDecimal.ZERO) {
-            val pctAmount = subscriptionAmount.multiply(totalPct)
-                .divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP)
-            if (totalFixed.add(pctAmount) > subscriptionAmount) {
-                return ShareValidationError.CombinedSharesExceeded
-            }
+        val pctAmount = subscriptionAmount.multiply(totalPct)
+            .divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP)
+        if (totalFixed.add(pctAmount) > subscriptionAmount) {
+            return ShareValidationError.CombinedSharesExceeded
         }
         return null
     }

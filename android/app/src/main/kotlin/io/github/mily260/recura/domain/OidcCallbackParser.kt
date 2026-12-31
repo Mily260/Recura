@@ -44,8 +44,12 @@ object OidcCallbackParser {
                 if (pair.isEmpty()) continue
                 val eq = pair.indexOf('=')
                 if (eq <= 0) continue
-                val key = URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8.name())
-                val value = URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8.name())
+                val key = runCatching {
+                    URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8.name())
+                }.getOrNull() ?: continue
+                val value = runCatching {
+                    URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8.name())
+                }.getOrNull() ?: continue
                 put(key, value)
             }
         }

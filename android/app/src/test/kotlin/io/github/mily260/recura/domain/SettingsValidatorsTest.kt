@@ -118,11 +118,65 @@ class SettingsValidatorsTest {
                 autoRegister = true,
             ),
         )
+        assertNull(
+            SettingsValidators.buildOidcProviderRequest(
+                slug = "lan",
+                displayName = "LAN",
+                issuer = "http://192.168.1.10:9000",
+                clientId = "id",
+                clientSecret = "",
+                clearClientSecret = false,
+                scopes = "openid",
+                isEnabled = true,
+                autoRegister = true,
+            ),
+        )
+        assertNotNull(
+            SettingsValidators.buildOidcProviderRequest(
+                slug = "local",
+                displayName = "Local",
+                issuer = "http://localhost:8080/realms/recura",
+                clientId = "id",
+                clientSecret = "",
+                clearClientSecret = false,
+                scopes = "openid",
+                isEnabled = true,
+                autoRegister = true,
+            ),
+        )
 
         assertEquals(
             "https://recura.mojdom.pl/api/v1/auth/oidc/authentik/callback",
             SettingsValidators.buildOidcCallbackUrl("https://recura.mojdom.pl/", "Authentik"),
         )
+    }
+
+    @Test
+    fun masksWebhookSecretsForDisplay() {
+        val discord = SettingsValidators.maskWebhookUrlForDisplay(
+            "https://discord.com/api/webhooks/123456789/super-secret-token-value",
+        )
+        assertTrue(discord.startsWith("https://discord.com/"))
+        assertTrue(!discord.contains("super-secret-token-value"))
+
+        val telegram = SettingsValidators.maskWebhookUrlForDisplay(
+            "https://api.telegram.org/bot12345:AAHsecretToken/sendMessage?token=xyz",
+        )
+        assertTrue(telegram.startsWith("https://api.telegram.org/"))
+        assertTrue(!telegram.contains("AAHsecretToken"))
+        assertTrue(!telegram.contains("xyz"))
+    }
+
+    @Test
+    fun readUtf8WithLimitEnforcesMaximumSize() {
+        val small = "hello".byteInputStream()
+        assertEquals("hello", SettingsValidators.readUtf8WithLimit(small, maxBytes = 10))
+
+        val exact = "0123456789".byteInputStream()
+        assertEquals("0123456789", SettingsValidators.readUtf8WithLimit(exact, maxBytes = 10))
+
+        val tooLarge = "01234567890".byteInputStream()
+        assertNull(SettingsValidators.readUtf8WithLimit(tooLarge, maxBytes = 10))
     }
 
     @Test

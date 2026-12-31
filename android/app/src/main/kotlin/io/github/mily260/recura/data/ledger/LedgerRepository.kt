@@ -149,7 +149,9 @@ class LedgerRepository(
         try {
             coroutineScope {
                 val dashboardDeferred = async { api.getDashboard() }
-                val priceChangesDeferred = async { runCatching { api.getPriceChanges() }.getOrDefault(emptyList()) }
+                val priceChangesDeferred = async {
+                    runSuspendCatching { api.getPriceChanges() } ?: emptyList()
+                }
                 val subscriptionsDeferred = async { api.getSubscriptions() }
                 val categoriesDeferred = async { api.getCategories() }
                 val paymentMethodsDeferred = async { api.getPaymentMethods() }
@@ -161,25 +163,24 @@ class LedgerRepository(
                 val paymentMethods = paymentMethodsDeferred.await()
 
                 val unpaidSettlements = if (dashboard.pendingSettlementsCount > 0) {
-                    runCatching { api.getSettlements(unpaidOnly = true).items }
-                        .getOrDefault(emptyList())
+                    runSuspendCatching { api.getSettlements(unpaidOnly = true).items } ?: emptyList()
                 } else {
                     emptyList()
                 }
                 _pendingSettlementsFlow.value = unpaidSettlements
 
                 val now = clockEpochMs()
-                cacheDao.upsertDashboard(
-                    CachedDashboardEntity(
+                cacheDao.replaceLedgerSnapshot(
+                    dashboard = CachedDashboardEntity(
                         id = CachedDashboardEntity.SINGLETON_ID,
                         payloadJson = RecuraJson.encodeToString(dashboard),
                         priceChangesJson = RecuraJson.encodeToString(priceChanges),
                         syncedAtEpochMs = now,
                     ),
+                    subscriptions = subscriptions.map { it.toEntity() },
+                    categories = categories.map { it.toEntity() },
+                    paymentMethods = paymentMethods.map { it.toEntity() },
                 )
-                cacheDao.replaceSubscriptions(subscriptions.map { it.toEntity() })
-                cacheDao.replaceCategories(categories.map { it.toEntity() })
-                cacheDao.replacePaymentMethods(paymentMethods.map { it.toEntity() })
                 onCacheUpdated()
 
                 LedgerSyncOutcome.Synced(now)
@@ -249,7 +250,7 @@ class LedgerRepository(
                     val historyDeferred = async { api.getSubscriptionPriceHistory(subscriptionId) }
                     val recordsDeferred = async { api.getPaymentRecords(subscriptionId = subscriptionId) }
                     val sharesDeferred = async {
-                        runCatching { api.getSubscriptionShares(subscriptionId) }.getOrNull()
+                        runSuspendCatching { api.getSubscriptionShares(subscriptionId) }
                     }
                     SubscriptionDetailBundle(
                         priceHistory = historyDeferred.await(),
@@ -543,6 +544,16 @@ class LedgerRepository(
             MutationOutcome.Offline
         } catch (ex: HttpException) {
             MutationOutcome.Failed(extractHttpMessage(ex))
+        }
+    }
+
+    private suspend fun <T> runSuspendCatching(block: suspend () -> T): T? {
+        return try {
+            block()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            null
         }
     }
 

@@ -146,6 +146,14 @@ class FinanceHelpersTest {
             ShareValidationError.CombinedSharesExceeded,
             FinanceHelpers.validateShareInputs(BigDecimal("100.00"), combinedExceeded),
         )
+
+        val fixedOnZeroAmount = listOf(
+            SubscriptionShareInputDto("Ala", null, ShareSplitType.FixedAmount, BigDecimal("1.00"), true),
+        )
+        assertEquals(
+            ShareValidationError.CombinedSharesExceeded,
+            FinanceHelpers.validateShareInputs(BigDecimal.ZERO, fixedOnZeroAmount),
+        )
     }
 
     @Test

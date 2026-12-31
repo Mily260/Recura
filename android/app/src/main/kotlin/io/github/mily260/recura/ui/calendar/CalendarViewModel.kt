@@ -13,6 +13,7 @@ import io.github.mily260.recura.data.ledger.MutationOutcome
 import io.github.mily260.recura.data.remote.ForecastDto
 import io.github.mily260.recura.di.AppContainer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +62,7 @@ class CalendarViewModel(
     private val selectedMonthFlow = MutableStateFlow(YearMonth.now())
     private val metaFlow = MutableStateFlow(CalendarMetaState())
     private val feedDialogFlow = MutableStateFlow<CalendarFeedDialogState?>(null)
+    private var monthRefreshJob: Job? = null
 
     private val calendarCacheFlow = selectedMonthFlow.flatMapLatest { month ->
         repository.observeCalendarMonth(month)
@@ -116,7 +118,8 @@ class CalendarViewModel(
     }
 
     fun refreshMonth(month: YearMonth = selectedMonthFlow.value) {
-        viewModelScope.launch {
+        monthRefreshJob?.cancel()
+        monthRefreshJob = viewModelScope.launch {
             metaFlow.update { it.copy(isRefreshing = true, syncError = null) }
             when (val outcome = repository.refreshCalendarMonth(month)) {
                 is LedgerSyncOutcome.Synced -> {
@@ -237,6 +240,7 @@ class CalendarViewModel(
     }
 
     fun resetSessionState() {
+        monthRefreshJob?.cancel()
         feedDialogFlow.value = null
         metaFlow.value = CalendarMetaState()
     }

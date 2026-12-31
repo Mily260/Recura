@@ -102,10 +102,14 @@ class ServerRoutingInterceptor(
 
 class AuthHeaderInterceptor(
     private val tokenStore: SessionTokenStore,
+    private val serverConfigProvider: ServerConfigProvider,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (isPublicEndpoint(request.url.encodedPath) || request.header("Authorization") != null) {
+        if (!matchesConfiguredServer(request.url) ||
+            isPublicEndpoint(request.url.encodedPath) ||
+            request.header("Authorization") != null
+        ) {
             return chain.proceed(request)
         }
         val accessToken = tokenStore.currentTokens()?.accessToken ?: return chain.proceed(request)
@@ -115,9 +119,18 @@ class AuthHeaderInterceptor(
         return chain.proceed(authorized)
     }
 
+    private fun matchesConfiguredServer(url: HttpUrl): Boolean {
+        val base = serverConfigProvider.currentServerConfig()?.baseUrl?.trimEnd('/')?.toHttpUrlOrNull()
+            ?: return false
+        return url.scheme.equals(base.scheme, ignoreCase = true) &&
+            url.host.equals(base.host, ignoreCase = true) &&
+            url.port == base.port
+    }
+
     private fun isPublicEndpoint(path: String): Boolean {
         return PUBLIC_PATH_SUFFIXES.any { path.endsWith(it) } ||
-            path.contains("/api/v1/auth/oidc/")
+            path.contains("/api/v1/auth/oidc/") ||
+            path.contains("/catalog/icons/")
     }
 
     private companion object {
@@ -132,6 +145,12 @@ class AuthHeaderInterceptor(
             "/api/v1/auth/reset-password",
         )
     }
+}
+
+private sealed interface RefreshOutcome {
+    data class Success(val tokens: SessionTokens) : RefreshOutcome
+    data object Unauthorized : RefreshOutcome
+    data object TransientFailure : RefreshOutcome
 }
 
 /**
@@ -169,21 +188,33 @@ class TokenRefreshAuthenticator(
                     .build()
             }
 
-            val refreshed = executeRefresh(current.refreshToken)
-            if (refreshed != null) {
-                tokenStore.saveTokens(refreshed)
-                return response.request.newBuilder()
-                    .header("Authorization", "Bearer ${refreshed.accessToken}")
-                    .build()
+            val startingRefresh = current.refreshToken
+            when (val outcome = executeRefresh(startingRefresh)) {
+                is RefreshOutcome.Success -> {
+                    // Guard against concurrent logout/account switch while refresh was in flight.
+                    if (tokenStore.currentTokens()?.refreshToken != startingRefresh) {
+                        return null
+                    }
+                    tokenStore.saveTokens(outcome.tokens)
+                    return response.request.newBuilder()
+                        .header("Authorization", "Bearer ${outcome.tokens.accessToken}")
+                        .build()
+                }
+                RefreshOutcome.Unauthorized -> {
+                    if (tokenStore.currentTokens()?.refreshToken == startingRefresh) {
+                        tokenStore.clearTokens()
+                        onSessionExpired()
+                    }
+                    return null
+                }
+                RefreshOutcome.TransientFailure -> {
+                    return null
+                }
             }
-
-            tokenStore.clearTokens()
-            onSessionExpired()
-            return null
         }
     }
 
-    private fun executeRefresh(refreshToken: String): SessionTokens? {
+    private fun executeRefresh(refreshToken: String): RefreshOutcome {
         val payload = RecuraJson.encodeToString(
             RefreshRequestDto(refreshToken = refreshToken, deviceName = deviceNameProvider()),
         )
@@ -194,15 +225,20 @@ class TokenRefreshAuthenticator(
 
         return try {
             refreshClient.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val body = resp.body?.string() ?: return null
-                val parsed = RecuraJson.decodeFromString<AuthResponseDto>(body)
-                SessionTokens(parsed.accessToken, parsed.refreshToken)
+                when {
+                    resp.isSuccessful -> {
+                        val body = resp.body?.string() ?: return RefreshOutcome.TransientFailure
+                        val parsed = RecuraJson.decodeFromString<AuthResponseDto>(body)
+                        RefreshOutcome.Success(SessionTokens(parsed.accessToken, parsed.refreshToken))
+                    }
+                    resp.code == 401 || resp.code == 403 -> RefreshOutcome.Unauthorized
+                    else -> RefreshOutcome.TransientFailure
+                }
             }
         } catch (_: IOException) {
-            null
+            RefreshOutcome.TransientFailure
         } catch (_: IllegalArgumentException) {
-            null
+            RefreshOutcome.TransientFailure
         }
     }
 
@@ -227,6 +263,7 @@ data class RecuraApis(
     val settings: SettingsApi,
     val analytics: AnalyticsApi,
     val okHttpClient: OkHttpClient,
+    val imageOkHttpClient: OkHttpClient,
 )
 
 object RecuraNetworkFactory {
@@ -242,6 +279,15 @@ object RecuraNetworkFactory {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(routingInterceptor)
+            .build()
+
+        val imageClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .followSslRedirects(false)
             .addInterceptor(routingInterceptor)
             .build()
 
@@ -249,8 +295,10 @@ object RecuraNetworkFactory {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor(routingInterceptor)
-            .addInterceptor(AuthHeaderInterceptor(tokenStore))
+            .addInterceptor(AuthHeaderInterceptor(tokenStore, serverConfigProvider))
             .authenticator(
                 TokenRefreshAuthenticator(
                     tokenStore = tokenStore,
@@ -273,6 +321,7 @@ object RecuraNetworkFactory {
             settings = retrofit.create(SettingsApi::class.java),
             analytics = retrofit.create(AnalyticsApi::class.java),
             okHttpClient = apiClient,
+            imageOkHttpClient = imageClient,
         )
     }
 

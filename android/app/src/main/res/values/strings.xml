@@ -245,6 +245,11 @@
     <string name="ical_action_copy">Copy URL</string>
     <string name="ical_copied_notice">Feed URL copied to clipboard.</string>
     <string name="ical_one_time_warning">Copy this URL now — for security it will not be shown again.</string>
+    <string name="ical_rotate_confirm_title">Rotate iCal feed link?</string>
+    <string name="ical_rotate_confirm_body">The current secret URL will stop working immediately. You will need to update any subscribed calendar apps with the new link.</string>
+    <string name="ical_disable_confirm_title">Disable iCal feed?</string>
+    <string name="ical_disable_confirm_body">Calendar apps subscribed to your private feed link will stop receiving updates.</string>
+    <string name="error_no_browser">No browser app found to open this link.</string>
     <string name="action_close">Close</string>
     <string name="action_save">Save</string>
     <string name="action_add">Add</string>
@@ -297,7 +302,6 @@
     <!-- Server Notifications -->
     <string name="notif_email_title">Email (SMTP)</string>
     <string name="notif_smtp_not_configured">SMTP is not configured on the server.</string>
-    <string name="notif_email_override_label">Override email (optional)</string>
     <string name="notif_webhooks_title">Webhook channels</string>
     <string name="notif_webhooks_empty">No webhooks configured yet.</string>
     <string name="notif_add_webhook">Add webhook</string>
@@ -360,6 +364,7 @@
     <string name="data_import_mode_replace">Replace all</string>
     <string name="data_import_pick_file">Choose JSON backup file</string>
     <string name="data_import_invalid_json">The selected file is not a valid Recura JSON backup.</string>
+    <string name="data_import_too_large">The selected backup file is too large (max 5 MB).</string>
     <string name="data_import_summary_format">Imported — categories: %1$d, payment methods: %2$d, subscriptions: %3$d, payments: %4$d.</string>
 
     <string name="data_import_replace_confirm_title">Replace all existing data?</string>
@@ -389,6 +394,7 @@
     <string name="notif_wrapped_monthly_subtitle">Send a recap of spending, price hikes, and savings every month.</string>
     <string name="notif_wrapped_yearly_title">Yearly summary</string>
     <string name="notif_wrapped_yearly_subtitle">Send an annual recap with next-year load map.</string>
+    <string name="notif_wrapped_load_error">Could not load summary preferences from the server.</string>
 
     <!-- Usage Review, What-If Simulator & Reports -->
     <plurals name="dashboard_under_review_title">
@@ -528,7 +534,6 @@
     <string name="shares_manage_button">Manage split</string>
     <string name="shares_empty">No cost-splitting participants yet.</string>
     <string name="shares_owner_row_format">Your share: %1$s of %2$s</string>
-    <string name="shares_linked_badge">Linked</string>
     <string name="shares_inactive_badge">Inactive</string>
     <string name="shares_dialog_title">Cost-splitting participants</string>
     <string name="shares_add_participant">Add participant</string>

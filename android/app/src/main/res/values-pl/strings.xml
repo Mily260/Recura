@@ -259,6 +259,11 @@
     <string name="ical_action_copy">Kopiuj link</string>
     <string name="ical_copied_notice">Skopiowano link kanału do schowka.</string>
     <string name="ical_one_time_warning">Skopiuj link teraz — ze względów bezpieczeństwa nie zostanie pokazany ponownie.</string>
+    <string name="ical_rotate_confirm_title">Wygenerować nowy link iCal?</string>
+    <string name="ical_rotate_confirm_body">Obecny tajny adres natychmiast przestanie działać. Trzeba będzie zaktualizować link w subskrybowanych kalendarzach.</string>
+    <string name="ical_disable_confirm_title">Wyłączyć kanał iCal?</string>
+    <string name="ical_disable_confirm_body">Aplikacje kalendarza korzystające z tego prywatnego linku przestaną pobierać aktualizacje.</string>
+    <string name="error_no_browser">Nie znaleziono przeglądarki do otwarcia tego linku.</string>
     <string name="action_close">Zamknij</string>
     <string name="action_save">Zapisz</string>
     <string name="action_add">Dodaj</string>
@@ -311,7 +316,6 @@
     <!-- Server Notifications -->
     <string name="notif_email_title">E-mail (SMTP)</string>
     <string name="notif_smtp_not_configured">SMTP nie jest skonfigurowane na serwerze.</string>
-    <string name="notif_email_override_label">Inny adres e-mail (opcjonalnie)</string>
     <string name="notif_webhooks_title">Kanały Webhook</string>
     <string name="notif_webhooks_empty">Brak skonfigurowanych webhooków.</string>
     <string name="notif_add_webhook">Dodaj webhook</string>
@@ -374,6 +378,7 @@
     <string name="data_import_mode_replace">Zastąp wszystko</string>
     <string name="data_import_pick_file">Wybierz plik backupu JSON</string>
     <string name="data_import_invalid_json">Wybrany plik nie jest poprawnym backupem JSON Recura.</string>
+    <string name="data_import_too_large">Wybrany plik backupu jest za duży (maks. 5 MB).</string>
     <string name="data_import_summary_format">Zaimportowano — kategorie: %1$d, metody płatności: %2$d, subskrypcje: %3$d, płatności: %4$d.</string>
 
     <string name="data_import_replace_confirm_title">Zastąpić wszystkie dane?</string>
@@ -403,6 +408,7 @@
     <string name="notif_wrapped_monthly_subtitle">Wysyłaj co miesiąc podsumowanie wydatków, podwyżek i oszczędności.</string>
     <string name="notif_wrapped_yearly_title">Podsumowanie roczne</string>
     <string name="notif_wrapped_yearly_subtitle">Wysyłaj roczne podsumowanie wraz z mapą obciążenia na kolejny rok.</string>
+    <string name="notif_wrapped_load_error">Nie udało się pobrać ustawień podsumowań z serwera.</string>
 
     <!-- Usage Review, What-If Simulator & Reports -->
     <plurals name="dashboard_under_review_title">
@@ -566,7 +572,6 @@
     <string name="shares_manage_button">Zarządzaj</string>
     <string name="shares_empty">Brak współdzielących osób.</string>
     <string name="shares_owner_row_format">Twój udział: %1$s z %2$s</string>
-    <string name="shares_linked_badge">Połączone</string>
     <string name="shares_inactive_badge">Nieaktywny</string>
     <string name="shares_dialog_title">Uczestnicy podziału kosztów</string>
     <string name="shares_add_participant">Dodaj osobę</string>

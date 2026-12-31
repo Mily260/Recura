@@ -6,26 +6,50 @@ import android.util.Base64
 import java.nio.charset.StandardCharsets
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 interface SecretCipher {
-    fun encrypt(plainText: String): String
+    fun encrypt(plainText: String): String?
     fun decrypt(cipherText: String): String?
 }
 
 /**
  * Encrypts session tokens with an AES-256-GCM key stored in AndroidKeyStore.
- * Replaces deprecated EncryptedSharedPreferences with ~50 lines of platform crypto.
+ * Replaces deprecated EncryptedSharedPreferences with ~60 lines of platform crypto.
  */
 class AndroidKeystoreCipher(
     private val keyAlias: String = "recura_session_key_v1",
 ) : SecretCipher {
-    override fun encrypt(plainText: String): String {
+    private val keyLock = Any()
+
+    override fun encrypt(plainText: String): String? {
+        return try {
+            encryptWithKey(plainText, getOrCreateSecretKey())
+        } catch (_: GeneralSecurityException) {
+            retryEncryptWithFreshKey(plainText)
+        } catch (_: ProviderException) {
+            retryEncryptWithFreshKey(plainText)
+        }
+    }
+
+    private fun retryEncryptWithFreshKey(plainText: String): String? {
+        return try {
+            deleteSecretKey()
+            encryptWithKey(plainText, getOrCreateSecretKey())
+        } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: ProviderException) {
+            null
+        }
+    }
+
+    private fun encryptWithKey(plainText: String, key: SecretKey): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
+        cipher.init(Cipher.ENCRYPT_MODE, key)
         val iv = cipher.iv
         val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
         val combined = ByteArray(iv.size + encrypted.size)
@@ -46,18 +70,30 @@ class AndroidKeystoreCipher(
             String(cipher.doFinal(encrypted), StandardCharsets.UTF_8)
         } catch (_: GeneralSecurityException) {
             null
+        } catch (_: ProviderException) {
+            null
         } catch (_: IllegalArgumentException) {
             null
         }
     }
 
-    private fun getExistingSecretKey(): SecretKey? {
+    private fun getExistingSecretKey(): SecretKey? = synchronized(keyLock) {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        return keyStore.getKey(keyAlias, null) as? SecretKey
+        keyStore.getKey(keyAlias, null) as? SecretKey
     }
 
-    private fun getOrCreateSecretKey(): SecretKey {
-        getExistingSecretKey()?.let { return it }
+    private fun deleteSecretKey() = synchronized(keyLock) {
+        runCatching {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            if (keyStore.containsAlias(keyAlias)) {
+                keyStore.deleteEntry(keyAlias)
+            }
+        }
+    }
+
+    private fun getOrCreateSecretKey(): SecretKey = synchronized(keyLock) {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         val spec = KeyGenParameterSpec.Builder(
             keyAlias,
@@ -68,7 +104,7 @@ class AndroidKeystoreCipher(
             .setKeySize(256)
             .build()
         keyGenerator.init(spec)
-        return keyGenerator.generateKey()
+        keyGenerator.generateKey()
     }
 
     private companion object {

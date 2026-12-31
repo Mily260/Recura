@@ -11,9 +11,11 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -54,12 +56,22 @@ object LocalReminderScheduler {
 
     fun schedulePeriodic(context: Context) {
         ensureNotificationChannel(context)
-        val request = PeriodicWorkRequestBuilder<LocalReminderWorker>(6, TimeUnit.HOURS).build()
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val request = PeriodicWorkRequestBuilder<LocalReminderWorker>(6, TimeUnit.HOURS)
+            .setConstraints(constraints)
+            .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
+    }
+
+    fun cancelPeriodic(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(IMMEDIATE_WORK_NAME)
     }
 
     fun runOnceNow(context: Context) {
@@ -84,13 +96,22 @@ class LocalReminderWorker(
         val snapshot = container.preferences.hydrate()
 
         // Keep the home-screen widget fresh even when local notifications are disabled.
-        val signedIn = snapshot.serverConfig != null && container.preferences.currentTokens() != null
-        if (signedIn) {
-            runCatching { container.ledgerRepository.refreshAll() }
+        val signedIn = snapshot.serverConfig != null && container.preferences.getTokens() != null
+        if (!signedIn) {
+            LocalReminderScheduler.cancelPeriodic(applicationContext)
+            RecuraWidget.updateAllWidgets(applicationContext)
+            return Result.success()
+        }
+        try {
+            container.ledgerRepository.refreshAll()
+        } catch (ex: kotlinx.coroutines.CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            // Fall back to existing Room cache when offline or unreachable.
         }
         RecuraWidget.updateAllWidgets(applicationContext)
 
-        if (!signedIn || !snapshot.localRemindersEnabled) {
+        if (!snapshot.localRemindersEnabled) {
             return Result.success()
         }
 
@@ -100,7 +121,9 @@ class LocalReminderWorker(
 
         LocalReminderScheduler.ensureNotificationChannel(applicationContext)
 
+        val nowMs = System.currentTimeMillis()
         val dao = container.database.cacheDao()
+        dao.pruneNotificationLogsBefore(nowMs - NOTIFICATION_LOG_RETENTION_MS)
         val subscriptions = dao.getSubscriptionsOnce().map { it.toDto() }
         val paymentMethods = dao.getPaymentMethodsOnce().map { it.toDto() }
         val sentKeys = dao.getAllNotificationLogs().mapNotNull { row ->
@@ -120,7 +143,6 @@ class LocalReminderWorker(
             alreadySent = sentKeys,
         )
 
-        val nowMs = System.currentTimeMillis()
         val manager = NotificationManagerCompat.from(applicationContext)
 
         for (reminder in due) {
@@ -222,5 +244,9 @@ class LocalReminderWorker(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private companion object {
+        const val NOTIFICATION_LOG_RETENTION_MS = 90L * 24L * 60L * 60L * 1000L
     }
 }

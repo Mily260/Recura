@@ -496,7 +496,7 @@ private fun WhatIfSummaryCard(
                 text = stringResource(
                     R.string.whatif_projected_format,
                     MoneyFormat.format(result.projectedMonthlyTotal, result.baseCurrency, privacyMode),
-                    result.savingsPercent.stripTrailingZeros().toPlainString(),
+                    if (privacyMode) "••" else result.savingsPercent.stripTrailingZeros().toPlainString(),
                 ),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
@@ -695,7 +695,7 @@ private fun SubscriptionListRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (priceChange != null) {
-                        PriceChangeBadge(percentChange = priceChange.percentChange)
+                        PriceChangeBadge(percentChange = priceChange.percentChange, privacyMode = privacyMode)
                     }
                     if (subscription.isUnderReview) {
                         StatusTag(text = stringResource(R.string.badge_under_review), color = colors.warning)

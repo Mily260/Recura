@@ -9,6 +9,7 @@ import io.github.mily260.recura.data.remote.MonthlyWrappedResponseDto
 import io.github.mily260.recura.data.remote.SendWrappedResponseDto
 import io.github.mily260.recura.data.remote.YearlyWrappedResponseDto
 import io.github.mily260.recura.di.AppContainer
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +48,7 @@ class AnalyticsViewModel(
 
     private val _uiState = MutableStateFlow(AnalyticsUiState())
     val uiState: StateFlow<AnalyticsUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     fun setMode(mode: AnalyticsPeriodMode) {
         if (_uiState.value.mode == mode) return
@@ -106,7 +108,8 @@ class AnalyticsViewModel(
 
     fun refresh() {
         val snapshot = _uiState.value
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, isOffline = false, errorMessage = null) }
             when (snapshot.mode) {
                 AnalyticsPeriodMode.Monthly -> {
@@ -164,6 +167,7 @@ class AnalyticsViewModel(
     }
 
     fun resetSessionState() {
+        refreshJob?.cancel()
         _uiState.value = AnalyticsUiState()
     }
 

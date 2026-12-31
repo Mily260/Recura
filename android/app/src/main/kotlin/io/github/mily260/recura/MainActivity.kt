@@ -3,6 +3,7 @@ package io.github.mily260.recura
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,12 +13,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mily260.recura.domain.OidcCallbackParser
 import io.github.mily260.recura.notifications.EXTRA_SUBSCRIPTION_ID
@@ -61,7 +69,6 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         handleDeepLink(intent)
 
-        val biometricAvailable = BiometricHelper.isAvailable(this)
         val appContainer = (application as RecuraApplication).container
 
         setContent {
@@ -71,12 +78,40 @@ class MainActivity : FragmentActivity() {
             val analyticsState by analyticsViewModel.uiState.collectAsStateWithLifecycle()
             val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val pendingSubscriptionId by appContainer.pendingSubscriptionId.collectAsStateWithLifecycle()
+            var biometricAvailable by remember { mutableStateOf(BiometricHelper.isAvailable(this)) }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        biometricAvailable = BiometricHelper.isAvailable(this@MainActivity)
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
+            // Reset all in-memory ViewModel state on logout, session expiry, or user switch.
+            val authenticatedUserId = (uiState.route as? SessionRoute.Authenticated)?.user?.id
+            var lastUserId by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(authenticatedUserId) {
+                if (lastUserId != null && lastUserId != authenticatedUserId) {
+                    ledgerViewModel.closeEditor()
+                    ledgerViewModel.closeSubscription()
+                    ledgerViewModel.resetWhatIfState()
+                    calendarViewModel.resetSessionState()
+                    analyticsViewModel.resetSessionState()
+                    settingsViewModel.resetSessionState()
+                }
+                lastUserId = authenticatedUserId
+            }
+
             val systemDark = isSystemInDarkTheme()
             val useDarkBars = when (uiState.themeMode) {
                 ThemeMode.System -> systemDark
                 ThemeMode.Light -> false
                 ThemeMode.Dark -> true
             }
+            val protectScreen = uiState.privacyMode || uiState.biometricLockEnabled
             SideEffect {
                 val barStyle = if (useDarkBars) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
@@ -84,6 +119,11 @@ class MainActivity : FragmentActivity() {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                if (protectScreen) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             }
 
             RecuraTheme(themeMode = uiState.themeMode) {
@@ -113,6 +153,7 @@ class MainActivity : FragmentActivity() {
                             onRegister = sessionViewModel::register,
                             onForgotPassword = sessionViewModel::requestPasswordReset,
                             onClearPasswordResetSent = sessionViewModel::clearPasswordResetSent,
+                            onOidcLoginStarted = sessionViewModel::markOidcLoginStarted,
                             onChangeServer = sessionViewModel::changeServer,
                         )
                     }
@@ -221,16 +262,16 @@ class MainActivity : FragmentActivity() {
                                 onSaveOidcProvider = settingsViewModel::saveOidcProvider,
                                 onDeleteOidcProvider = settingsViewModel::deleteOidcProvider,
                                 onExportJsonToUri = { write, okMsg, failMsg ->
-                                    settingsViewModel.exportBytes(
-                                        fetch = settingsViewModel::fetchJsonBackup,
+                                    settingsViewModel.exportStream(
+                                        stream = settingsViewModel::streamJsonBackup,
                                         writeToUri = write,
                                         successMessage = okMsg,
                                         writeErrorMessage = failMsg,
                                     )
                                 },
                                 onExportCsvToUri = { dataset, write, okMsg, failMsg ->
-                                    settingsViewModel.exportBytes(
-                                        fetch = { settingsViewModel.fetchCsvExport(dataset) },
+                                    settingsViewModel.exportStream(
+                                        stream = { writer -> settingsViewModel.streamCsvExport(dataset, writer) },
                                         writeToUri = write,
                                         successMessage = okMsg,
                                         writeErrorMessage = failMsg,
@@ -241,24 +282,8 @@ class MainActivity : FragmentActivity() {
                                 onPrivacyModeChange = sessionViewModel::setPrivacyMode,
                                 onBiometricLockChange = sessionViewModel::setBiometricLockEnabled,
                                 onLocalRemindersChange = sessionViewModel::setLocalRemindersEnabled,
-                                onSignOut = {
-                                    ledgerViewModel.closeEditor()
-                                    ledgerViewModel.closeSubscription()
-                                    ledgerViewModel.resetWhatIfState()
-                                    calendarViewModel.resetSessionState()
-                                    analyticsViewModel.resetSessionState()
-                                    settingsViewModel.resetSessionState()
-                                    sessionViewModel.logout()
-                                },
-                                onChangeServer = {
-                                    ledgerViewModel.closeEditor()
-                                    ledgerViewModel.closeSubscription()
-                                    ledgerViewModel.resetWhatIfState()
-                                    calendarViewModel.resetSessionState()
-                                    analyticsViewModel.resetSessionState()
-                                    settingsViewModel.resetSessionState()
-                                    sessionViewModel.changeServer()
-                                },
+                                onSignOut = sessionViewModel::logout,
+                                onChangeServer = sessionViewModel::changeServer,
                             )
                         }
                     }

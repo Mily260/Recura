@@ -1,5 +1,11 @@
 package io.github.mily260.recura.ui.ledger
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,12 +119,17 @@ private fun AvatarInitial(name: String) {
 fun PriceChangeBadge(
     percentChange: BigDecimal,
     modifier: Modifier = Modifier,
+    privacyMode: Boolean = false,
 ) {
     val colors = RecuraTheme.colors
     val isIncrease = percentChange > BigDecimal.ZERO
     val tint = if (isIncrease) colors.danger else colors.accent
-    val sign = if (isIncrease) "+" else ""
-    val label = "$sign${percentChange.stripTrailingZeros().toPlainString()}%"
+    val label = if (privacyMode) {
+        "••%"
+    } else {
+        val sign = if (isIncrease) "+" else ""
+        "$sign${percentChange.stripTrailingZeros().toPlainString()}%"
+    }
 
     Text(
         text = label,
@@ -128,6 +139,17 @@ fun PriceChangeBadge(
             .border(1.dp, tint.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
+}
+
+fun copySensitiveText(context: Context, label: String, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText(label, text)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    cm.setPrimaryClip(clip)
 }
 
 @Composable

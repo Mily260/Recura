@@ -42,6 +42,7 @@ import io.github.mily260.recura.notifications.EXTRA_SUBSCRIPTION_ID
 import io.github.mily260.recura.ui.ledger.formatShortDate
 import io.github.mily260.recura.ui.theme.DarkRecuraColors
 import io.github.mily260.recura.ui.theme.LightRecuraColors
+import kotlinx.coroutines.CancellationException
 
 private val SubscriptionIdParamKey = ActionParameters.Key<String>(EXTRA_SUBSCRIPTION_ID)
 
@@ -62,22 +63,40 @@ class RecuraWidget : GlanceAppWidget() {
     private suspend fun loadSnapshot(context: Context): WidgetSnapshot {
         val app = context.applicationContext as? RecuraApplication
             ?: return WidgetSnapshot(null, privacyMode = false)
-        val settings = runCatching { app.container.preferences.hydrate() }.getOrNull()
-        val privacyMode = settings?.privacyMode ?: false
-        val signedIn = settings?.serverConfig != null && app.container.preferences.currentTokens() != null
-        if (!signedIn) {
-            return WidgetSnapshot(null, privacyMode)
+        val settings = try {
+            app.container.preferences.hydrate()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            null
         }
-        val cached = runCatching { app.container.database.cacheDao().getDashboardOnce() }.getOrNull()
+        val maskAmounts = (settings?.privacyMode ?: false) || (settings?.biometricLockEnabled ?: false)
+        val signedIn = settings?.serverConfig != null && app.container.preferences.getTokens() != null
+        if (!signedIn) {
+            return WidgetSnapshot(null, maskAmounts)
+        }
+        val cached = try {
+            app.container.database.cacheDao().getDashboardOnce()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            null
+        }
         val dashboard = cached?.let {
             runCatching { RecuraJson.decodeFromString<DashboardDto>(it.payloadJson) }.getOrNull()
         }
-        return WidgetSnapshot(dashboard, privacyMode)
+        return WidgetSnapshot(dashboard, maskAmounts)
     }
 
     companion object {
         suspend fun updateAllWidgets(context: Context) {
-            runCatching { RecuraWidget().updateAll(context.applicationContext) }
+            try {
+                RecuraWidget().updateAll(context.applicationContext)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: Exception) {
+                // Widget refresh is best-effort when no widget is pinned.
+            }
         }
     }
 }

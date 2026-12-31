@@ -16,6 +16,7 @@ import io.github.mily260.recura.domain.ServerUrlValidationResult
 import io.github.mily260.recura.domain.ServerUrlValidator
 import io.github.mily260.recura.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -67,11 +68,36 @@ data class SessionUiState(
 class SessionViewModel(
     private val preferences: AppPreferences,
     private val authRepository: AuthRepository,
-    private val container: AppContainer,
+    private val sessionExpiredEvents: SharedFlow<Unit>,
+    private val pendingOidcCallback: StateFlow<OidcCallbackResult?>,
+    private val consumeOidcCallback: () -> Unit,
+    private val onPrivacyModeUpdated: suspend () -> Unit,
+    private val onLocalRemindersChanged: (Boolean) -> Unit,
+    private val onSessionActive: () -> Unit,
+    private val onSessionEnded: () -> Unit,
+    private val clockMs: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
+
+    constructor(
+        preferences: AppPreferences,
+        authRepository: AuthRepository,
+        container: AppContainer,
+    ) : this(
+        preferences = preferences,
+        authRepository = authRepository,
+        sessionExpiredEvents = container.sessionExpiredEvents,
+        pendingOidcCallback = container.pendingOidcCallback,
+        consumeOidcCallback = container::consumeOidcCallback,
+        onPrivacyModeUpdated = container::onPrivacyModeUpdated,
+        onLocalRemindersChanged = container::onLocalRemindersChanged,
+        onSessionActive = container::onSessionActive,
+        onSessionEnded = container::onSessionEnded,
+    )
 
     private val _uiState = MutableStateFlow(SessionUiState())
     val uiState: StateFlow<SessionUiState> = _uiState.asStateFlow()
+    @Volatile
+    private var oidcInitiatedAtMs: Long? = null
 
     init {
         observePreferences()
@@ -97,9 +123,11 @@ class SessionViewModel(
 
     private fun observeSessionExpiry() {
         viewModelScope.launch {
-            container.sessionExpiredEvents.collect {
+            sessionExpiredEvents.collect {
+                oidcInitiatedAtMs = null
+                onSessionEnded()
                 authRepository.clearLocalSession()
-                val server = preferences.currentServerConfig()
+                val server = preferences.getServerConfig()
                 if (server != null) {
                     enterAuth(server, initialError = AuthError.SessionExpired)
                 } else {
@@ -111,9 +139,9 @@ class SessionViewModel(
 
     private fun observeOidcCallbacks() {
         viewModelScope.launch {
-            container.pendingOidcCallback.collect { callback ->
+            pendingOidcCallback.collect { callback ->
                 if (callback == null) return@collect
-                container.consumeOidcCallback()
+                consumeOidcCallback()
                 handleOidcCallback(callback)
             }
         }
@@ -142,6 +170,7 @@ class SessionViewModel(
                     val user = restored.data
                     if (user != null) {
                         preferences.setNotifyTimeLocal(user.notifyTimeLocal)
+                        onSessionActive()
                         _uiState.update {
                             it.copy(
                                 route = SessionRoute.Authenticated(
@@ -157,9 +186,31 @@ class SessionViewModel(
                 }
                 is ApiResult.Failure -> {
                     if (restored.error is AuthError.InvalidCredentials || restored.error is AuthError.SessionExpired) {
+                        onSessionEnded()
                         authRepository.clearLocalSession()
+                        enterAuth(server, initialError = restored.error)
+                        return@launch
                     }
-                    enterAuth(server, initialError = restored.error)
+                    // Preserve offline-read access on cold start when the server is unreachable.
+                    val cachedUser = if (restored.error is AuthError.ServerUnreachable) {
+                        authRepository.loadCachedUserProfile()
+                    } else {
+                        null
+                    }
+                    if (cachedUser != null) {
+                        onSessionActive()
+                        _uiState.update {
+                            it.copy(
+                                route = SessionRoute.Authenticated(
+                                    serverConfig = server,
+                                    user = cachedUser,
+                                    isBiometricLocked = snapshot.biometricLockEnabled,
+                                ),
+                            )
+                        }
+                    } else {
+                        enterAuth(server, initialError = restored.error)
+                    }
                 }
             }
         }
@@ -285,7 +336,9 @@ class SessionViewModel(
             }
             when (val result = authRepository.login(email, password)) {
                 is ApiResult.Success -> {
+                    oidcInitiatedAtMs = null
                     preferences.setNotifyTimeLocal(result.data.notifyTimeLocal)
+                    onSessionActive()
                     _uiState.update {
                         it.copy(
                             route = SessionRoute.Authenticated(
@@ -313,7 +366,9 @@ class SessionViewModel(
             }
             when (val result = authRepository.register(email, password)) {
                 is ApiResult.Success -> {
+                    oidcInitiatedAtMs = null
                     preferences.setNotifyTimeLocal(result.data.notifyTimeLocal)
+                    onSessionActive()
                     _uiState.update {
                         it.copy(
                             route = SessionRoute.Authenticated(
@@ -359,21 +414,34 @@ class SessionViewModel(
         _uiState.update { it.copy(route = current.copy(passwordResetSent = false, error = null)) }
     }
 
+    fun markOidcLoginStarted() {
+        if (_uiState.value.route is SessionRoute.Auth) {
+            oidcInitiatedAtMs = clockMs()
+        }
+    }
+
     private fun handleOidcCallback(result: OidcCallbackResult) {
-        val server = preferences.currentServerConfig() ?: return
-        val currentAuth = _uiState.value.route as? SessionRoute.Auth
+        val currentAuth = _uiState.value.route as? SessionRoute.Auth ?: return
+        val startedAt = oidcInitiatedAtMs ?: return
+        oidcInitiatedAtMs = null
+        if (clockMs() - startedAt > OIDC_FLOW_TTL_MS) return
+
+        val server = currentAuth.serverConfig
         when (result) {
             is OidcCallbackResult.Failure -> {
-                val target = (currentAuth ?: SessionRoute.Auth(server)).copy(
-                    isBusy = false,
-                    error = null,
-                    oidcErrorCode = result.error,
-                )
-                _uiState.update { it.copy(route = target) }
+                _uiState.update {
+                    it.copy(
+                        route = currentAuth.copy(
+                            isBusy = false,
+                            error = null,
+                            oidcErrorCode = result.error,
+                        ),
+                    )
+                }
             }
             is OidcCallbackResult.Success -> {
                 viewModelScope.launch {
-                    val base = (currentAuth ?: SessionRoute.Auth(server)).copy(
+                    val base = currentAuth.copy(
                         isBusy = true,
                         error = null,
                         oidcErrorCode = null,
@@ -382,6 +450,7 @@ class SessionViewModel(
                     when (val exchanged = authRepository.exchangeOidcCode(result.code)) {
                         is ApiResult.Success -> {
                             preferences.setNotifyTimeLocal(exchanged.data.notifyTimeLocal)
+                            onSessionActive()
                             _uiState.update {
                                 it.copy(
                                     route = SessionRoute.Authenticated(
@@ -405,7 +474,9 @@ class SessionViewModel(
 
     fun logout() {
         viewModelScope.launch {
-            val server = preferences.currentServerConfig()
+            oidcInitiatedAtMs = null
+            onSessionEnded()
+            val server = preferences.getServerConfig()
             authRepository.logout()
             if (server != null) {
                 enterAuth(server)
@@ -417,8 +488,11 @@ class SessionViewModel(
 
     fun changeServer() {
         viewModelScope.launch {
-            val previousUrl = preferences.currentServerConfig()?.baseUrl.orEmpty()
-            val previousAllowLan = preferences.currentServerConfig()?.allowLanHttp ?: false
+            oidcInitiatedAtMs = null
+            onSessionEnded()
+            val existing = preferences.getServerConfig()
+            val previousUrl = existing?.baseUrl.orEmpty()
+            val previousAllowLan = existing?.allowLanHttp ?: false
             authRepository.changeServer()
             _uiState.update {
                 it.copy(
@@ -434,7 +508,10 @@ class SessionViewModel(
     fun updateCurrentUser(user: UserProfileDto) {
         val current = _uiState.value.route as? SessionRoute.Authenticated ?: return
         _uiState.update { it.copy(route = current.copy(user = user)) }
-        viewModelScope.launch { preferences.setNotifyTimeLocal(user.notifyTimeLocal) }
+        viewModelScope.launch {
+            preferences.setNotifyTimeLocal(user.notifyTimeLocal)
+            authRepository.saveCachedUserProfile(user)
+        }
     }
 
     fun unlockBiometric() {
@@ -457,22 +534,27 @@ class SessionViewModel(
     fun setPrivacyMode(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setPrivacyMode(enabled)
-            container.onPrivacyModeUpdated()
+            onPrivacyModeUpdated()
         }
     }
 
     fun setBiometricLockEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferences.setBiometricLockEnabled(enabled) }
+        viewModelScope.launch {
+            preferences.setBiometricLockEnabled(enabled)
+            onPrivacyModeUpdated()
+        }
     }
 
     fun setLocalRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setLocalRemindersEnabled(enabled)
-            container.onLocalRemindersChanged(enabled)
+            onLocalRemindersChanged(enabled)
         }
     }
 
     companion object {
+        private const val OIDC_FLOW_TTL_MS = 10 * 60 * 1000L
+
         fun factory(container: AppContainer): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

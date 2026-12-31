@@ -94,16 +94,38 @@ class AuthRepository(
 
     suspend fun loadServerAuthMetadata(): ApiResult<ServerAuthMetadata> = runAuthCall {
         val config = authApi.getAuthConfig()
-        val providers = runCatching { authApi.getPublicOidcProviders() }.getOrDefault(emptyList())
+        val providers = try {
+            authApi.getPublicOidcProviders()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            emptyList()
+        }
         ServerAuthMetadata(config, providers)
     }
 
     suspend fun restoreSession(): ApiResult<UserProfileDto?> {
-        val tokens = preferences.currentTokens() ?: return ApiResult.Success(null)
+        val tokens = preferences.getTokens() ?: return ApiResult.Success(null)
         if (tokens.accessToken.isBlank() || tokens.refreshToken.isBlank()) {
             return ApiResult.Success(null)
         }
-        return runAuthCall { authApi.getMe() }
+        return runAuthCall {
+            val profile = authApi.getMe()
+            preferences.saveCachedUserProfile(profile)
+            profile
+        }
+    }
+
+    suspend fun loadCachedUserProfile(): UserProfileDto? = withContext(Dispatchers.IO) {
+        val tokens = preferences.getTokens() ?: return@withContext null
+        if (tokens.accessToken.isBlank() || tokens.refreshToken.isBlank()) {
+            return@withContext null
+        }
+        preferences.loadCachedUserProfile()
+    }
+
+    suspend fun saveCachedUserProfile(profile: UserProfileDto) = withContext(Dispatchers.IO) {
+        preferences.saveCachedUserProfile(profile)
     }
 
     suspend fun login(email: String, password: String): ApiResult<UserProfileDto> = runAuthCall {
@@ -146,10 +168,16 @@ class AuthRepository(
     }
 
     suspend fun logout() {
-        val refreshToken = preferences.currentTokens()?.refreshToken
+        val refreshToken = preferences.getTokens()?.refreshToken
         withContext(Dispatchers.IO) {
             if (!refreshToken.isNullOrBlank()) {
-                runCatching { authApi.logout(LogoutRequestDto(refreshToken)) }
+                try {
+                    authApi.logout(LogoutRequestDto(refreshToken))
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (_: Exception) {
+                    // Best-effort remote revoke; local credentials are always cleared below.
+                }
             }
             preferences.clearTokens()
             onClearUserCache()
@@ -171,6 +199,7 @@ class AuthRepository(
     private suspend fun persistAuth(response: AuthResponseDto): UserProfileDto {
         onClearUserCache()
         preferences.saveTokens(SessionTokens(response.accessToken, response.refreshToken))
+        preferences.saveCachedUserProfile(response.user)
         return response.user
     }
 

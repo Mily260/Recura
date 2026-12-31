@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.mily260.recura.data.remote.RecuraJson
+import io.github.mily260.recura.data.remote.UserProfileDto
 import io.github.mily260.recura.data.security.SecretCipher
 import io.github.mily260.recura.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -107,6 +109,20 @@ class AppPreferences(
         )
     }
 
+    suspend fun getServerConfig(): ServerConfig? {
+        if (!hydrated) {
+            hydrate()
+        }
+        return cachedServer.get()
+    }
+
+    suspend fun getTokens(): SessionTokens? {
+        if (!hydrated) {
+            hydrate()
+        }
+        return cachedTokens.get()
+    }
+
     override fun currentServerConfig(): ServerConfig? {
         if (!hydrated) {
             runBlocking { hydrate() }
@@ -122,20 +138,32 @@ class AppPreferences(
     }
 
     override fun saveTokens(tokens: SessionTokens) {
-        cachedTokens.set(tokens)
-        val encAccess = cipher.encrypt(tokens.accessToken)
-        val encRefresh = cipher.encrypt(tokens.refreshToken)
+        val encAccess = cipher.encrypt(tokens.accessToken) ?: return
+        val encRefresh = cipher.encrypt(tokens.refreshToken) ?: return
         runBlocking {
             dataStore.edit { prefs ->
                 prefs[KEY_ACCESS_TOKEN] = encAccess
                 prefs[KEY_REFRESH_TOKEN] = encRefresh
             }
         }
+        cachedTokens.set(tokens)
     }
 
     override fun clearTokens() {
         cachedTokens.set(null)
         runBlocking { clearStoredTokenKeys() }
+    }
+
+    suspend fun saveCachedUserProfile(profile: UserProfileDto) {
+        val json = RecuraJson.encodeToString(profile)
+        dataStore.edit { prefs ->
+            prefs[KEY_CACHED_USER_PROFILE] = json
+        }
+    }
+
+    suspend fun loadCachedUserProfile(): UserProfileDto? {
+        val raw = dataStore.data.first()[KEY_CACHED_USER_PROFILE] ?: return null
+        return runCatching { RecuraJson.decodeFromString<UserProfileDto>(raw) }.getOrNull()
     }
 
     suspend fun saveServerConfig(config: ServerConfig) {
@@ -178,6 +206,7 @@ class AppPreferences(
         dataStore.edit { prefs ->
             prefs.remove(KEY_ACCESS_TOKEN)
             prefs.remove(KEY_REFRESH_TOKEN)
+            prefs.remove(KEY_CACHED_USER_PROFILE)
         }
     }
 
@@ -191,6 +220,7 @@ class AppPreferences(
         val KEY_NOTIFY_TIME_LOCAL = stringPreferencesKey("notify_time_local")
         val KEY_ACCESS_TOKEN = stringPreferencesKey("enc_access_token")
         val KEY_REFRESH_TOKEN = stringPreferencesKey("enc_refresh_token")
+        val KEY_CACHED_USER_PROFILE = stringPreferencesKey("cached_user_profile_json")
         const val DEFAULT_NOTIFY_TIME = "09:00:00"
     }
 }

@@ -139,7 +139,7 @@ fun DashboardScreen(
                 }
             }
 
-            if (hasConfiguredBudgets && budgetSummary != null) {
+            if (hasConfiguredBudgets) {
                 item(key = "budgets_card") {
                     MonthlyBudgetsDashboardCard(
                         summary = budgetSummary,
@@ -615,7 +615,7 @@ private fun PriceChangeAlertRow(
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        PriceChangeBadge(percentChange = change.percentChange)
+        PriceChangeBadge(percentChange = change.percentChange, privacyMode = privacyMode)
     }
 }
 

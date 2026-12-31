@@ -93,11 +93,6 @@ fun NotificationsSettingsScreen(
     val webhookChannels = state.notificationChannels.filter { it.type.equals("Webhook", ignoreCase = true) }
     val smtpConfigured = state.notificationConfig?.smtpConfigured == true
 
-    var emailOverride by remember(emailChannel?.id, emailChannel?.configJson) {
-        mutableStateOf(
-            emailChannel?.configJson?.let(SettingsValidators::parseEmailConfig)?.email.orEmpty(),
-        )
-    }
     var emailEnabled by remember(emailChannel?.id, emailChannel?.isEnabled) {
         mutableStateOf(emailChannel?.isEnabled ?: false)
     }
@@ -223,6 +218,7 @@ fun NotificationsSettingsScreen(
         // Automatic Recura Wrapped summaries
         item(key = "wrapped_summaries_section") {
             val prefs = state.summaryPreferences
+            val controlsEnabled = !state.isBusy && prefs != null
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -236,6 +232,13 @@ fun NotificationsSettingsScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.text,
                 )
+                if (state.summaryPreferencesLoadFailed) {
+                    Text(
+                        text = stringResource(R.string.notif_wrapped_load_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.danger,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -259,11 +262,11 @@ fun NotificationsSettingsScreen(
                         )
                     }
                     Switch(
-                        checked = prefs.monthlySummaryEnabled,
+                        checked = prefs?.monthlySummaryEnabled ?: false,
                         onCheckedChange = { enabled ->
-                            onUpdateSummaryPreferences(prefs.copy(monthlySummaryEnabled = enabled))
+                            prefs?.let { onUpdateSummaryPreferences(it.copy(monthlySummaryEnabled = enabled)) }
                         },
-                        enabled = !state.isBusy,
+                        enabled = controlsEnabled,
                         colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                     )
                 }
@@ -291,11 +294,11 @@ fun NotificationsSettingsScreen(
                         )
                     }
                     Switch(
-                        checked = prefs.yearlySummaryEnabled,
+                        checked = prefs?.yearlySummaryEnabled ?: false,
                         onCheckedChange = { enabled ->
-                            onUpdateSummaryPreferences(prefs.copy(yearlySummaryEnabled = enabled))
+                            prefs?.let { onUpdateSummaryPreferences(it.copy(yearlySummaryEnabled = enabled)) }
                         },
-                        enabled = !state.isBusy,
+                        enabled = controlsEnabled,
                         colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                     )
                 }
@@ -359,14 +362,6 @@ fun NotificationsSettingsScreen(
                         color = colors.textMuted,
                     )
                 } else {
-                    OutlinedTextField(
-                        value = emailOverride,
-                        onValueChange = { emailOverride = it },
-                        label = { Text(stringResource(R.string.notif_email_override_label)) },
-                        singleLine = true,
-                        enabled = !state.isBusy,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
@@ -374,7 +369,7 @@ fun NotificationsSettingsScreen(
                                     UpsertNotificationChannelRequestDto(
                                         type = "Email",
                                         isEnabled = emailEnabled,
-                                        configJson = SettingsValidators.buildEmailConfigJson(emailOverride),
+                                        configJson = SettingsValidators.buildEmailConfigJson(null),
                                     ),
                                 )
                             },
@@ -470,7 +465,7 @@ fun NotificationsSettingsScreen(
                         )
                     }
                     Text(
-                        text = cfg.url,
+                        text = SettingsValidators.maskWebhookUrlForDisplay(cfg.url),
                         fontFamily = RecuraMonoFont,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary,
@@ -599,7 +594,7 @@ private fun WebhookChannelDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (preset == "Ntfy" || preset == "Gotify") {
+                if (preset == "Ntfy" || preset == "Gotify" || preset == "HomeAssistant" || preset == "Generic") {
                     OutlinedTextField(
                         value = token,
                         onValueChange = { token = it },
@@ -622,7 +617,13 @@ private fun WebhookChannelDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.notif_enabled_label), color = colors.text)
+                    Text(
+                        text = stringResource(R.string.notif_enabled_label),
+                        color = colors.text,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                    )
                     Switch(
                         checked = isEnabled,
                         onCheckedChange = { isEnabled = it },

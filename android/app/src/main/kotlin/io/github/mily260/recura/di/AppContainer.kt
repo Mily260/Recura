@@ -56,6 +56,7 @@ class AppContainer(context: Context) {
     val settingsApi = apis.settings
     val analyticsApi = apis.analytics
     val okHttpClient = apis.okHttpClient
+    val imageOkHttpClient = apis.imageOkHttpClient
 
     val ledgerRepository = LedgerRepository(
         api = ledgerApi,
@@ -109,5 +110,13 @@ class AppContainer(context: Context) {
             LocalReminderScheduler.schedulePeriodic(appContext)
             LocalReminderScheduler.runOnceNow(appContext)
         }
+    }
+
+    fun onSessionActive() {
+        LocalReminderScheduler.schedulePeriodic(appContext)
+    }
+
+    fun onSessionEnded() {
+        LocalReminderScheduler.cancelPeriodic(appContext)
     }
 }

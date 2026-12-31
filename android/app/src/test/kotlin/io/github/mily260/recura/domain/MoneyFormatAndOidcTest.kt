@@ -28,6 +28,7 @@ class MoneyFormatAndOidcTest {
 
         assertNull(OidcCallbackParser.parse("https://evil.example/callback?oidc_code=steal"))
         assertNull(OidcCallbackParser.parse("recura://auth/other?oidc_code=wrong-path"))
+        assertNull(OidcCallbackParser.parse("recura://auth/callback?oidc_code=%ZZ"))
         assertNull(OidcCallbackParser.parse(null))
     }
 }

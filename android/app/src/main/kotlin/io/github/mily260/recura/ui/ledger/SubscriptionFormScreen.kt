@@ -572,6 +572,9 @@ fun SubscriptionFormScreen(
                 text = stringResource(R.string.form_promo_toggle),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.text,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
             )
             Switch(
                 checked = promoEnabled,

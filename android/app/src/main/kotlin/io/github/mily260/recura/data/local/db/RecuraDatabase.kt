@@ -181,6 +181,19 @@ interface RecuraCacheDao {
         if (items.isNotEmpty()) insertPaymentMethods(items)
     }
 
+    @Transaction
+    suspend fun replaceLedgerSnapshot(
+        dashboard: CachedDashboardEntity,
+        subscriptions: List<CachedSubscriptionEntity>,
+        categories: List<CachedCategoryEntity>,
+        paymentMethods: List<CachedPaymentMethodEntity>,
+    ) {
+        upsertDashboard(dashboard)
+        replaceSubscriptions(subscriptions)
+        replaceCategories(categories)
+        replacePaymentMethods(paymentMethods)
+    }
+
     @Query("SELECT * FROM cached_calendar_months WHERE yearMonth = :yearMonth")
     fun observeCalendarMonth(yearMonth: String): Flow<CachedCalendarMonthEntity?>
 
@@ -198,6 +211,9 @@ interface RecuraCacheDao {
 
     @Query("SELECT * FROM local_notification_logs")
     suspend fun getAllNotificationLogs(): List<LocalNotificationLogEntity>
+
+    @Query("DELETE FROM local_notification_logs WHERE sentAtEpochMs < :cutoffEpochMs")
+    suspend fun pruneNotificationLogsBefore(cutoffEpochMs: Long)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertNotificationLogIgnore(entity: LocalNotificationLogEntity): Long

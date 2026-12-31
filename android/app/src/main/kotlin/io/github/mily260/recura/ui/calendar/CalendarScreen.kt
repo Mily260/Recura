@@ -1,8 +1,5 @@
 package io.github.mily260.recura.ui.calendar
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -70,7 +67,9 @@ import io.github.mily260.recura.domain.MoneyFormat
 import io.github.mily260.recura.domain.SubscriptionFormValidator
 import io.github.mily260.recura.ui.ledger.OfflineCacheBanner
 import io.github.mily260.recura.ui.ledger.ServiceAvatar
+import io.github.mily260.recura.ui.ledger.copySensitiveText
 import io.github.mily260.recura.ui.ledger.formatShortDate
+import io.github.mily260.recura.ui.settings.ConfirmDestructiveDialog
 import io.github.mily260.recura.ui.theme.RecuraMonoFont
 import io.github.mily260.recura.ui.theme.RecuraTheme
 import java.math.BigDecimal
@@ -677,9 +676,37 @@ private fun CalendarFeedDialog(
     val colors = RecuraTheme.colors
     val context = LocalContext.current
     var copied by remember(state.newlyCreatedRawUrl) { mutableStateOf(false) }
+    var showRotateConfirm by remember { mutableStateOf(false) }
+    var showDisableConfirm by remember { mutableStateOf(false) }
 
     val fullUrl = state.newlyCreatedRawUrl?.let {
         SubscriptionFormValidator.resolveFullFeedUrl(it, serverUrl)
+    }
+
+    if (showRotateConfirm) {
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.ical_rotate_confirm_title),
+            body = stringResource(R.string.ical_rotate_confirm_body),
+            confirmLabel = stringResource(R.string.ical_action_rotate),
+            onDismiss = { showRotateConfirm = false },
+            onConfirm = {
+                showRotateConfirm = false
+                onCreateOrRotate()
+            },
+        )
+    }
+
+    if (showDisableConfirm) {
+        ConfirmDestructiveDialog(
+            title = stringResource(R.string.ical_disable_confirm_title),
+            body = stringResource(R.string.ical_disable_confirm_body),
+            confirmLabel = stringResource(R.string.ical_action_disable),
+            onDismiss = { showDisableConfirm = false },
+            onConfirm = {
+                showDisableConfirm = false
+                onDisable()
+            },
+        )
     }
 
     AlertDialog(
@@ -743,8 +770,7 @@ private fun CalendarFeedDialog(
                             )
                             OutlinedButton(
                                 onClick = {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("Recura iCal", fullUrl))
+                                    copySensitiveText(context, "Recura iCal", fullUrl)
                                     copied = true
                                 },
                                 border = BorderStroke(1.dp, colors.accent),
@@ -766,7 +792,13 @@ private fun CalendarFeedDialog(
                         }
 
                         Button(
-                            onClick = onCreateOrRotate,
+                            onClick = {
+                                if (state.isEnabled) {
+                                    showRotateConfirm = true
+                                } else {
+                                    onCreateOrRotate()
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.accent,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -783,7 +815,7 @@ private fun CalendarFeedDialog(
 
                         if (state.isEnabled) {
                             OutlinedButton(
-                                onClick = onDisable,
+                                onClick = { showDisableConfirm = true },
                                 border = BorderStroke(1.dp, colors.danger),
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.fillMaxWidth(),

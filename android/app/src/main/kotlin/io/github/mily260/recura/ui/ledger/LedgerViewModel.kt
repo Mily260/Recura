@@ -135,26 +135,39 @@ class LedgerViewModel(
         OverlayUiState(detail, editor, whatIf)
     }
 
-    val uiState: StateFlow<LedgerUiState> = combine(
+    private val derivedLedgerFlow = combine(
         baseDataFlow,
         filterFlow,
-        syncStatusFlow,
-        overlayFlow,
-    ) { base, filter, sync, overlay ->
+    ) { base, filter ->
         val currencies = base.subscriptions.map { it.currency }.distinct().sorted()
         val priceChanges = base.dashboard?.priceChanges.orEmpty().associateBy { it.subscriptionId }
         val flaggedCount = base.subscriptions.count { it.isUnderReview }
-        LedgerUiState(
-            dashboardBundle = base.dashboard,
-            pendingSettlements = base.pendingSettlements,
-            allSubscriptions = base.subscriptions,
+        DerivedLedgerData(
+            base = base,
+            filter = filter,
             filteredSubscriptions = SubscriptionFilter.apply(base.subscriptions, filter),
             underReviewCount = flaggedCount,
             priceChangeBySubscriptionId = priceChanges,
-            categories = base.categories,
-            paymentMethods = base.paymentMethods,
             availableCurrencies = currencies,
-            filter = filter,
+        )
+    }
+
+    val uiState: StateFlow<LedgerUiState> = combine(
+        derivedLedgerFlow,
+        syncStatusFlow,
+        overlayFlow,
+    ) { derived, sync, overlay ->
+        LedgerUiState(
+            dashboardBundle = derived.base.dashboard,
+            pendingSettlements = derived.base.pendingSettlements,
+            allSubscriptions = derived.base.subscriptions,
+            filteredSubscriptions = derived.filteredSubscriptions,
+            underReviewCount = derived.underReviewCount,
+            priceChangeBySubscriptionId = derived.priceChangeBySubscriptionId,
+            categories = derived.base.categories,
+            paymentMethods = derived.base.paymentMethods,
+            availableCurrencies = derived.availableCurrencies,
+            filter = derived.filter,
             isRefreshing = sync.isRefreshing,
             isOffline = sync.isOffline,
             syncError = sync.syncError,
@@ -644,6 +657,15 @@ class LedgerViewModel(
         val subscriptions: List<SubscriptionDto>,
         val categories: List<CategoryDto>,
         val paymentMethods: List<PaymentMethodDto>,
+    )
+
+    private data class DerivedLedgerData(
+        val base: BaseLedgerData,
+        val filter: SubscriptionFilterCriteria,
+        val filteredSubscriptions: List<SubscriptionDto>,
+        val underReviewCount: Int,
+        val priceChangeBySubscriptionId: Map<String, PriceChangeSummaryDto>,
+        val availableCurrencies: List<String>,
     )
 
     companion object {

@@ -9,16 +9,26 @@ import io.github.mily260.recura.data.remote.UpsertOidcProviderRequestDto
 import io.github.mily260.recura.data.remote.WebhookChannelConfigDto
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.URI
+import java.nio.charset.StandardCharsets
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object SettingsValidators {
+    const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
+
     private val HEX_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
     private val OIDC_SLUG_REGEX = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
     private val SUPPORTED_LOCALES = setOf("en", "pl")
+    private val DISCORD_WEBHOOK_REGEX = Regex("(/api/webhooks/[^/]+/)[^/?#]+", RegexOption.IGNORE_CASE)
+    private val TELEGRAM_BOT_REGEX = Regex("(/bot)[^/?#]+", RegexOption.IGNORE_CASE)
+    private val URL_USERINFO_REGEX = Regex("(https?://)[^/@]+@", RegexOption.IGNORE_CASE)
+    private val URL_QUERY_REGEX = Regex("\\?[^#]*")
+    private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1", "0:0:0:0:0:0:0:1")
 
     val WEBHOOK_PRESETS = listOf("Generic", "Discord", "Ntfy", "Gotify", "Telegram", "HomeAssistant")
     val PAYMENT_METHOD_TYPES = listOf("Card", "BankAccount", "PayPal", "Other")
@@ -150,9 +160,10 @@ object SettingsValidators {
         val cleanIssuer = issuer.trim().trimEnd('/')
         val uri = runCatching { URI(cleanIssuer) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        val normalizedHost = uri.host?.lowercase(Locale.ROOT)?.trim('[', ']').orEmpty()
         val isValidIssuer = scheme == "https" ||
-            (scheme == "http" && ServerUrlValidator.isPrivateOrLocalHost(uri.host.orEmpty()))
-        if (!isValidIssuer || uri.host.isNullOrBlank()) return null
+            (scheme == "http" && normalizedHost in LOOPBACK_HOSTS)
+        if (!isValidIssuer || normalizedHost.isBlank()) return null
 
         val cleanClientId = clientId.trim()
         if (cleanClientId.isEmpty() || cleanClientId.length > 255) return null
@@ -175,6 +186,28 @@ object SettingsValidators {
 
     fun buildOidcCallbackUrl(serverUrl: String, slug: String): String =
         "${serverUrl.trimEnd('/')}/api/v1/auth/oidc/${slug.trim().lowercase(Locale.ROOT)}/callback"
+
+    fun maskWebhookUrlForDisplay(rawUrl: String): String {
+        var masked = URL_USERINFO_REGEX.replace(rawUrl, "$1••••@")
+        masked = DISCORD_WEBHOOK_REGEX.replace(masked, "$1••••")
+        masked = TELEGRAM_BOT_REGEX.replace(masked, "$1••••")
+        masked = URL_QUERY_REGEX.replace(masked, "?••••")
+        return masked
+    }
+
+    fun readUtf8WithLimit(stream: InputStream, maxBytes: Int = MAX_IMPORT_BYTES): String? {
+        val buffer = ByteArray(8 * 1024)
+        val out = ByteArrayOutputStream()
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read == -1) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toString(StandardCharsets.UTF_8.name())
+    }
 
     fun wrapImportBackupJson(rawDocumentJson: String, mode: String): String? {
         if (mode != "Merge" && mode != "Replace") return null

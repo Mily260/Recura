@@ -80,6 +80,7 @@ import io.github.mily260.recura.ui.settings.SettingsHubScreen
 import io.github.mily260.recura.ui.settings.SettingsUiState
 import io.github.mily260.recura.ui.theme.RecuraTheme
 import io.github.mily260.recura.ui.theme.ThemeMode
+import java.io.InputStream
 import java.time.LocalDate
 
 enum class RecuraTab(
@@ -166,8 +167,8 @@ fun RecuraApp(
     onRevokeApiToken: (String) -> Unit,
     onSaveOidcProvider: (String?, UpsertOidcProviderRequestDto) -> Unit,
     onDeleteOidcProvider: (String) -> Unit,
-    onExportJsonToUri: ((ByteArray) -> Boolean, String, String) -> Unit,
-    onExportCsvToUri: (String, (ByteArray) -> Boolean, String, String) -> Unit,
+    onExportJsonToUri: ((InputStream) -> Boolean, String, String) -> Unit,
+    onExportCsvToUri: (String, (InputStream) -> Boolean, String, String) -> Unit,
     onImportJson: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onPrivacyModeChange: (Boolean) -> Unit,

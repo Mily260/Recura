@@ -150,12 +150,12 @@ fun ProfileSettingsScreen(
     val colors = RecuraTheme.colors
     val context = LocalContext.current
     val deviceTimezone = remember { ZoneId.systemDefault().id }
-    var currency by rememberSaveable(user.id) { mutableStateOf(user.baseCurrency) }
-    var timezone by rememberSaveable(user.id) { mutableStateOf(user.timezone) }
-    var notifyTime by rememberSaveable(user.id) {
+    var currency by rememberSaveable(user.id, user.updatedAt) { mutableStateOf(user.baseCurrency) }
+    var timezone by rememberSaveable(user.id, user.updatedAt) { mutableStateOf(user.timezone) }
+    var notifyTime by rememberSaveable(user.id, user.updatedAt) {
         mutableStateOf(SettingsValidators.formatTimeShort(user.notifyTimeLocal))
     }
-    var locale by rememberSaveable(user.id) { mutableStateOf(user.locale) }
+    var locale by rememberSaveable(user.id, user.updatedAt) { mutableStateOf(user.locale) }
     var validationFailed by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 

@@ -22,13 +22,12 @@ import io.github.mily260.recura.data.remote.UserProfileDto
 import io.github.mily260.recura.data.settings.SettingsRepository
 import io.github.mily260.recura.data.settings.SettingsResult
 import io.github.mily260.recura.di.AppContainer
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.io.InputStream
 
 enum class SettingsDestination {
     Hub,
@@ -49,7 +48,8 @@ data class SettingsUiState(
     val successMessage: String? = null,
     val notificationConfig: NotificationConfigDto? = null,
     val notificationChannels: List<NotificationChannelDto> = emptyList(),
-    val summaryPreferences: NotificationSummaryPreferencesDto = NotificationSummaryPreferencesDto(),
+    val summaryPreferences: NotificationSummaryPreferencesDto? = null,
+    val summaryPreferencesLoadFailed: Boolean = false,
     val testResultSuccess: Boolean? = null,
     val testResultMessage: String? = null,
     val apiTokens: List<ApiTokenDto> = emptyList(),
@@ -210,6 +210,7 @@ class SettingsViewModel(
                         notificationConfig = res.data.config,
                         notificationChannels = res.data.channels,
                         summaryPreferences = res.data.summaryPreferences,
+                        summaryPreferencesLoadFailed = res.data.summaryPreferences == null,
                     )
                 }
                 SettingsResult.Offline -> setOffline()
@@ -382,18 +383,17 @@ class SettingsViewModel(
         }
     }
 
-    fun exportBytes(
-        fetch: suspend () -> SettingsResult<ByteArray>,
-        writeToUri: (ByteArray) -> Boolean,
+    fun exportStream(
+        stream: suspend ((InputStream) -> Boolean) -> SettingsResult<Boolean>,
+        writeToUri: (InputStream) -> Boolean,
         successMessage: String,
         writeErrorMessage: String,
     ) {
         viewModelScope.launch {
             startBusy()
-            when (val res = fetch()) {
+            when (val res = stream(writeToUri)) {
                 is SettingsResult.Success -> {
-                    val written = withContext(Dispatchers.IO) { writeToUri(res.data) }
-                    if (written) {
+                    if (res.data) {
                         _uiState.update { it.copy(isBusy = false, successMessage = successMessage) }
                     } else {
                         setError(writeErrorMessage)
@@ -405,8 +405,11 @@ class SettingsViewModel(
         }
     }
 
-    suspend fun fetchJsonBackup(): SettingsResult<ByteArray> = repository.downloadJsonBackup()
-    suspend fun fetchCsvExport(dataset: String): SettingsResult<ByteArray> = repository.downloadCsv(dataset)
+    suspend fun streamJsonBackup(writeToUri: (InputStream) -> Boolean): SettingsResult<Boolean> =
+        repository.streamJsonBackup(writeToUri)
+
+    suspend fun streamCsvExport(dataset: String, writeToUri: (InputStream) -> Boolean): SettingsResult<Boolean> =
+        repository.streamCsv(dataset, writeToUri)
 
     fun importJsonBackup(wrappedPayload: String) {
         viewModelScope.launch {
