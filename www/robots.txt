@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://recura.milys.workers.dev/sitemap.xml
