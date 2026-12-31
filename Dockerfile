@@ -32,7 +32,7 @@ RUN dotnet publish src/Recura.Api/Recura.Api.csproj \
     --no-restore
 
 # Stage 3: Minimal runtime image serving API + static SPA
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0@sha256:7307feb1b08419ff3d001b9f0280fbc090f5ec31f8de3caddac5b460e9e284a9 AS runtime
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="Recura" \
