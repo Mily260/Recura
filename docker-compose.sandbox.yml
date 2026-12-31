@@ -1,8 +1,7 @@
 # Docker Compose override used by scripts/sandbox.sh to attach Mailpit for local e-mail testing.
-# NOTE: Pin image tags to @sha256 digests once online registry lookup is available.
 services:
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:latest@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true

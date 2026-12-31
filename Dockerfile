@@ -1,6 +1,5 @@
-# NOTE: Pin base image tags to @sha256 digests once online registry lookup is available.
 # Stage 1: Build React + Vite PWA
-FROM node:22-alpine AS web-build
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web-build
 WORKDIR /src/Recura.Web
 
 COPY src/Recura.Web/package.json src/Recura.Web/package-lock.json ./
@@ -10,7 +9,7 @@ COPY src/Recura.Web/ ./
 RUN npm run build
 
 # Stage 2: Build and publish .NET 10 API
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS api-build
 WORKDIR /src
 
 COPY Directory.Build.props ./
@@ -33,7 +32,7 @@ RUN dotnet publish src/Recura.Api/Recura.Api.csproj \
     --no-restore
 
 # Stage 3: Minimal runtime image serving API + static SPA
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS runtime
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="Recura" \
