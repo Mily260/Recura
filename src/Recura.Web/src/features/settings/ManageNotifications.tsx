@@ -55,6 +55,12 @@ function parseJsonObject<T>(raw: string): T | null {
   }
 }
 
+function maskWebhookDisplayUrl(url: string): string {
+  return url
+    .replace(/(\/api\/webhooks\/[^/]+\/)[^/?#]+/i, '$1••••')
+    .replace(/(\/bot)[^/]+(\/)/i, '$1••••$2');
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -78,12 +84,16 @@ function bytesToBase64(bytes: ArrayBuffer | null): string {
   return window.btoa(binary);
 }
 
-export function ManageNotifications() {
+export interface ManageNotificationsProps {
+  isActive?: boolean;
+}
+
+export function ManageNotifications({ isActive = true }: ManageNotificationsProps) {
   const { t, i18n } = useTranslation();
-  const configQuery = useNotificationConfigQuery();
-  const channelsQuery = useNotificationChannelsQuery();
-  const logsQuery = useNotificationLogsQuery();
-  const summaryPrefsQuery = useNotificationSummaryPreferencesQuery();
+  const configQuery = useNotificationConfigQuery(isActive);
+  const channelsQuery = useNotificationChannelsQuery(isActive);
+  const logsQuery = useNotificationLogsQuery(isActive);
+  const summaryPrefsQuery = useNotificationSummaryPreferencesQuery(isActive);
   const updateSummaryPrefsMutation = useUpdateNotificationSummaryPreferencesMutation();
   const upsertMutation = useUpsertNotificationChannelMutation();
   const updateMutation = useUpdateNotificationChannelMutation();
@@ -512,7 +522,7 @@ export function ManageNotifications() {
             <ul className="ui-ledger-list">
               {webhookChannels.map((channel) => {
                 const parsed = parseJsonObject<ParsedWebhookConfig>(channel.configJson);
-                const label = parsed?.url ?? channel.configJson;
+                const label = parsed?.url ? maskWebhookDisplayUrl(parsed.url) : channel.configJson;
                 const preset: WebhookPreset = parsed?.preset ?? 'Generic';
                 const isBusy = busyChannelId === channel.id;
                 return (
@@ -661,18 +671,39 @@ export function ManageNotifications() {
             </p>
           </div>
 
+          {summaryPrefsQuery.isError ? (
+            <div
+              role="alert"
+              className="ui-alert-error flex items-center justify-between gap-3 px-4 py-3 text-sm"
+            >
+              <span>{t('notifications.summaries.loadError')}</span>
+              <button
+                type="button"
+                onClick={() => void summaryPrefsQuery.refetch()}
+                className="ui-btn-secondary px-3 text-xs"
+              >
+                {t('dashboard.retry')}
+              </button>
+            </div>
+          ) : null}
+
           <div className="space-y-3">
             <label className="ui-inset flex cursor-pointer items-start gap-3 p-3.5 text-sm">
               <input
                 type="checkbox"
                 checked={summaryPrefsQuery.data?.monthlySummaryEnabled ?? true}
-                disabled={summaryPrefsQuery.isLoading || updateSummaryPrefsMutation.isPending}
+                disabled={
+                  summaryPrefsQuery.isLoading ||
+                  summaryPrefsQuery.isError ||
+                  updateSummaryPrefsMutation.isPending
+                }
                 onChange={(event) => {
-                  const nextMonthly = event.target.checked;
-                  const currentYearly = summaryPrefsQuery.data?.yearlySummaryEnabled ?? true;
+                  if (!summaryPrefsQuery.data) {
+                    return;
+                  }
                   updateSummaryPrefsMutation.mutate({
-                    monthlySummaryEnabled: nextMonthly,
-                    yearlySummaryEnabled: currentYearly,
+                    monthlySummaryEnabled: event.target.checked,
+                    yearlySummaryEnabled: summaryPrefsQuery.data.yearlySummaryEnabled,
                   });
                 }}
                 className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--ui-border-strong)]"
@@ -691,13 +722,18 @@ export function ManageNotifications() {
               <input
                 type="checkbox"
                 checked={summaryPrefsQuery.data?.yearlySummaryEnabled ?? true}
-                disabled={summaryPrefsQuery.isLoading || updateSummaryPrefsMutation.isPending}
+                disabled={
+                  summaryPrefsQuery.isLoading ||
+                  summaryPrefsQuery.isError ||
+                  updateSummaryPrefsMutation.isPending
+                }
                 onChange={(event) => {
-                  const currentMonthly = summaryPrefsQuery.data?.monthlySummaryEnabled ?? true;
-                  const nextYearly = event.target.checked;
+                  if (!summaryPrefsQuery.data) {
+                    return;
+                  }
                   updateSummaryPrefsMutation.mutate({
-                    monthlySummaryEnabled: currentMonthly,
-                    yearlySummaryEnabled: nextYearly,
+                    monthlySummaryEnabled: summaryPrefsQuery.data.monthlySummaryEnabled,
+                    yearlySummaryEnabled: event.target.checked,
                   });
                 }}
                 className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--ui-border-strong)]"

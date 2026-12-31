@@ -91,8 +91,13 @@ export function useUpdateProfileMutation() {
     onSuccess: (user) => {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user);
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      void queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      void queryClient.invalidateQueries({ queryKey: ['payment-records'] });
     },
   });
 }

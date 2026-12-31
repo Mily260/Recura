@@ -175,4 +175,76 @@ describe('AnalyticsPage', () => {
       await screen.findByText('No price increases detected in this period.'),
     ).toBeInTheDocument();
   });
+
+  it('masks all percentages and money values when privacyMode is enabled', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/analytics/wrapped/yearly')) {
+        return mockJson({
+          year: 2026,
+          baseCurrency: 'PLN',
+          exchangeRateDate: '2026-12-30',
+          missingCurrencies: [],
+          totalSpent: 1200,
+          previousYearSpent: 1000,
+          deltaPercent: 20,
+          averageMonthlySpend: 100,
+          heaviestPastMonth: '2026-11',
+          heaviestPastMonthAmount: 300,
+          paymentCount: 12,
+          activeSubscriptionCount: 3,
+          monthlySpendSeries: [],
+          categoryBreakdown: [
+            {
+              categoryId: 'cat-1',
+              categoryName: 'Streaming',
+              colorHex: '#047857',
+              amount: 1200,
+              percentage: 73.5,
+              paymentCount: 12,
+            },
+          ],
+          topPriceIncreases: [
+            {
+              subscriptionId: 'sub-1',
+              subscriptionName: 'Netflix',
+              previousAmount: 40,
+              currentAmount: 60,
+              currency: 'PLN',
+              percentChange: 42.3,
+              changedOn: '2026-06-01',
+            },
+          ],
+          cancelledSavingsInYear: 300,
+          cancelledAnnualizedSavings: 600,
+          cancelledServices: [],
+          upcomingYear: 2027,
+          heaviestUpcomingMonth: null,
+          heaviestUpcomingMonthAmount: 0,
+          upcomingYearHeatmap: [],
+          underReviewCount: 0,
+          underReviewYearlyPotential: 0,
+        });
+      }
+      return mockJson({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <AnalyticsPage user={TEST_USER} privacyMode={true} onNavigateUnderReview={vi.fn()} />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+
+    expect(await screen.findByText('Netflix')).toBeInTheDocument();
+    expect(screen.queryByText(/42\.3%/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/73\.5%/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('••%').length).toBeGreaterThanOrEqual(3);
+  });
 });

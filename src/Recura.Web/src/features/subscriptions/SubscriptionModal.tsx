@@ -1619,26 +1619,26 @@ function SubscriptionModalBody({
                 {resolveApiError(activeMutation.error)}
               </p>
             ) : null}
-
-            {isEditing && subscription ? (
-              <>
-                <SubscriptionSharesSection
-                  subscriptionId={subscription.id}
-                  fullAmount={Number.parseFloat(amount) || subscription.amount}
-                  currency={currency.toUpperCase()}
-                  privacyMode={privacyMode}
-                />
-                <SubscriptionPriceHistorySection
-                  subscriptionId={subscription.id}
-                  subscriptionCurrency={currency.toUpperCase()}
-                  baseCurrency={defaultCurrency}
-                  defaultAmount={Number.parseFloat(amount) || subscription.amount}
-                  privacyMode={privacyMode}
-                />
-              </>
-            ) : null}
           </form>
         )}
+        {isEditing && subscription ? (
+          <div className="mt-6 space-y-6">
+            <SubscriptionSharesSection
+              subscriptionId={subscription.id}
+              fullAmount={Number.parseFloat(amount) || subscription.amount}
+              currency={currency.toUpperCase()}
+              privacyMode={privacyMode}
+            />
+            <SubscriptionPriceHistorySection
+              subscriptionId={subscription.id}
+              userTimezone={userTimezone}
+              subscriptionCurrency={currency.toUpperCase()}
+              baseCurrency={defaultCurrency}
+              defaultAmount={Number.parseFloat(amount) || subscription.amount}
+              privacyMode={privacyMode}
+            />
+          </div>
+        ) : null}
       </div>
 
       {isEditing || tab === 'form' ? (

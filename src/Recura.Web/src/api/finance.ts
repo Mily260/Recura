@@ -268,6 +268,7 @@ export function useUpdatePaymentRecordMutation() {
         queryKey: PRICE_HISTORY_QUERY_KEYS.subscription(variables.subscriptionId),
       });
       void queryClient.invalidateQueries({ queryKey: PRICE_HISTORY_QUERY_KEYS.changes });
+      void queryClient.invalidateQueries({ queryKey: ['settlements'] });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });

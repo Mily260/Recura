@@ -56,10 +56,11 @@ export function useForecastQuery(months = 12) {
   });
 }
 
-export function useCalendarFeedStatusQuery() {
+export function useCalendarFeedStatusQuery(enabled = true) {
   return useQuery({
     queryKey: CALENDAR_QUERY_KEYS.feed,
     queryFn: ({ signal }) => apiRequest<{ enabled: boolean }>('/api/v1/calendar/feed', { signal }),
+    enabled,
   });
 }
 

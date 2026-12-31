@@ -28,10 +28,11 @@ export const API_TOKEN_QUERY_KEYS = {
   all: ['auth', 'tokens'] as const,
 };
 
-export function useApiTokensQuery() {
+export function useApiTokensQuery(enabled = true) {
   return useQuery({
     queryKey: API_TOKEN_QUERY_KEYS.all,
     queryFn: ({ signal }) => apiRequest<ApiTokenItem[]>('/api/v1/auth/tokens', { signal }),
+    enabled,
     retry: false,
   });
 }

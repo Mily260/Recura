@@ -56,10 +56,11 @@ export function useDashboardQuery() {
   });
 }
 
-export function useSubscriptionsQuery(filters: SubscriptionFilters) {
+export function useSubscriptionsQuery(filters: SubscriptionFilters, enabled = true) {
   return useQuery({
     queryKey: CORE_QUERY_KEYS.subscriptionsFiltered(filters),
     queryFn: ({ signal }) => apiRequest<Subscription[]>(buildSubscriptionsUrl(filters), { signal }),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -208,10 +209,11 @@ export function useCatalogQuery(q: string, enabled: boolean) {
   });
 }
 
-export function useCategoriesQuery() {
+export function useCategoriesQuery(enabled = true) {
   return useQuery({
     queryKey: CORE_QUERY_KEYS.categories,
     queryFn: ({ signal }) => apiRequest<Category[]>('/api/v1/categories', { signal }),
+    enabled,
   });
 }
 
@@ -229,24 +231,7 @@ export function useCreateCategoryMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['budgets'] });
-    },
-  });
-}
-
-export function useUpdateCategoryMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: CategoryRequest }) =>
-      apiRequest<Category>(`/api/v1/categories/${id}`, {
-        method: 'PUT',
-        body: payload,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.categories });
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
-      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 }
@@ -264,14 +249,16 @@ export function useDeleteCategoryMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 }
 
-export function usePaymentMethodsQuery() {
+export function usePaymentMethodsQuery(enabled = true) {
   return useQuery({
     queryKey: CORE_QUERY_KEYS.paymentMethods,
     queryFn: ({ signal }) => apiRequest<PaymentMethod[]>('/api/v1/payment-methods', { signal }),
+    enabled,
   });
 }
 
@@ -282,23 +269,6 @@ export function useCreatePaymentMethodMutation() {
     mutationFn: (payload: PaymentMethodRequest) =>
       apiRequest<PaymentMethod>('/api/v1/payment-methods', {
         method: 'POST',
-        body: payload,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.paymentMethods });
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
-      void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
-    },
-  });
-}
-
-export function useUpdatePaymentMethodMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: PaymentMethodRequest }) =>
-      apiRequest<PaymentMethod>(`/api/v1/payment-methods/${id}`, {
-        method: 'PUT',
         body: payload,
       }),
     onSuccess: () => {

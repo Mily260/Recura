@@ -78,6 +78,9 @@ export function SubscriptionsPage({
     }
   }, [underReviewFocusTick]);
 
+  const hasActiveFilters =
+    statusFilter !== '' || categoryFilter !== '' || underReviewOnly || searchQuery.trim() !== '';
+
   const debouncedSearch = useDebouncedValue(searchQuery, 280);
   const categoriesQuery = useCategoriesQuery();
   const subscriptionsQuery = useSubscriptionsQuery({
@@ -86,7 +89,7 @@ export function SubscriptionsPage({
     underReview: underReviewOnly ? true : undefined,
     q: debouncedSearch,
   });
-  const allSubscriptionsQuery = useSubscriptionsQuery({});
+  const allSubscriptionsQuery = useSubscriptionsQuery({}, hasActiveFilters);
   const priceChangesQuery = usePriceChangesQuery();
   const deleteMutation = useDeleteSubscriptionMutation();
   const setReviewMutation = useSetSubscriptionReviewMutation();
@@ -102,18 +105,21 @@ export function SubscriptionsPage({
 
   const categories = categoriesQuery.data ?? [];
   const subscriptions = subscriptionsQuery.data ?? [];
+  const allSubscriptionsData = hasActiveFilters
+    ? allSubscriptionsQuery.data
+    : subscriptionsQuery.data;
   const underReviewTotalCount = useMemo(
     () =>
-      (allSubscriptionsQuery.data ?? []).filter(
+      (allSubscriptionsData ?? []).filter(
         (s) => s.isUnderReview && (s.status === 'Active' || s.status === 'Trial'),
       ).length,
-    [allSubscriptionsQuery.data],
+    [allSubscriptionsData],
   );
   const todayIso = getTodayDateInTimeZone(user.timezone);
-  const totalCount = allSubscriptionsQuery.data?.length ?? subscriptions.length;
+  const totalCount = hasActiveFilters
+    ? (allSubscriptionsQuery.data?.length ?? subscriptions.length)
+    : subscriptions.length;
   const hiddenLabel = t('privacy.hiddenValue');
-  const hasActiveFilters =
-    statusFilter !== '' || categoryFilter !== '' || underReviewOnly || searchQuery.trim() !== '';
 
   const clearFilters = () => {
     setStatusFilter('');

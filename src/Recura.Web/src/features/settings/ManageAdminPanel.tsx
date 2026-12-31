@@ -102,7 +102,7 @@ export function ManageAdminPanel({ user, isActive }: ManageAdminPanelProps) {
         aria-labelledby="admin-subtab-workers"
         hidden={subTab !== 'workers'}
       >
-        <AdminWorkersSection enabled={isActive && subTab === 'workers'} />
+        <AdminWorkersSection enabled={isActive && subTab === 'workers'} timezone={user.timezone} />
       </div>
 
       <div
@@ -111,7 +111,10 @@ export function ManageAdminPanel({ user, isActive }: ManageAdminPanelProps) {
         aria-labelledby="admin-subtab-logs"
         hidden={subTab !== 'logs'}
       >
-        <AdminNotificationLogsSection enabled={isActive && subTab === 'logs'} />
+        <AdminNotificationLogsSection
+          enabled={isActive && subTab === 'logs'}
+          timezone={user.timezone}
+        />
       </div>
 
       <div
@@ -121,7 +124,7 @@ export function ManageAdminPanel({ user, isActive }: ManageAdminPanelProps) {
         hidden={subTab !== 'sso'}
       >
         <div className="max-w-2xl">
-          <ManageOidcProviders />
+          <ManageOidcProviders enabled={isActive && subTab === 'sso'} />
         </div>
       </div>
     </div>

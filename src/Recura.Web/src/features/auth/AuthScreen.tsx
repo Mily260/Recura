@@ -26,6 +26,22 @@ const THEME_OPTIONS: ReadonlyArray<{
   { value: 'dark', labelKey: 'theme.dark', icon: Moon },
 ];
 
+function readResetTokenFromLocation(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  const hash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  if (hash) {
+    const fromHash = new URLSearchParams(hash).get('reset_token');
+    if (fromHash) {
+      return fromHash;
+    }
+  }
+  return new URLSearchParams(window.location.search).get('reset_token');
+}
+
 export function AuthScreen() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
@@ -52,36 +68,33 @@ export function AuthScreen() {
     return new URLSearchParams(window.location.search).get('oidc_error');
   });
   const oidcExchangedRef = useRef(false);
+  const [resetToken] = useState(readResetTokenFromLocation);
+  const [resetView, setResetView] = useState<'none' | 'forgot' | 'reset'>(
+    resetToken ? 'reset' : 'none',
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined' || oidcExchangedRef.current) {
+    if (typeof window === 'undefined') {
       return;
     }
     const params = new URLSearchParams(window.location.search);
     const code = params.get('oidc_code');
-    if (code) {
+    const hasResetInUrl =
+      params.has('reset_token') ||
+      new URLSearchParams(window.location.hash.replace(/^#/, '')).has('reset_token');
+
+    if (code && !oidcExchangedRef.current) {
       oidcExchangedRef.current = true;
       window.history.replaceState(null, '', window.location.pathname);
       oidcExchangeMutation.mutate(code, {
         onError: () => setOidcError('exchange_failed'),
       });
-    } else if (params.has('oidc_error')) {
+    } else if (params.has('oidc_error') || hasResetInUrl) {
       window.history.replaceState(null, '', window.location.pathname);
     }
   }, [oidcExchangeMutation]);
-  const [resetToken] = useState(() =>
-    typeof window === 'undefined'
-      ? null
-      : new URLSearchParams(window.location.search).get('reset_token'),
-  );
-  const [resetView, setResetView] = useState<'none' | 'forgot' | 'reset'>(
-    resetToken ? 'reset' : 'none',
-  );
 
   const leaveResetView = () => {
-    if (resetToken) {
-      window.history.replaceState(null, '', window.location.pathname);
-    }
     setResetView('none');
   };
 
@@ -480,7 +493,7 @@ export function AuthScreen() {
                       {oidcProviders.map((provider) => (
                         <a
                           key={provider.id}
-                          href={`/api/v1/auth/oidc/${provider.slug}/login`}
+                          href={`/api/v1/auth/oidc/${encodeURIComponent(provider.slug)}/login`}
                           className="ui-btn-secondary flex w-full items-center justify-center py-2.5 text-sm"
                         >
                           {t('auth.oidcSignInWith', { provider: provider.displayName })}

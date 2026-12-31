@@ -54,21 +54,13 @@ export function AdminConfirmDialog({
       return;
     }
 
-    if (open) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute('open', '');
-        }
-        cancelRef.current?.focus();
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') {
-        dialog.close();
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
       } else {
-        dialog.removeAttribute('open');
+        dialog.setAttribute('open', '');
       }
+      cancelRef.current?.focus();
     }
   }, [open]);
 

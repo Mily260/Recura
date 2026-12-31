@@ -11,9 +11,13 @@ import {
 } from '../../api/oidc';
 import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 
-export function ManageOidcProviders() {
+export interface ManageOidcProvidersProps {
+  enabled?: boolean;
+}
+
+export function ManageOidcProviders({ enabled = true }: ManageOidcProvidersProps) {
   const { t } = useTranslation();
-  const providersQuery = useAdminOidcProvidersQuery(true);
+  const providersQuery = useAdminOidcProvidersQuery(enabled);
   const createMutation = useCreateOidcProviderMutation();
   const updateMutation = useUpdateOidcProviderMutation();
   const deleteMutation = useDeleteOidcProviderMutation();
@@ -34,7 +38,7 @@ export function ManageOidcProviders() {
   const providers = providersQuery.data ?? [];
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const callbackPreview = slug.trim()
-    ? `${origin}/api/v1/auth/oidc/${slug.trim().toLowerCase()}/callback`
+    ? `${origin}/api/v1/auth/oidc/${encodeURIComponent(slug.trim().toLowerCase())}/callback`
     : `${origin}/api/v1/auth/oidc/<slug>/callback`;
 
   const resetForm = () => {
@@ -94,7 +98,9 @@ export function ManageOidcProviders() {
 
   const copyCallback = async (providerSlug: string) => {
     try {
-      await navigator.clipboard.writeText(`${origin}/api/v1/auth/oidc/${providerSlug}/callback`);
+      await navigator.clipboard.writeText(
+        `${origin}/api/v1/auth/oidc/${encodeURIComponent(providerSlug)}/callback`,
+      );
       setCopiedSlug(providerSlug);
     } catch {
       setCopiedSlug(null);

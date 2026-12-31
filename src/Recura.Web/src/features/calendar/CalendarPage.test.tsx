@@ -143,6 +143,10 @@ describe('CalendarPage and ManageCalendarFeed', () => {
     expect(await screen.findByRole('button', { name: 'Create new link' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Disable feed' }));
+    const confirmDisableBtn = screen.getByRole('button', {
+      name: 'Confirm disabling calendar feed',
+    });
+    fireEvent.click(confirmDisableBtn);
     await waitFor(() => expect(screen.queryByLabelText('Feed URL')).not.toBeInTheDocument());
   });
 });

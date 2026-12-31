@@ -16,9 +16,13 @@ const PAGE_SIZE = 25;
 
 export interface AdminNotificationLogsSectionProps {
   enabled: boolean;
+  timezone?: string;
 }
 
-export function AdminNotificationLogsSection({ enabled }: AdminNotificationLogsSectionProps) {
+export function AdminNotificationLogsSection({
+  enabled,
+  timezone,
+}: AdminNotificationLogsSectionProps) {
   const { t, i18n } = useTranslation();
 
   const [statusFilter, setStatusFilter] =
@@ -46,16 +50,24 @@ export function AdminNotificationLogsSection({ enabled }: AdminNotificationLogsS
   const triggerWorkerMutation = useAdminTriggerWorkerMutation();
   const purgeMutation = useAdminPurgeFailedNotificationLogsMutation();
 
-  const dateTimeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
+  const dateTimeFormatter = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat(i18n.language, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-      }),
-    [i18n.language],
-  );
+        timeZone: timezone || undefined,
+      });
+    } catch {
+      return new Intl.DateTimeFormat(i18n.language, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+  }, [i18n.language, timezone]);
 
   const totalCount = logsQuery.data?.totalCount ?? 0;
   const failedCount = logsQuery.data?.failedCount ?? 0;

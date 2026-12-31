@@ -69,28 +69,31 @@ export const NOTIFICATION_QUERY_KEYS = {
   summaryPreferences: ['notifications', 'summary-preferences'] as const,
 };
 
-export function useNotificationConfigQuery() {
+export function useNotificationConfigQuery(enabled = true) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.config,
     queryFn: ({ signal }) =>
       apiRequest<NotificationConfigResponse>('/api/v1/notifications/config', { signal }),
+    enabled,
     staleTime: 60_000,
   });
 }
 
-export function useNotificationChannelsQuery() {
+export function useNotificationChannelsQuery(enabled = true) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.channels,
     queryFn: ({ signal }) =>
       apiRequest<NotificationChannel[]>('/api/v1/notifications/channels', { signal }),
+    enabled,
   });
 }
 
-export function useNotificationLogsQuery() {
+export function useNotificationLogsQuery(enabled = true) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.logs,
     queryFn: ({ signal }) =>
       apiRequest<NotificationLog[]>('/api/v1/notifications/logs', { signal }),
+    enabled,
   });
 }
 
@@ -147,13 +150,14 @@ export function useTestNotificationChannelMutation() {
   });
 }
 
-export function useNotificationSummaryPreferencesQuery() {
+export function useNotificationSummaryPreferencesQuery(enabled = true) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.summaryPreferences,
     queryFn: ({ signal }) =>
       apiRequest<NotificationSummaryPreferences>('/api/v1/notifications/summary-preferences', {
         signal,
       }),
+    enabled,
   });
 }
 

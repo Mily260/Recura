@@ -484,7 +484,8 @@
       "monthlyLabel": "Monthly summary (1st of each month)",
       "monthlyHint": "Total spent, price increases, cancellation savings, and services under review for the previous month.",
       "yearlyLabel": "Yearly summary (January 1st)",
-      "yearlyHint": "Full year spending breakdown, top price hikes, cancellation savings, and heaviest upcoming months."
+      "yearlyHint": "Full year spending breakdown, top price hikes, cancellation savings, and heaviest upcoming months.",
+      "loadError": "Could not load summary preferences."
     }
   },
   "pwa": {
@@ -578,7 +579,12 @@
       "subtitle": "Subscribe to upcoming charges in Google Calendar, Apple Calendar or any iCal app. Anyone with the link can see your charges.",
       "enable": "Create feed link",
       "rotate": "Create new link",
+      "confirmRotate": "Confirm new link",
+      "confirmRotateAria": "Confirm creating a new calendar feed link",
       "disable": "Disable feed",
+      "confirmDisable": "Confirm disable",
+      "confirmDisableAria": "Confirm disabling calendar feed",
+      "dismiss": "Dismiss",
       "urlLabel": "Feed URL",
       "copy": "Copy",
       "copied": "Copied",
@@ -615,6 +621,7 @@
     "createdLabel": "New API token",
     "copy": "Copy",
     "copied": "Copied",
+    "dismiss": "Dismiss",
     "shownOnce": "Copy this token now — it will not be shown again.",
     "empty": "No active API tokens yet.",
     "lastUsed": "Last used {{date}}",

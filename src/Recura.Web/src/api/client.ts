@@ -27,7 +27,75 @@ export interface ApiRequestOptions {
   skipAuthRefresh?: boolean;
 }
 
+export function readJwtSubject(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length < 2) {
+    return null;
+  }
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload: unknown = JSON.parse(atob(padded));
+    if (typeof payload === 'object' && payload !== null && 'sub' in payload) {
+      return typeof payload.sub === 'string' && payload.sub.length > 0 ? payload.sub : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 let refreshPromise: Promise<boolean> | null = null;
+
+async function performRefresh(startAccess: string, startRefresh: string): Promise<boolean> {
+  const latest = getTokens();
+  if (!latest) {
+    return false;
+  }
+  if (latest.refreshToken !== startRefresh) {
+    // Another tab already rotated the token; only reuse it if it belongs to the same subject.
+    const startSub = readJwtSubject(startAccess);
+    const latestSub = readJwtSubject(latest.accessToken);
+    return startSub !== null && startSub === latestSub && latest.accessToken !== startAccess;
+  }
+
+  try {
+    const response = await fetch('/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken: startRefresh }),
+    });
+
+    if (!response.ok) {
+      // Only clear local session when the server explicitly rejects the same refresh token.
+      if (
+        (response.status === 400 || response.status === 401 || response.status === 403) &&
+        getTokens()?.refreshToken === startRefresh
+      ) {
+        clearTokens();
+      }
+      return false;
+    }
+
+    const data = (await response.json()) as AuthResponse;
+    // Guard against resurrecting a logged-out session or overwriting another user's login.
+    if (getTokens()?.refreshToken !== startRefresh) {
+      return false;
+    }
+
+    setTokens({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    });
+    return true;
+  } catch {
+    // Preserve tokens on transient network errors so the user can retry.
+    return false;
+  }
+}
 
 async function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) {
@@ -39,38 +107,20 @@ async function refreshAccessToken(): Promise<boolean> {
     return false;
   }
 
-  refreshPromise = (async () => {
-    try {
-      const response = await fetch('/api/v1/auth/refresh', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ refreshToken: tokens.refreshToken }),
-      });
-
-      if (!response.ok) {
-        // Only clear local session when the server explicitly rejects the refresh token.
-        if (response.status === 400 || response.status === 401 || response.status === 403) {
-          clearTokens();
-        }
-        return false;
-      }
-
-      const data = (await response.json()) as AuthResponse;
-      setTokens({
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-      });
-      return true;
-    } catch {
-      // Preserve tokens on transient network errors so the user can retry.
-      return false;
-    } finally {
-      refreshPromise = null;
+  const startAccess = tokens.accessToken;
+  const startRefresh = tokens.refreshToken;
+  const run = (): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      return navigator.locks.request('recura-auth-refresh', () =>
+        performRefresh(startAccess, startRefresh),
+      );
     }
-  })();
+    return performRefresh(startAccess, startRefresh);
+  };
+
+  refreshPromise = run().finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }

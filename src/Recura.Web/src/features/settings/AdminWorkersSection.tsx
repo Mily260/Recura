@@ -11,6 +11,7 @@ import { ApiError } from '../../api/client';
 
 export interface AdminWorkersSectionProps {
   enabled: boolean;
+  timezone?: string;
 }
 
 function formatDuration(durationMs: number | null): string {
@@ -19,7 +20,7 @@ function formatDuration(durationMs: number | null): string {
   return `${(durationMs / 1000).toFixed(2)} s`;
 }
 
-export function AdminWorkersSection({ enabled }: AdminWorkersSectionProps) {
+export function AdminWorkersSection({ enabled, timezone }: AdminWorkersSectionProps) {
   const { t, i18n } = useTranslation();
   const workersQuery = useAdminWorkersQuery(enabled);
   const triggerMutation = useAdminTriggerWorkerMutation();
@@ -32,17 +33,26 @@ export function AdminWorkersSection({ enabled }: AdminWorkersSectionProps) {
 
   const workers = useMemo(() => workersQuery.data?.workers ?? [], [workersQuery.data?.workers]);
 
-  const dateTimeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
+  const dateTimeFormatter = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat(i18n.language, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
-      }),
-    [i18n.language],
-  );
+        timeZone: timezone || undefined,
+      });
+    } catch {
+      return new Intl.DateTimeFormat(i18n.language, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    }
+  }, [i18n.language, timezone]);
 
   const combinedRuns = useMemo(() => {
     const all: AdminWorkerRun[] = [];

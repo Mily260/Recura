@@ -1,5 +1,5 @@
 import { Copy } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useApiTokensQuery,
@@ -10,9 +10,13 @@ import {
 import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 import { formatDateTimeUtc } from '../../utils/formatMoney';
 
-export function ManageApiTokens() {
+export interface ManageApiTokensProps {
+  isActive?: boolean;
+}
+
+export function ManageApiTokens({ isActive = true }: ManageApiTokensProps) {
   const { t, i18n } = useTranslation();
-  const tokensQuery = useApiTokensQuery();
+  const tokensQuery = useApiTokensQuery(isActive);
   const createMutation = useCreateApiTokenMutation();
   const revokeMutation = useRevokeApiTokenMutation();
 
@@ -22,6 +26,13 @@ export function ManageApiTokens() {
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isActive) {
+      setRevealedToken(null);
+      setCopied(false);
+    }
+  }, [isActive]);
 
   const tokens = tokensQuery.data ?? [];
 
@@ -88,6 +99,16 @@ export function ManageApiTokens() {
             <button type="button" onClick={() => void handleCopy()} className="ui-btn-secondary">
               <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               {copied ? t('apiTokens.copied') : t('apiTokens.copy')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRevealedToken(null);
+                setCopied(false);
+              }}
+              className="ui-btn-ghost"
+            >
+              {t('apiTokens.dismiss')}
             </button>
           </div>
           <p className="text-xs text-[var(--ui-text-muted)]">{t('apiTokens.shownOnce')}</p>

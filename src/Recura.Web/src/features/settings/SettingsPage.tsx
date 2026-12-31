@@ -115,7 +115,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
           >
             <div className="space-y-12">
               <ProfileSettings key={user.id} user={user} />
-              <ManageApiTokens />
+              <ManageApiTokens isActive={activeTab === 'profile'} />
             </div>
           </div>
           <div
@@ -124,7 +124,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-labelledby="settings-tab-notifications"
             hidden={activeTab !== 'notifications'}
           >
-            <ManageNotifications />
+            <ManageNotifications isActive={activeTab === 'notifications'} />
           </div>
           <div
             id="settings-panel-taxonomies"
@@ -132,7 +132,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
             aria-labelledby="settings-tab-taxonomies"
             hidden={activeTab !== 'taxonomies'}
           >
-            <ManageTaxonomies />
+            <ManageTaxonomies isActive={activeTab === 'taxonomies'} />
           </div>
           <div
             id="settings-panel-data"
@@ -142,7 +142,7 @@ export function SettingsPage({ user }: SettingsPageProps) {
           >
             <div className="space-y-12">
               <ManageDataPortability />
-              <ManageCalendarFeed />
+              <ManageCalendarFeed isActive={activeTab === 'data'} />
             </div>
           </div>
           {user.isAdmin ? (

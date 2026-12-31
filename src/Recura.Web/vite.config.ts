@@ -10,13 +10,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false,
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'theme-init.js'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
       workbox: {
         importScripts: ['/sw-push.js'],
         navigateFallbackDenylist: [/^\/api/, /^\/openapi/, /^\/catalog/],
         runtimeCaching: [
           {
-            // RegExpRoute tests url.href; check sameOrigin and pathname prefix explicitly.
+            // tsconfig.node.json excludes DOM URL types; check sameOrigin and URL prefix explicitly.
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin && /^https?:\/\/[^/]+\/catalog\/icons\//.test(String(url)),
             handler: 'CacheFirst',

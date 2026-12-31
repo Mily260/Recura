@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PaymentMethodType } from '../../api/coreTypes';
 import { useBudgetsQuery, useUpdateBudgetsMutation } from '../../api/finance';
@@ -15,30 +15,34 @@ import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 
 const PAYMENT_TYPES: PaymentMethodType[] = ['Card', 'BankAccount', 'PayPal', 'Other'];
 
-export function ManageTaxonomies() {
+export interface ManageTaxonomiesProps {
+  isActive?: boolean;
+}
+
+export function ManageTaxonomies({ isActive = true }: ManageTaxonomiesProps) {
   const { t } = useTranslation();
 
-  const categoriesQuery = useCategoriesQuery();
+  const categoriesQuery = useCategoriesQuery(isActive);
   const createCategoryMutation = useCreateCategoryMutation();
   const deleteCategoryMutation = useDeleteCategoryMutation();
 
-  const budgetsQuery = useBudgetsQuery();
+  const budgetsQuery = useBudgetsQuery(isActive);
   const updateBudgetsMutation = useUpdateBudgetsMutation();
 
-  const paymentMethodsQuery = usePaymentMethodsQuery();
+  const paymentMethodsQuery = usePaymentMethodsQuery(isActive);
   const createPaymentMethodMutation = useCreatePaymentMethodMutation();
   const deletePaymentMethodMutation = useDeletePaymentMethodMutation();
 
   const [overallBudgetInput, setOverallBudgetInput] = useState('');
   const [categoryBudgetsInput, setCategoryBudgetsInput] = useState<Record<string, string>>({});
-  const [budgetsInitialized, setBudgetsInitialized] = useState(false);
+  const lastBudgetSyncRef = useRef<number>(0);
   const [budgetFeedback, setBudgetFeedback] = useState<{
     kind: 'ok' | 'error';
     message: string;
   } | null>(null);
 
   useEffect(() => {
-    if (!budgetsInitialized && budgetsQuery.data) {
+    if (budgetsQuery.data && budgetsQuery.dataUpdatedAt !== lastBudgetSyncRef.current) {
       setOverallBudgetInput(
         budgetsQuery.data.overallMonthlyLimit !== null
           ? String(budgetsQuery.data.overallMonthlyLimit)
@@ -49,9 +53,9 @@ export function ManageTaxonomies() {
         map[cat.categoryId] = cat.monthlyLimit !== null ? String(cat.monthlyLimit) : '';
       }
       setCategoryBudgetsInput(map);
-      setBudgetsInitialized(true);
+      lastBudgetSyncRef.current = budgetsQuery.dataUpdatedAt;
     }
-  }, [budgetsInitialized, budgetsQuery.data]);
+  }, [budgetsQuery.data, budgetsQuery.dataUpdatedAt]);
 
   const [categoryName, setCategoryName] = useState('');
   const [categoryColor, setCategoryColor] = useState('#047857');

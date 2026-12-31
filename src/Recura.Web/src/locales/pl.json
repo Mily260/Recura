@@ -512,7 +512,8 @@
       "monthlyLabel": "Podsumowanie miesięczne (1. dnia miesiąca)",
       "monthlyHint": "Łączne wydatki, podwyżki cen, oszczędności z anulowanych usług i pozycje do rozważenia za poprzedni miesiąc.",
       "yearlyLabel": "Podsumowanie roczne (1 stycznia)",
-      "yearlyHint": "Raport za cały rok: wydatki, największe podwyżki, oszczędności z anulowań i mapa najcięższych miesięcy w nowym roku."
+      "yearlyHint": "Raport za cały rok: wydatki, największe podwyżki, oszczędności z anulowań i mapa najcięższych miesięcy w nowym roku.",
+      "loadError": "Nie udało się pobrać ustawień podsumowań."
     }
   },
   "pwa": {
@@ -608,7 +609,12 @@
       "subtitle": "Zasubskrybuj nadchodzące obciążenia w Kalendarzu Google, Apple lub dowolnej aplikacji iCal. Każdy, kto ma link, zobaczy Twoje obciążenia.",
       "enable": "Utwórz link do kanału",
       "rotate": "Utwórz nowy link",
+      "confirmRotate": "Potwierdź nowy link",
+      "confirmRotateAria": "Potwierdź utworzenie nowego linku kanału",
       "disable": "Wyłącz kanał",
+      "confirmDisable": "Potwierdź wyłączenie",
+      "confirmDisableAria": "Potwierdź wyłączenie kanału kalendarza",
+      "dismiss": "Ukryj",
       "urlLabel": "Adres kanału",
       "copy": "Kopiuj",
       "copied": "Skopiowano",
@@ -649,6 +655,7 @@
     "createdLabel": "Nowy token API",
     "copy": "Kopiuj",
     "copied": "Skopiowano",
+    "dismiss": "Ukryj",
     "shownOnce": "Skopiuj token teraz — nie zostanie pokazany ponownie.",
     "empty": "Brak aktywnych tokenów API.",
     "lastUsed": "Ostatnio użyty {{date}}",

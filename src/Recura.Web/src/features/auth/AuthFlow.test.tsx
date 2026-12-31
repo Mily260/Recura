@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { vi } from 'vitest';
 import type { UserProfile } from '../../api/authTypes';
+import { apiRequest } from '../../api/client';
 import { clearTokens, getTokens, setTokens } from '../../api/tokenStorage';
 import App from '../../App';
 import i18n from '../../i18n';
@@ -166,7 +167,7 @@ describe('Auth flow', () => {
     expect(screen.queryByRole('button', { name: 'Forgot your password?' })).not.toBeInTheDocument();
   });
 
-  it('resets the password from the e-mail link token', async () => {
+  it('resets the password from the e-mail link token and strips query and hash tokens on mount', async () => {
     window.history.replaceState(null, '', '/?reset_token=abc123');
     const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
       const url = String(input);
@@ -180,11 +181,14 @@ describe('Auth flow', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderApp();
+    const { unmount } = renderApp();
 
     fireEvent.change(await screen.findByLabelText('New password'), {
       target: { value: 'NewPassword123!' },
     });
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
 
     expect(await screen.findByText('Password changed. You can now sign in.')).toBeInTheDocument();
@@ -194,6 +198,26 @@ describe('Auth flow', () => {
     expect(JSON.parse(String((call?.[1] as RequestInit).body))).toEqual({
       token: 'abc123',
       newPassword: 'NewPassword123!',
+    });
+
+    unmount();
+    window.history.replaceState(null, '', '/#reset_token=hash-tok-99');
+    renderApp();
+
+    fireEvent.change(await screen.findByLabelText('New password'), {
+      target: { value: 'AnotherPass123!' },
+    });
+    expect(window.location.hash).toBe('');
+    expect(window.location.search).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    expect(await screen.findByText('Password changed. You can now sign in.')).toBeInTheDocument();
+    const hashCall = fetchMock.mock.calls.filter(
+      ([url]) => String(url) === '/api/v1/auth/reset-password',
+    )[1];
+    expect(JSON.parse(String((hashCall?.[1] as RequestInit).body))).toEqual({
+      token: 'hash-tok-99',
+      newPassword: 'AnotherPass123!',
     });
   });
 
@@ -512,5 +536,113 @@ describe('Auth flow', () => {
     clearTokens();
     expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
     expect(screen.queryByText('https://bob-safe.example/hook')).not.toBeInTheDocument();
+  });
+
+  it('does not resurrect logout or overwrite new session on stale in-flight refresh (success or 401)', async () => {
+    const makeJwt = (sub: string) => `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ sub }))}.sig`;
+
+    let resolveRefresh!: (value: Response) => void;
+    let firstMe = true;
+    const fetchMock = vi.fn().mockImplementation((input: string | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/dashboard') {
+        if (firstMe) {
+          firstMe = false;
+          return Promise.resolve(mockJsonResponse({ title: 'Unauthorized' }, 401));
+        }
+        return Promise.resolve(mockJsonResponse(emptyDashboard));
+      }
+      if (url === '/api/v1/auth/refresh') {
+        return new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        });
+      }
+      return Promise.resolve(mockJsonResponse({}, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // Case A: refresh succeeds after logout -> must not resurrect Alice's tokens.
+    setTokens({ accessToken: makeJwt('alice'), refreshToken: 'alice-refresh-1' });
+    const reqA = apiRequest('/api/v1/dashboard').catch(() => undefined);
+    await waitFor(() => expect(resolveRefresh).toBeDefined());
+    clearTokens();
+    resolveRefresh(
+      mockJsonResponse({
+        accessToken: makeJwt('alice'),
+        accessTokenExpiresAt: '2026-12-22T12:15:00Z',
+        refreshToken: 'alice-refresh-2',
+        refreshTokenExpiresAt: '2027-01-21T12:00:00Z',
+        user: sampleUser,
+      }),
+    );
+    await reqA;
+    expect(getTokens()).toBeNull();
+
+    // Case B: refresh returns 401 after Bob logged in -> must not clear Bob's tokens.
+    firstMe = true;
+    setTokens({ accessToken: makeJwt('alice'), refreshToken: 'alice-refresh-3' });
+    const reqB = apiRequest('/api/v1/dashboard').catch(() => undefined);
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(([u]) => String(u) === '/api/v1/auth/refresh').length,
+      ).toBe(2),
+    );
+    setTokens({ accessToken: makeJwt('bob'), refreshToken: 'bob-refresh-1' });
+    resolveRefresh(mockJsonResponse({ title: 'Unauthorized' }, 401));
+    await reqB;
+    expect(getTokens()).toEqual({
+      accessToken: makeJwt('bob'),
+      refreshToken: 'bob-refresh-1',
+    });
+  });
+
+  it('clears cached queries on cross-tab storage event switching directly to another user', async () => {
+    const makeJwt = (sub: string) => `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ sub }))}.sig`;
+    const aliceUser: UserProfile = {
+      ...sampleUser,
+      id: 'alice-id',
+      email: 'alice@example.com',
+    };
+    const bobUser: UserProfile = {
+      ...sampleUser,
+      id: 'bob-id',
+      email: 'bob@example.com',
+    };
+
+    const aliceJwt = makeJwt('alice-id');
+    const bobJwt = makeJwt('bob-id');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        const auth = new Headers(init?.headers).get('Authorization');
+        const isBob = auth === `Bearer ${bobJwt}`;
+        if (url === '/api/v1/auth/me') {
+          return mockJsonResponse(isBob ? bobUser : aliceUser);
+        }
+        if (url === '/api/v1/dashboard') {
+          return mockJsonResponse({
+            ...emptyDashboard,
+            activeSubscriptionsCount: isBob ? 99 : 1,
+          });
+        }
+        return stubCommonAuthenticatedRoutes(url) ?? mockJsonResponse({}, 404);
+      }),
+    );
+
+    setTokens({ accessToken: aliceJwt, refreshToken: 'alice-refresh' });
+    renderApp();
+
+    expect(await screen.findByText(/1 active/i)).toBeInTheDocument();
+
+    const nextRaw = JSON.stringify({ accessToken: bobJwt, refreshToken: 'bob-refresh' });
+    window.localStorage.setItem('recura.auth', nextRaw);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'recura.auth', newValue: nextRaw }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/1 active/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/99 active/i)).toBeInTheDocument();
+    });
   });
 });

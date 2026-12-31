@@ -1,19 +1,33 @@
 import { Copy } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useCalendarFeedStatusQuery,
   useCreateCalendarFeedMutation,
   useDeleteCalendarFeedMutation,
 } from '../../api/calendar';
+import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 
-export function ManageCalendarFeed() {
+export interface ManageCalendarFeedProps {
+  isActive?: boolean;
+}
+
+export function ManageCalendarFeed({ isActive = true }: ManageCalendarFeedProps) {
   const { t } = useTranslation();
-  const statusQuery = useCalendarFeedStatusQuery();
+  const statusQuery = useCalendarFeedStatusQuery(isActive);
   const createMutation = useCreateCalendarFeedMutation();
   const deleteMutation = useDeleteCalendarFeedMutation();
   const [revealedUrl, setRevealedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'rotate' | 'disable' | null>(null);
+
+  useEffect(() => {
+    if (!isActive) {
+      setRevealedUrl(null);
+      setCopied(false);
+      setConfirmAction(null);
+    }
+  }, [isActive]);
 
   const enabled = statusQuery.data?.enabled ?? false;
   const isBusy = createMutation.isPending || deleteMutation.isPending;
@@ -21,6 +35,7 @@ export function ManageCalendarFeed() {
   const handleCreate = () => {
     createMutation.mutate(undefined, {
       onSuccess: ({ url }) => {
+        setConfirmAction(null);
         setCopied(false);
         // The API returns a relative path when PUBLIC_BASE_URL is not configured.
         setRevealedUrl(url.startsWith('/') ? `${window.location.origin}${url}` : url);
@@ -29,7 +44,12 @@ export function ManageCalendarFeed() {
   };
 
   const handleDelete = () => {
-    deleteMutation.mutate(undefined, { onSuccess: () => setRevealedUrl(null) });
+    deleteMutation.mutate(undefined, {
+      onSuccess: () => {
+        setConfirmAction(null);
+        setRevealedUrl(null);
+      },
+    });
   };
 
   const handleCopy = async () => {
@@ -67,7 +87,7 @@ export function ManageCalendarFeed() {
           >
             {t('calendar.feed.urlLabel')}
           </label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               id="calendar-feed-url"
               readOnly
@@ -79,25 +99,56 @@ export function ManageCalendarFeed() {
               <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               {copied ? t('calendar.feed.copied') : t('calendar.feed.copy')}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRevealedUrl(null);
+                setCopied(false);
+              }}
+              className="ui-btn-ghost"
+            >
+              {t('calendar.feed.dismiss')}
+            </button>
           </div>
           <p className="text-xs text-[var(--ui-text-muted)]">{t('calendar.feed.shownOnce')}</p>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={isBusy} onClick={handleCreate} className="ui-btn-primary">
-          {enabled ? t('calendar.feed.rotate') : t('calendar.feed.enable')}
-        </button>
+      <div className="flex flex-wrap items-center gap-2">
         {enabled ? (
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={handleDelete}
-            className="ui-btn-secondary"
-          >
-            {t('calendar.feed.disable')}
+          <>
+            <ConfirmDeleteButton
+              itemName={t('calendar.feed.title')}
+              deleteLabel={t('calendar.feed.rotate')}
+              deleteAriaLabel={t('calendar.feed.rotate')}
+              confirmLabel={t('calendar.feed.confirmRotate')}
+              confirmAriaLabel={t('calendar.feed.confirmRotateAria')}
+              cancelLabel={t('taxonomies.cancelDelete')}
+              isConfirming={confirmAction === 'rotate'}
+              isPending={createMutation.isPending}
+              onStartConfirm={() => setConfirmAction('rotate')}
+              onCancel={() => setConfirmAction(null)}
+              onConfirm={handleCreate}
+            />
+            <ConfirmDeleteButton
+              itemName={t('calendar.feed.title')}
+              deleteLabel={t('calendar.feed.disable')}
+              deleteAriaLabel={t('calendar.feed.disable')}
+              confirmLabel={t('calendar.feed.confirmDisable')}
+              confirmAriaLabel={t('calendar.feed.confirmDisableAria')}
+              cancelLabel={t('taxonomies.cancelDelete')}
+              isConfirming={confirmAction === 'disable'}
+              isPending={deleteMutation.isPending}
+              onStartConfirm={() => setConfirmAction('disable')}
+              onCancel={() => setConfirmAction(null)}
+              onConfirm={handleDelete}
+            />
+          </>
+        ) : (
+          <button type="button" disabled={isBusy} onClick={handleCreate} className="ui-btn-primary">
+            {t('calendar.feed.enable')}
           </button>
-        ) : null}
+        )}
       </div>
     </section>
   );

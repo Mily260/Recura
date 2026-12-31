@@ -17,24 +17,35 @@ import {
   X,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLogoutMutation, useMeQuery, useUpdateProfileMutation } from './api/auth';
 import type { UserProfile } from './api/authTypes';
-import { isUnauthorizedError } from './api/client';
+import { isUnauthorizedError, readJwtSubject } from './api/client';
 import type { Subscription } from './api/coreTypes';
 import { useCategoriesQuery, usePaymentMethodsQuery } from './api/subscriptions';
 import { clearTokens, getTokens, subscribeTokens } from './api/tokenStorage';
 import { RecuraLogo } from './components/RecuraLogo';
-import { AnalyticsPage } from './features/analytics/AnalyticsPage';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { CalendarPage } from './features/calendar/CalendarPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
 import { SubscriptionsPage } from './features/subscriptions/SubscriptionsPage';
 import { usePwaStatus } from './hooks/usePwaStatus';
 import { useTheme, type ThemePreference } from './hooks/useTheme';
+
+const AnalyticsPage = lazy(() =>
+  import('./features/analytics/AnalyticsPage').then((mod) => ({ default: mod.AnalyticsPage })),
+);
+const CalendarPage = lazy(() =>
+  import('./features/calendar/CalendarPage').then((mod) => ({ default: mod.CalendarPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./features/settings/SettingsPage').then((mod) => ({ default: mod.SettingsPage })),
+);
+const SubscriptionModal = lazy(() =>
+  import('./features/subscriptions/SubscriptionModal').then((mod) => ({
+    default: mod.SubscriptionModal,
+  })),
+);
 
 const PRIVACY_MODE_STORAGE_KEY = 'recura.privacyMode';
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
@@ -253,6 +264,16 @@ function AuthenticatedShell({
     onChangeView('subscriptions');
   };
 
+  const pageFallback = (
+    <div
+      role="status"
+      aria-busy="true"
+      className="py-12 text-center text-sm text-[var(--ui-text-secondary)]"
+    >
+      {t('app.loadingSession')}
+    </div>
+  );
+
   const pageContent =
     activeView === 'overview' ? (
       <DashboardPage
@@ -271,36 +292,42 @@ function AuthenticatedShell({
         onAddSubscription={() => openAddModal('catalog')}
         onEditSubscription={openEditModal}
       />
-    ) : activeView === 'calendar' ? (
-      <CalendarPage user={user} privacyMode={privacyMode} />
-    ) : activeView === 'analytics' ? (
-      <AnalyticsPage
-        user={user}
-        privacyMode={privacyMode}
-        onNavigateUnderReview={handleNavigateUnderReview}
-      />
     ) : (
-      <SettingsPage user={user} />
+      <Suspense fallback={pageFallback}>
+        {activeView === 'calendar' ? (
+          <CalendarPage user={user} privacyMode={privacyMode} />
+        ) : activeView === 'analytics' ? (
+          <AnalyticsPage
+            user={user}
+            privacyMode={privacyMode}
+            onNavigateUnderReview={handleNavigateUnderReview}
+          />
+        ) : (
+          <SettingsPage user={user} />
+        )}
+      </Suspense>
     );
 
-  const modal = (
-    <SubscriptionModal
-      open={modalOpen}
-      initialTab={modalInitialTab}
-      userTimezone={user.timezone}
-      privacyMode={privacyMode}
-      onClose={() => {
-        setModalOpen(false);
-        setEditingSubscription(null);
-      }}
-      subscription={editingSubscription}
-      defaultCurrency={user.baseCurrency}
-      categories={categoriesQuery.data ?? []}
-      categoriesError={categoriesQuery.isError}
-      paymentMethods={paymentMethodsQuery.data ?? []}
-      paymentMethodsError={paymentMethodsQuery.isError}
-    />
-  );
+  const modal = modalOpen ? (
+    <Suspense fallback={null}>
+      <SubscriptionModal
+        open={modalOpen}
+        initialTab={modalInitialTab}
+        userTimezone={user.timezone}
+        privacyMode={privacyMode}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingSubscription(null);
+        }}
+        subscription={editingSubscription}
+        defaultCurrency={user.baseCurrency}
+        categories={categoriesQuery.data ?? []}
+        categoriesError={categoriesQuery.isError}
+        paymentMethods={paymentMethodsQuery.data ?? []}
+        paymentMethodsError={paymentMethodsQuery.isError}
+      />
+    </Suspense>
+  ) : null;
 
   if (isDesktop) {
     return (
@@ -662,14 +689,59 @@ export function App() {
   const queryClient = useQueryClient();
   const tokens = useSyncExternalStore(subscribeTokens, getTokens);
   const meQuery = useMeQuery(tokens !== null);
+  const sessionSubject = tokens ? readJwtSubject(tokens.accessToken) : null;
+  const prevSessionSubjectRef = useRef<string | null>(sessionSubject);
+  const prevUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    const isNonConfigQuery = (query: { queryKey: readonly unknown[] }) =>
+      !(query.queryKey[0] === 'auth' && query.queryKey[1] === 'config');
+
     if (tokens === null) {
+      prevSessionSubjectRef.current = null;
+      prevUserIdRef.current = null;
+      queryClient.removeQueries({ predicate: isNonConfigQuery });
+      return;
+    }
+
+    if (
+      prevSessionSubjectRef.current !== null &&
+      sessionSubject !== null &&
+      prevSessionSubjectRef.current !== sessionSubject
+    ) {
+      prevUserIdRef.current = null;
       queryClient.removeQueries({
-        predicate: (query) => !(query.queryKey[0] === 'auth' && query.queryKey[1] === 'config'),
+        predicate: (query) => isNonConfigQuery(query) && !query.isActive(),
+      });
+      void queryClient.resetQueries({
+        predicate: (query) => isNonConfigQuery(query) && query.isActive(),
       });
     }
-  }, [tokens, queryClient]);
+    if (sessionSubject !== null) {
+      prevSessionSubjectRef.current = sessionSubject;
+    }
+  }, [tokens, sessionSubject, queryClient]);
+
+  useEffect(() => {
+    const userId = meQuery.data?.id ?? null;
+    if (userId === null) {
+      return;
+    }
+    if (prevUserIdRef.current !== null && prevUserIdRef.current !== userId) {
+      const isOtherUserQuery = (query: { queryKey: readonly unknown[] }) =>
+        !(
+          query.queryKey[0] === 'auth' &&
+          (query.queryKey[1] === 'config' || query.queryKey[1] === 'me')
+        );
+      queryClient.removeQueries({
+        predicate: (query) => isOtherUserQuery(query) && !query.isActive(),
+      });
+      void queryClient.resetQueries({
+        predicate: (query) => isOtherUserQuery(query) && query.isActive(),
+      });
+    }
+    prevUserIdRef.current = userId;
+  }, [meQuery.data?.id, queryClient]);
 
   const [activeView, setActiveView] = useState<AppView>(() =>
     typeof window !== 'undefined' ? parseViewFromPath(window.location.pathname) : 'overview',
@@ -795,6 +867,7 @@ export function App() {
 
   return (
     <AuthenticatedShell
+      key={meQuery.data.id}
       user={meQuery.data}
       activeView={activeView}
       onChangeView={handleChangeView}

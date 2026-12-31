@@ -51,6 +51,10 @@ export function useImportDataMutation() {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.paymentMethods });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['price-history'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      void queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      void queryClient.invalidateQueries({ queryKey: ['payment-records'] });
     },
   });
 }

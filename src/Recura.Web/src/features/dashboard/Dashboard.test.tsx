@@ -361,6 +361,9 @@ describe('Dashboard & Subscriptions', () => {
     const addButton = await screen.findByRole('button', { name: 'Add subscription' });
     fireEvent.click(addButton);
 
+    await waitFor(() => {
+      expect(document.querySelector('dialog')).not.toBeNull();
+    });
     const dialog = document.querySelector('dialog');
     expect(dialog).not.toBeNull();
     expect(dialog).not.toHaveAttribute('role');

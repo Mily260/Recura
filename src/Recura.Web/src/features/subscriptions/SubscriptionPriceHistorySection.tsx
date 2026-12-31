@@ -14,11 +14,17 @@ import { useSubscriptionPriceHistoryQuery } from '../../api/priceHistory';
 import { ConfirmDeleteButton } from '../../components/ConfirmDeleteButton';
 import { MaskedMoney } from '../../components/MaskedMoney';
 import { PriceChangeBadge } from '../../components/PriceChangeBadge';
-import { formatDateOnly, formatMoney, formatShortDate } from '../../utils/formatMoney';
+import {
+  formatDateOnly,
+  formatMoney,
+  formatShortDate,
+  getTodayDateInTimeZone,
+} from '../../utils/formatMoney';
 
 export interface SubscriptionPriceHistorySectionProps {
   subscriptionId: string;
   privacyMode: boolean;
+  userTimezone?: string;
   subscriptionCurrency?: string;
   baseCurrency?: string;
   defaultAmount?: number;
@@ -32,6 +38,7 @@ const PAD_Y = 12;
 export function SubscriptionPriceHistorySection({
   subscriptionId,
   privacyMode,
+  userTimezone,
   subscriptionCurrency = 'PLN',
   baseCurrency = 'PLN',
   defaultAmount,
@@ -45,7 +52,7 @@ export function SubscriptionPriceHistorySection({
   const updateSettlementMutation = useUpdateSettlementMutation();
 
   const [addOpen, setAddOpen] = useState(false);
-  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newDate, setNewDate] = useState(() => getTodayDateInTimeZone(userTimezone));
   const [newAmountOrig, setNewAmountOrig] = useState(
     defaultAmount !== undefined ? String(defaultAmount) : '',
   );

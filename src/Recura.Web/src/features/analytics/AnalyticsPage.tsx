@@ -20,7 +20,12 @@ import {
 import type { UserProfile } from '../../api/authTypes';
 import { ApiError } from '../../api/client';
 import { MaskedMoney } from '../../components/MaskedMoney';
-import { formatDateOnly, formatPercent, getTodayDateInTimeZone } from '../../utils/formatMoney';
+import {
+  formatDateOnly,
+  formatMoney,
+  formatPercent,
+  getTodayDateInTimeZone,
+} from '../../utils/formatMoney';
 
 export interface AnalyticsPageProps {
   user: UserProfile;
@@ -31,15 +36,17 @@ export interface AnalyticsPageProps {
 function formatMonthLabel(yearMonth: string, locale: string): string {
   const [y, m] = yearMonth.split('-').map((n) => Number.parseInt(n, 10));
   if (!y || !m) return yearMonth;
-  return new Intl.DateTimeFormat(locale, { month: 'short' }).format(
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y, m - 1, 1)),
   );
 }
 
 function formatFullMonth(year: number, month: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
-    new Date(Date.UTC(year, month - 1, 1)),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 function MonthLoadBars({
@@ -142,6 +149,7 @@ export function AnalyticsPage({ user, privacyMode, onNavigateUnderReview }: Anal
   const sendMutation = useSendWrappedMutation();
 
   const hiddenLabel = t('privacy.hiddenValue');
+  const hiddenPercentLabel = t('privacy.hiddenPercent');
   const activeQuery = mode === 'Monthly' ? monthlyQuery : yearlyQuery;
   const monthly = monthlyQuery.data;
   const yearly = yearlyQuery.data;
@@ -384,7 +392,11 @@ export function AnalyticsPage({ user, privacyMode, onNavigateUnderReview }: Anal
                   ? t('analytics.kpi.annualizedRunRate', {
                       amount: privacyMode
                         ? hiddenLabel
-                        : `${yearly.cancelledAnnualizedSavings.toFixed(2)} ${baseCurrency}`,
+                        : formatMoney(
+                            yearly.cancelledAnnualizedSavings,
+                            baseCurrency,
+                            i18n.language,
+                          ),
                     })
                   : t('analytics.kpi.cancelledCount', { count: cancelledServices.length })}
               </p>
@@ -399,9 +411,22 @@ export function AnalyticsPage({ user, privacyMode, onNavigateUnderReview }: Anal
                 {priceIncreases.length}
               </dd>
               <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
-                {priceIncreases[0]
-                  ? `${priceIncreases[0].subscriptionName} (+${formatPercent(priceIncreases[0].percentChange, i18n.language, 1)})`
-                  : t('analytics.kpi.noPriceHikes')}
+                {priceIncreases[0] ? (
+                  <>
+                    {priceIncreases[0].subscriptionName} (
+                    {privacyMode ? (
+                      <>
+                        <span aria-hidden="true">••%</span>
+                        <span className="sr-only">{hiddenPercentLabel}</span>
+                      </>
+                    ) : (
+                      `+${formatPercent(priceIncreases[0].percentChange, i18n.language, 1)}`
+                    )}
+                    )
+                  </>
+                ) : (
+                  t('analytics.kpi.noPriceHikes')
+                )}
               </p>
             </div>
 
@@ -508,7 +533,14 @@ export function AnalyticsPage({ user, privacyMode, onNavigateUnderReview }: Anal
                         </p>
                       </div>
                       <span className="rounded-full bg-[var(--ui-danger-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ui-danger-text)] tabular-nums">
-                        +{formatPercent(item.percentChange, i18n.language, 1)}
+                        {privacyMode ? (
+                          <>
+                            <span aria-hidden="true">••%</span>
+                            <span className="sr-only">{hiddenPercentLabel}</span>
+                          </>
+                        ) : (
+                          `+${formatPercent(item.percentChange, i18n.language, 1)}`
+                        )}
                       </span>
                     </li>
                   ))}
@@ -596,7 +628,16 @@ export function AnalyticsPage({ user, privacyMode, onNavigateUnderReview }: Anal
                           privacyMode={privacyMode}
                           hiddenLabel={hiddenLabel}
                         />{' '}
-                        ({formatPercent(cat.percentage, i18n.language, 1)})
+                        (
+                        {privacyMode ? (
+                          <>
+                            <span aria-hidden="true">••%</span>
+                            <span className="sr-only">{hiddenPercentLabel}</span>
+                          </>
+                        ) : (
+                          formatPercent(cat.percentage, i18n.language, 1)
+                        )}
+                        )
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ui-raised)]">
