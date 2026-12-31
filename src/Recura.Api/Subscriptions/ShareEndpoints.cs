@@ -29,13 +29,15 @@ public static class ShareEndpoints
 
         apiV1.MapPut("/subscriptions/{id:guid}/shares", UpsertSharesAsync)
             .RequireAuthorization()
+            .RequireRateLimiting("shares")
             .WithName("UpsertSubscriptionShares")
             .WithTags("Subscriptions")
             .WithSummary("Replaces the cost-splitting participants for a subscription.")
             .Produces<SubscriptionSharesResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         apiV1.MapGet("/settlements", ListSettlementsAsync)
             .RequireAuthorization()
@@ -129,20 +131,6 @@ public static class ShareEndpoints
             });
         }
 
-        List<string> normalizedEmails = request.Shares
-            .Select(s => NormalizeEmail(s.ParticipantEmail))
-            .Where(e => e is not null)
-            .Select(e => e!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        Dictionary<string, Guid> linkedUsersByEmail = normalizedEmails.Count > 0
-            ? await dbContext.Users
-                .AsNoTracking()
-                .Where(u => normalizedEmails.Contains(u.Email))
-                .ToDictionaryAsync(u => u.Email, u => u.Id, StringComparer.OrdinalIgnoreCase, cancellationToken)
-            : [];
-
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
 
         dbContext.SubscriptionShares.RemoveRange(subscription.Shares);
@@ -151,16 +139,14 @@ public static class ShareEndpoints
         foreach (SubscriptionShareInput input in request.Shares)
         {
             string? email = NormalizeEmail(input.ParticipantEmail);
-            Guid? linkedUserId = email is not null && linkedUsersByEmail.TryGetValue(email, out Guid uid)
-                ? uid
-                : null;
 
+            // Do not look up or expose other users' IDs by email without a consent/invite flow.
             SubscriptionShare share = new()
             {
                 SubscriptionId = subscription.Id,
                 ParticipantName = input.ParticipantName.Trim(),
                 ParticipantEmail = email,
-                LinkedUserId = linkedUserId,
+                LinkedUserId = null,
                 SplitType = input.SplitType,
                 SplitValue = input.SplitType == ShareSplitType.Equal
                     ? 0m
@@ -205,13 +191,12 @@ public static class ShareEndpoints
             .Select(u => u.BaseCurrency)
             .FirstOrDefaultAsync(cancellationToken) ?? "PLN";
 
-        List<ShareSettlement> allUnpaid = await dbContext.ShareSettlements
+        IQueryable<ShareSettlement> unpaidQuery = dbContext.ShareSettlements
             .AsNoTracking()
-            .Where(s => s.UserId == userId && !s.IsPaid)
-            .ToListAsync(cancellationToken);
+            .Where(s => s.UserId == userId && !s.IsPaid);
 
-        decimal pendingTotal = allUnpaid.Sum(s => s.AmountBase);
-        int pendingCount = allUnpaid.Count;
+        decimal pendingTotal = await unpaidQuery.SumAsync(s => (decimal?)s.AmountBase, cancellationToken) ?? 0m;
+        int pendingCount = await unpaidQuery.CountAsync(cancellationToken);
 
         IQueryable<ShareSettlement> query = dbContext.ShareSettlements
             .AsNoTracking()
@@ -315,7 +300,7 @@ public static class ShareEndpoints
                 s.Id,
                 s.ParticipantName,
                 s.ParticipantEmail,
-                s.LinkedUserId,
+                null,
                 s.SplitType,
                 s.SplitValue,
                 s.IsActive,

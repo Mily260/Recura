@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Recura.Api.Auth;
 using Recura.Application.ExchangeRates;
 using Recura.Application.Payments;
@@ -277,7 +278,17 @@ public static class PaymentRecordEndpoints
             }
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Results.Problem(
+                title: "Duplicate payment record",
+                detail: "A payment record for this subscription and billing date already exists.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
 
         return TypedResults.Created(
             $"/api/v1/payment-records/{record.Id}",

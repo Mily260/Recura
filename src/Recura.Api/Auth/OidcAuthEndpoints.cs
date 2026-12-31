@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using Recura.Application.Auth;
 using Recura.Domain.Subscriptions;
 using Recura.Domain.Users;
@@ -13,6 +17,8 @@ public static partial class OidcAuthEndpoints
 {
     private const long MaxBodyBytes = 64 * 1024;
     private const string MobileCallbackBase = "recura://auth/callback";
+    private const string StateCookieName = "recura_oidc_state";
+    private const string StateCookiePath = "/api/v1/auth/oidc";
 
     public static RouteGroupBuilder MapOidcAuthEndpoints(this RouteGroupBuilder apiV1)
     {
@@ -92,8 +98,20 @@ public static partial class OidcAuthEndpoints
         string callbackUrl = BuildCallbackUrl(configuration, httpContext.Request, provider.Slug);
         try
         {
-            string authorizeUrl = await oidcFlow.BuildAuthorizeUrlAsync(provider, callbackUrl, cancellationToken, isMobile);
-            return Results.Redirect(authorizeUrl);
+            OidcAuthorizeRequest authorize = await oidcFlow.BuildAuthorizeUrlAsync(provider, callbackUrl, cancellationToken, isMobile);
+            if (!isMobile)
+            {
+                httpContext.Response.Cookies.Append(StateCookieName, authorize.State, new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = httpContext.Request.IsHttps,
+                    Path = StateCookiePath,
+                    MaxAge = TimeSpan.FromMinutes(10),
+                });
+            }
+
+            return Results.Redirect(authorize.AuthorizeUrl);
         }
 #pragma warning disable CA1031 // Provider discovery failure redirects back cleanly to the client.
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -109,6 +127,7 @@ public static partial class OidcAuthEndpoints
         string? code,
         string? state,
         string? error,
+        HttpContext httpContext,
         RecuraDbContext dbContext,
         OidcFlowService oidcFlow,
         IConfiguration configuration,
@@ -116,16 +135,34 @@ public static partial class OidcAuthEndpoints
         ILogger<OidcFlowService> logger,
         CancellationToken cancellationToken)
     {
+        string? stateCookie = httpContext.Request.Cookies[StateCookieName];
+        bool cookieMatchesState = !string.IsNullOrWhiteSpace(state) && StateCookieMatches(stateCookie, state);
+        if (stateCookie is not null)
+        {
+            httpContext.Response.Cookies.Delete(StateCookieName, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = httpContext.Request.IsHttps,
+                Path = StateCookiePath,
+            });
+        }
+
         if (!string.IsNullOrWhiteSpace(error))
         {
-            bool errorIsMobile = !string.IsNullOrWhiteSpace(state) &&
-                oidcFlow.TryConsumeState(state, out OidcPendingState? errorPending) &&
-                errorPending?.IsMobile == true;
-            return Results.Redirect(BuildClientRedirect(errorIsMobile, "oidc_error=denied"));
+            if (!string.IsNullOrWhiteSpace(state) &&
+                oidcFlow.TryConsumeState(state, p => p.IsMobile || cookieMatchesState, out OidcPendingState? errorPending) &&
+                errorPending is not null)
+            {
+                return Results.Redirect(BuildClientRedirect(errorPending.IsMobile, "oidc_error=denied"));
+            }
+
+            return Results.Redirect("/?oidc_error=invalid_state");
         }
 
         if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state) ||
-            !oidcFlow.TryConsumeState(state, out OidcPendingState? pending) || pending is null)
+            !oidcFlow.TryConsumeState(state, p => p.IsMobile || cookieMatchesState, out OidcPendingState? pending) ||
+            pending is null)
         {
             return Results.Redirect("/?oidc_error=invalid_state");
         }
@@ -177,60 +214,77 @@ public static partial class OidcAuthEndpoints
                 return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=email_missing"));
             }
 
+            if (!identity.EmailVerified)
+            {
+                return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=email_unverified"));
+            }
+
+            await using IDbContextTransaction? transaction = dbContext.Database.IsRelational()
+                ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+            await AuthEndpoints.AcquireUserAdminLockAsync(dbContext, cancellationToken);
+
             User? byEmail = await dbContext.Users
                 .FirstOrDefaultAsync(u => u.Email == identity.Email, cancellationToken);
 
-            if (byEmail is not null)
+            try
             {
-                if (!identity.EmailVerified)
+                if (byEmail is not null)
                 {
-                    return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=email_unverified"));
+                    user = byEmail;
+                    if (!user.IsAdmin && AuthEndpoints.IsConfiguredAdminEmail(configuration, user.Email))
+                    {
+                        user.IsAdmin = true;
+                        user.UpdatedAt = utcNow;
+                    }
+
+                    dbContext.UserExternalLogins.Add(new UserExternalLogin
+                    {
+                        UserId = user.Id,
+                        ProviderId = provider.Id,
+                        Subject = identity.Subject,
+                        Email = identity.Email,
+                        CreatedAt = utcNow,
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+                else
+                {
+                    if (!provider.AutoRegister)
+                    {
+                        return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=registration_disabled"));
+                    }
+
+                    bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
+                    user = new User
+                    {
+                        Email = identity.Email,
+                        PasswordHash = null,
+                        IsAdmin = isFirstUser || AuthEndpoints.IsConfiguredAdminEmail(configuration, identity.Email),
+                        CreatedAt = utcNow,
+                        UpdatedAt = utcNow,
+                    };
+                    dbContext.Users.Add(user);
+                    dbContext.Categories.AddRange(DefaultCategories.CreateForUser(user.Id, utcNow));
+                    dbContext.UserExternalLogins.Add(new UserExternalLogin
+                    {
+                        UserId = user.Id,
+                        ProviderId = provider.Id,
+                        Subject = identity.Subject,
+                        Email = identity.Email,
+                        CreatedAt = utcNow,
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
                 }
 
-                user = byEmail;
-                if (!user.IsAdmin && AuthEndpoints.IsConfiguredAdminEmail(configuration, user.Email))
+                if (transaction is not null)
                 {
-                    user.IsAdmin = true;
-                    user.UpdatedAt = utcNow;
+                    await transaction.CommitAsync(cancellationToken);
                 }
-
-                dbContext.UserExternalLogins.Add(new UserExternalLogin
-                {
-                    UserId = user.Id,
-                    ProviderId = provider.Id,
-                    Subject = identity.Subject,
-                    Email = identity.Email,
-                    CreatedAt = utcNow,
-                });
-                await dbContext.SaveChangesAsync(cancellationToken);
             }
-            else
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
-                if (!provider.AutoRegister)
-                {
-                    return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=registration_disabled"));
-                }
-
-                bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
-                user = new User
-                {
-                    Email = identity.Email,
-                    PasswordHash = null,
-                    IsAdmin = isFirstUser || AuthEndpoints.IsConfiguredAdminEmail(configuration, identity.Email),
-                    CreatedAt = utcNow,
-                    UpdatedAt = utcNow,
-                };
-                dbContext.Users.Add(user);
-                dbContext.Categories.AddRange(DefaultCategories.CreateForUser(user.Id, utcNow));
-                dbContext.UserExternalLogins.Add(new UserExternalLogin
-                {
-                    UserId = user.Id,
-                    ProviderId = provider.Id,
-                    Subject = identity.Subject,
-                    Email = identity.Email,
-                    CreatedAt = utcNow,
-                });
-                await dbContext.SaveChangesAsync(cancellationToken);
+                return Results.Redirect(BuildClientRedirect(isMobile, "oidc_error=account_conflict"));
             }
         }
 
@@ -271,6 +325,18 @@ public static partial class OidcAuthEndpoints
             user, request.DeviceName, dbContext, tokenService, timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(response);
+    }
+
+    private static bool StateCookieMatches(string? cookieValue, string state)
+    {
+        if (string.IsNullOrEmpty(cookieValue))
+        {
+            return false;
+        }
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(cookieValue),
+            Encoding.UTF8.GetBytes(state));
     }
 
     private static string BuildClientRedirect(bool isMobile, string query) =>

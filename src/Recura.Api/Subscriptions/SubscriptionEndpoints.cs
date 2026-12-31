@@ -496,12 +496,28 @@ public static class SubscriptionEndpoints
             return Results.Unauthorized();
         }
 
-        if (request.SubscriptionIds is null || request.SubscriptionIds.Count == 0)
+        if (request.SubscriptionIds is null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["subscriptionIds"] = ["SubscriptionIds is required."],
+            });
+        }
+
+        if (request.SubscriptionIds.Count > 500)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["subscriptionIds"] = ["At most 500 subscriptions can be updated at once."],
+            });
+        }
+
+        if (request.SubscriptionIds.Count == 0)
         {
             return TypedResults.Ok(new BulkSubscriptionActionResponse(0));
         }
 
-        HashSet<Guid> ids = [.. request.SubscriptionIds.Take(500)];
+        HashSet<Guid> ids = [.. request.SubscriptionIds];
         List<Subscription> targets = await dbContext.Subscriptions
             .Where(s => s.UserId == userId && s.DeletedAt == null && ids.Contains(s.Id))
             .ToListAsync(cancellationToken);
@@ -533,12 +549,28 @@ public static class SubscriptionEndpoints
             return Results.Unauthorized();
         }
 
-        if (request.SubscriptionIds is null || request.SubscriptionIds.Count == 0)
+        if (request.SubscriptionIds is null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["subscriptionIds"] = ["SubscriptionIds is required."],
+            });
+        }
+
+        if (request.SubscriptionIds.Count > 500)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["subscriptionIds"] = ["At most 500 subscriptions can be cancelled at once."],
+            });
+        }
+
+        if (request.SubscriptionIds.Count == 0)
         {
             return TypedResults.Ok(new BulkSubscriptionActionResponse(0));
         }
 
-        HashSet<Guid> ids = [.. request.SubscriptionIds.Take(500)];
+        HashSet<Guid> ids = [.. request.SubscriptionIds];
         List<Subscription> targets = await dbContext.Subscriptions
             .Where(s => s.UserId == userId &&
                         s.DeletedAt == null &&

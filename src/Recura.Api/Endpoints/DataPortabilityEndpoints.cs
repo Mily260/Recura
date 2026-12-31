@@ -23,19 +23,24 @@ public static class DataPortabilityEndpoints
             .RequireAuthorization();
 
         group.MapGet("/export/json", ExportJsonAsync)
+            .RequireRateLimiting("data-export")
             .WithName("ExportDataJson")
             .WithSummary("Exports the authenticated user's data backup as JSON without secrets.")
             .Produces<RecuraExportDocument>(StatusCodes.Status200OK, "application/json")
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapGet("/export/csv", ExportCsvAsync)
+            .RequireRateLimiting("data-export")
             .WithName("ExportDataCsv")
             .WithSummary("Exports subscriptions or payment history as RFC 4180 CSV with UTF-8 BOM.")
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/import", ImportJsonAsync)
+            .RequireAuthorization("JwtOnly")
             .RequireRateLimiting("data-import")
             .WithName("ImportDataJson")
             .WithSummary("Imports a Recura JSON backup in Merge or Replace mode.")
@@ -43,6 +48,7 @@ public static class DataPortabilityEndpoints
             .Produces<ImportDataResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 

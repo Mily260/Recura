@@ -75,12 +75,45 @@ public sealed class ApiTokenEndpointsTests
             TestAppFactory.JsonOptions);
         Assert.Equal(HttpStatusCode.Created, writeAttempt.StatusCode);
 
-        // Still cannot manage PATs themselves.
+        // Still cannot manage PATs, edit profile settings, or import backups.
         Assert.Equal(HttpStatusCode.Forbidden, (await patClient.GetAsync("/api/v1/auth/tokens")).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await patClient.PutAsJsonAsync(
+                "/api/v1/auth/me",
+                new UpdateProfileRequest("EUR", "UTC", "en", new TimeOnly(9, 0)),
+                TestAppFactory.JsonOptions)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await patClient.PostAsJsonAsync("/api/v1/data/import", new { }, TestAppFactory.JsonOptions)).StatusCode);
 
         // After expiry -> 401.
         time.Advance(TimeSpan.FromDays(2));
         Assert.Equal(HttpStatusCode.Unauthorized, (await patClient.GetAsync("/api/v1/dashboard")).StatusCode);
+
+        // Re-authenticate (original 15m JWT also expired) and verify the expired PAT does not consume the 50-token cap.
+        HttpResponseMessage relogin = await anon.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest("pat-rw@example.com", "StrongPass123!"),
+            TestAppFactory.JsonOptions);
+        relogin.EnsureSuccessStatusCode();
+        AuthResponse freshAuth = (await relogin.Content.ReadFromJsonAsync<AuthResponse>(TestAppFactory.JsonOptions))!;
+        using HttpClient freshJwtClient = TestAppFactory.CreateAuthenticatedClient(factory, freshAuth.AccessToken);
+
+        for (int i = 0; i < 50; i++)
+        {
+            HttpResponseMessage resp = await freshJwtClient.PostAsJsonAsync(
+                "/api/v1/auth/tokens",
+                new CreateApiTokenRequest($"Tok-{i}", ApiTokenScope.ReadOnly, ExpiresInDays: 10),
+                TestAppFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        }
+
+        HttpResponseMessage overLimit = await freshJwtClient.PostAsJsonAsync(
+            "/api/v1/auth/tokens",
+            new CreateApiTokenRequest("Tok-51", ApiTokenScope.ReadOnly, ExpiresInDays: 10),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, overLimit.StatusCode);
     }
 
     private sealed class MutableTimeProvider(DateTimeOffset start) : TimeProvider

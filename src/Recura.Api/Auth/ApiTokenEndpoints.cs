@@ -88,8 +88,9 @@ public static class ApiTokenEndpoints
             return Results.ValidationProblem(validation.ToDictionary());
         }
 
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
         int activeCount = await dbContext.ApiTokens
-            .CountAsync(t => t.UserId == userId && t.RevokedAt == null, cancellationToken);
+            .CountAsync(t => t.UserId == userId && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow), cancellationToken);
         if (activeCount >= MaxActiveTokensPerUser)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -98,7 +99,6 @@ public static class ApiTokenEndpoints
             });
         }
 
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
         string rawToken = $"{ApiTokenAuthenticationHandler.TokenPrefix}{WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32))}";
         ApiToken entity = new()
         {

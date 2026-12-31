@@ -135,6 +135,10 @@ public sealed partial class AdminEndpointsTests
             TestAppFactory.JsonOptions);
         Assert.Equal(HttpStatusCode.Conflict, demotePinned.StatusCode);
 
+        // Alice (now admin) also cannot delete ADMIN_EMAIL pinned account.
+        HttpResponseMessage deletePinned = await aliceAdminClient.DeleteAsync($"/api/v1/admin/users/{admin.User.Id}");
+        Assert.Equal(HttpStatusCode.Conflict, deletePinned.StatusCode);
+
         // Revoke Alice's sessions including PATs.
         HttpResponseMessage revokeResp = await adminClient.PostAsJsonAsync(
             $"/api/v1/admin/users/{created.User.Id}/revoke-sessions",
@@ -195,6 +199,7 @@ public sealed partial class AdminEndpointsTests
         Assert.Equal("invited@example.com", sent.to);
         Assert.Contains("zaproszenie", sent.subject, StringComparison.OrdinalIgnoreCase);
 
+        Assert.Contains("/#reset_token=", sent.body, StringComparison.Ordinal);
         Match tokenMatch = ResetTokenRegex().Match(sent.body);
         Assert.True(tokenMatch.Success);
 
@@ -302,6 +307,31 @@ public sealed partial class AdminEndpointsTests
         Assert.NotNull(notifWorker.LastRun);
         Assert.Equal(WorkerRunStatus.Failed, notifWorker.LastRun.Status);
         Assert.Contains("restart", notifWorker.LastRun.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        // Slow worker history must not be evicted when a high-frequency worker has more recent runs.
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            RecuraDbContext db = scope.ServiceProvider.GetRequiredService<RecuraDbContext>();
+            DateTimeOffset baseTime = DateTimeOffset.UtcNow;
+            for (int i = 0; i < 10; i++)
+            {
+                db.WorkerRuns.Add(new WorkerRun
+                {
+                    WorkerName = WorkerNames.Notification,
+                    TriggerSource = WorkerTriggerSource.Scheduled,
+                    Status = WorkerRunStatus.Succeeded,
+                    StartedAt = baseTime.AddSeconds(i),
+                    CompletedAt = baseTime.AddSeconds(i + 1),
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        AdminWorkersResponse perWorker = (await adminClient.GetFromJsonAsync<AdminWorkersResponse>(
+            "/api/v1/admin/workers?historyLimit=2",
+            TestAppFactory.JsonOptions))!;
+        Assert.NotEmpty(Assert.Single(perWorker.Workers, w => w.Name == WorkerNames.ExchangeRateSync).RecentRuns);
+        Assert.NotEmpty(Assert.Single(perWorker.Workers, w => w.Name == WorkerNames.BillingCycle).RecentRuns);
     }
 
     [Fact]
@@ -387,7 +417,7 @@ public sealed partial class AdminEndpointsTests
         Assert.Contains(afterPurge.Items, l => l.Status == NotificationDeliveryStatus.Sent);
     }
 
-    [GeneratedRegex(@"reset_token=([A-Za-z0-9_-]+)")]
+    [GeneratedRegex(@"#reset_token=([A-Za-z0-9_-]+)")]
     private static partial Regex ResetTokenRegex();
 
     private sealed class RecordingEmailSender : IEmailSender

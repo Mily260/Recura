@@ -31,6 +31,8 @@ public sealed class Argon2PasswordHasherTests
     [InlineData("$bcrypt$v=19$m=19456,t=3,p=1$AAAA$BBBB")]
     [InlineData("$argon2id$v=19$m=abc,t=3,p=1$AAAA$BBBB")]
     [InlineData("$argon2id$v=19$m=19456,t=3,p=1$!!!$BBBB")]
+    [InlineData("$argon2id$v=19$m=524288,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
+    [InlineData("$argon2id$v=19$m=19456,t=99,p=1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     public void VerifyReturnsFalseForMalformedHash(string malformedHash)
     {
         Assert.False(_hasher.Verify("StrongPass123!", malformedHash));

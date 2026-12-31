@@ -19,8 +19,16 @@ public sealed class Argon2PasswordHasher : IPasswordHasher
     private const int MemorySizeKb = 19456;
     private const int Iterations = 3;
     private const int DegreeOfParallelism = 1;
+    private const int MinMemorySizeKb = 8192;
+    private const int MaxMemorySizeKb = 131072;
+    private const int MaxIterations = 10;
+    private const int MaxParallelism = 16;
     private const string AlgorithmPrefix = "argon2id";
     private const string VersionSegment = "v=19";
+
+    // Cap concurrent Argon2id allocations (~19 MiB each) so bursts cannot OOM the container.
+    private static readonly SemaphoreSlim HashConcurrencyGate =
+        new(Math.Max(2, Environment.ProcessorCount), Math.Max(2, Environment.ProcessorCount));
 
     public string Hash(string password)
     {
@@ -67,7 +75,7 @@ public sealed class Argon2PasswordHasher : IPasswordHasher
             return false;
         }
 
-        if (salt.Length == 0 || expectedHash.Length == 0)
+        if (salt.Length is < 8 or > 64 || expectedHash.Length is < 16 or > 128)
         {
             return false;
         }
@@ -84,15 +92,23 @@ public sealed class Argon2PasswordHasher : IPasswordHasher
         int parallelism,
         int hashSize)
     {
-        using Argon2id argon2 = new(Encoding.UTF8.GetBytes(password))
+        HashConcurrencyGate.Wait();
+        try
         {
-            Salt = salt,
-            MemorySize = memorySizeKb,
-            Iterations = iterations,
-            DegreeOfParallelism = parallelism,
-        };
+            using Argon2id argon2 = new(Encoding.UTF8.GetBytes(password))
+            {
+                Salt = salt,
+                MemorySize = memorySizeKb,
+                Iterations = iterations,
+                DegreeOfParallelism = parallelism,
+            };
 
-        return argon2.GetBytes(hashSize);
+            return argon2.GetBytes(hashSize);
+        }
+        finally
+        {
+            HashConcurrencyGate.Release();
+        }
     }
 
     private static bool TryParseParameters(
@@ -112,11 +128,11 @@ public sealed class Argon2PasswordHasher : IPasswordHasher
         }
 
         return TryParseParam(parameters[0], "m=", out memorySizeKb) &&
-               memorySizeKb > 0 &&
+               memorySizeKb is >= MinMemorySizeKb and <= MaxMemorySizeKb &&
                TryParseParam(parameters[1], "t=", out iterations) &&
-               iterations > 0 &&
+               iterations is >= 1 and <= MaxIterations &&
                TryParseParam(parameters[2], "p=", out parallelism) &&
-               parallelism > 0;
+               parallelism is >= 1 and <= MaxParallelism;
     }
 
     private static bool TryParseParam(string token, string prefix, out int value)

@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
 using Recura.Application.Auth;
 using Recura.Domain.Subscriptions;
@@ -17,6 +19,9 @@ namespace Recura.Api.Auth;
 public static class AuthEndpoints
 {
     private const long MaxAuthBodyBytes = 64 * 1024;
+    private const int MaxFailedLoginsPerAccount = 10;
+    private static readonly TimeSpan LoginAccountWindow = TimeSpan.FromSeconds(60);
+    private static readonly Lock LoginLimitLock = new();
     private const string DummyPasswordHash =
         "$argon2id$v=19$m=19456,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
@@ -80,12 +85,13 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPut("/me", UpdateMeAsync)
-            .RequireAuthorization()
+            .RequireAuthorization("JwtOnly")
             .WithName("UpdateCurrentUser")
             .WithSummary("Updates the authenticated user's profile preferences.")
             .Produces<UserProfileResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         return apiV1;
     }
@@ -125,6 +131,14 @@ public static class AuthEndpoints
         }
 
         string email = NormalizeEmail(request.Email);
+        string passwordHash = passwordHasher.Hash(request.Password);
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+
+        await using IDbContextTransaction? transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await AcquireUserAdminLockAsync(dbContext, cancellationToken);
+
         bool exists = await dbContext.Users
             .AnyAsync(u => u.Email == email, cancellationToken);
 
@@ -136,13 +150,12 @@ public static class AuthEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
         bool isFirstUser = !await dbContext.Users.AnyAsync(cancellationToken);
         bool matchesAdminEmail = IsConfiguredAdminEmail(configuration, email);
         User user = new()
         {
             Email = email,
-            PasswordHash = passwordHasher.Hash(request.Password),
+            PasswordHash = passwordHash,
             IsAdmin = isFirstUser || matchesAdminEmail,
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
@@ -154,6 +167,10 @@ public static class AuthEndpoints
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
@@ -169,9 +186,11 @@ public static class AuthEndpoints
     private static async Task<IResult> LoginAsync(
         LoginRequest request,
         IValidator<LoginRequest> validator,
+        HttpContext httpContext,
         RecuraDbContext dbContext,
         IPasswordHasher passwordHasher,
         JwtTokenService tokenService,
+        IMemoryCache cache,
         TimeProvider timeProvider,
         IConfiguration configuration,
         CancellationToken cancellationToken)
@@ -183,6 +202,17 @@ public static class AuthEndpoints
         }
 
         string email = NormalizeEmail(request.Email);
+        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        string limitKey = $"login:fail:{JwtTokenService.HashRefreshToken(email)}";
+        if (IsAccountRateLimited(cache, limitKey, utcNow, out int retryAfterSeconds))
+        {
+            httpContext.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            return Results.Problem(
+                title: "Too many login attempts",
+                detail: "Too many failed login attempts for this account. Please try again later.",
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
         User? user = await dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
@@ -190,6 +220,7 @@ public static class AuthEndpoints
         {
             // Equalize Argon2id work to prevent account-existence timing side channel.
             _ = passwordHasher.Verify(request.Password, DummyPasswordHash);
+            RecordFailedLogin(cache, limitKey, utcNow);
             return Results.Problem(
                 title: "Invalid credentials",
                 detail: "Email or password is incorrect.",
@@ -198,13 +229,14 @@ public static class AuthEndpoints
 
         if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
+            RecordFailedLogin(cache, limitKey, utcNow);
             return Results.Problem(
                 title: "Invalid credentials",
                 detail: "Email or password is incorrect.",
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        DateTimeOffset utcNow = timeProvider.GetUtcNow();
+        ClearFailedLogins(cache, limitKey);
         if (!user.IsAdmin && IsConfiguredAdminEmail(configuration, user.Email))
         {
             user.IsAdmin = true;
@@ -447,6 +479,63 @@ public static class AuthEndpoints
         return !string.IsNullOrWhiteSpace(configured) &&
                string.Equals(configured.Trim(), normalizedEmail, StringComparison.OrdinalIgnoreCase);
     }
+
+    internal static Task AcquireUserAdminLockAsync(RecuraDbContext dbContext, CancellationToken cancellationToken) =>
+        dbContext.Database.IsNpgsql()
+            ? dbContext.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(724091001)",
+                cancellationToken)
+            : Task.CompletedTask;
+
+    private static bool IsAccountRateLimited(
+        IMemoryCache cache,
+        string key,
+        DateTimeOffset utcNow,
+        out int retryAfterSeconds)
+    {
+        lock (LoginLimitLock)
+        {
+            if (cache.TryGetValue(key, out FailedLoginWindow? entry) &&
+                entry is not null &&
+                entry.WindowEndsAt > utcNow &&
+                entry.Count >= MaxFailedLoginsPerAccount)
+            {
+                retryAfterSeconds = Math.Max(1, (int)Math.Ceiling((entry.WindowEndsAt - utcNow).TotalSeconds));
+                return true;
+            }
+        }
+
+        retryAfterSeconds = 0;
+        return false;
+    }
+
+    private static void RecordFailedLogin(IMemoryCache cache, string key, DateTimeOffset utcNow)
+    {
+        lock (LoginLimitLock)
+        {
+            FailedLoginWindow updated = cache.TryGetValue(key, out FailedLoginWindow? existing) &&
+                                        existing is not null &&
+                                        existing.WindowEndsAt > utcNow
+                ? existing with { Count = existing.Count + 1 }
+                : new FailedLoginWindow(1, utcNow.Add(LoginAccountWindow));
+
+            TimeSpan ttl = updated.WindowEndsAt - utcNow;
+            if (ttl > TimeSpan.Zero)
+            {
+                cache.Set(key, updated, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl, Size = 1 });
+            }
+        }
+    }
+
+    private static void ClearFailedLogins(IMemoryCache cache, string key)
+    {
+        lock (LoginLimitLock)
+        {
+            cache.Remove(key);
+        }
+    }
+
+    private sealed record FailedLoginWindow(int Count, DateTimeOffset WindowEndsAt);
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 

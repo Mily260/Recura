@@ -82,7 +82,8 @@ public sealed class OidcEndpointsTests
         using RSA rsa = RSA.Create(2048);
         FakeIdpHandler idp = new(rsa, "https://idp.example.test", "recura-web");
 
-        using WebApplicationFactory<Program> factory = TestAppFactory.Create()
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create(
+                extraConfig: new Dictionary<string, string?> { ["RateLimiting:AuthPermitLimit"] = "100" })
             .WithWebHostBuilder(builder =>
                 builder.ConfigureServices(services =>
                 {
@@ -155,6 +156,84 @@ public sealed class OidcEndpointsTests
             $"/api/v1/auth/oidc/pocket-id/callback?error=access_denied&state={Uri.EscapeDataString(mobileErrState)}");
         Assert.Equal(HttpStatusCode.Redirect, mobileErrCallback.StatusCode);
         Assert.Equal("recura://auth/callback?oidc_error=denied", mobileErrCallback.Headers.Location!.ToString());
+
+        // 5. Unverified email during auto-registration is rejected (no admin escalation / squatting).
+        idp.NextSubject = "sub-unverified-new";
+        idp.NextEmail = "brandnew-unverified@example.com";
+        idp.NextEmailVerified = false;
+        string unverifiedNewRedirect = await StartAndCallbackAsync(anon, idp, "pocket-id");
+        Assert.Contains("oidc_error=email_unverified", unverifiedNewRedirect, StringComparison.Ordinal);
+
+        // 6. Web callback without matching state cookie fails (Login CSRF) without consuming victim's state.
+        using HttpClient noCookieClient = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        });
+        HttpResponseMessage victimStart = await anon.GetAsync("/api/v1/auth/oidc/pocket-id/login");
+        Uri victimAuthorize = victimStart.Headers.Location!;
+        Dictionary<string, Microsoft.Extensions.Primitives.StringValues> victimQuery = QueryHelpers.ParseQuery(victimAuthorize.Query);
+        idp.LastNonce = victimQuery["nonce"].ToString();
+        string victimState = victimQuery["state"].ToString();
+        idp.NextSubject = "sub-csrf-check";
+        idp.NextEmail = "csrf-ok@example.com";
+        idp.NextEmailVerified = true;
+
+        HttpResponseMessage csrfAttempt = await noCookieClient.GetAsync(
+            $"/api/v1/auth/oidc/pocket-id/callback?code=auth-code-123&state={Uri.EscapeDataString(victimState)}");
+        Assert.Contains("oidc_error=invalid_state", csrfAttempt.Headers.Location!.ToString(), StringComparison.Ordinal);
+
+        // Victim's own session with the cookie still completes and only one concurrent exchange succeeds.
+        HttpResponseMessage victimCallback = await anon.GetAsync(
+            $"/api/v1/auth/oidc/pocket-id/callback?code=auth-code-123&state={Uri.EscapeDataString(victimState)}");
+        string victimLoc = victimCallback.Headers.Location!.ToString();
+        string exchangeCode = QueryHelpers.ParseQuery(victimLoc[(victimLoc.IndexOf('?', StringComparison.Ordinal) + 1)..])["oidc_code"].ToString();
+        Task<HttpResponseMessage>[] exchangeCalls =
+        [
+            anon.PostAsJsonAsync("/api/v1/auth/oidc/exchange", new OidcExchangeRequest(exchangeCode), TestAppFactory.JsonOptions),
+            anon.PostAsJsonAsync("/api/v1/auth/oidc/exchange", new OidcExchangeRequest(exchangeCode), TestAppFactory.JsonOptions),
+        ];
+        HttpResponseMessage[] exchangeResults = await Task.WhenAll(exchangeCalls);
+        Assert.Single(exchangeResults, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Single(exchangeResults, r => r.StatusCode == HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task DiscoveryValidationRejectsIssuerMismatchAndInsecureEndpointsAndValidatorBlocksMetadataIps()
+    {
+        UpsertOidcProviderRequestValidator validator = new();
+        Assert.False((await validator.ValidateAsync(new UpsertOidcProviderRequest("bad", "Bad", "https://169.254.169.254", "c", null))).IsValid);
+        Assert.False((await validator.ValidateAsync(new UpsertOidcProviderRequest("bad", "Bad", "https://100.100.100.200", "c", null))).IsValid);
+        Assert.False((await validator.ValidateAsync(new UpsertOidcProviderRequest("bad", "Bad", "http://example.com", "c", null))).IsValid);
+        Assert.False((await validator.ValidateAsync(new UpsertOidcProviderRequest("bad", "Bad", "https://user:pass@idp.example.test", "c", null))).IsValid);
+
+        using RSA rsa = RSA.Create(2048);
+        FakeIdpHandler idp = new(rsa, "https://idp.example.test", "recura-web")
+        {
+            DiscoveryIssuerOverride = "https://evil.example.test",
+        };
+        using WebApplicationFactory<Program> factory = TestAppFactory.Create()
+            .WithWebHostBuilder(builder =>
+                builder.ConfigureServices(services =>
+                    services.AddHttpClient(OidcFlowService.HttpClientName)
+                        .ConfigurePrimaryHttpMessageHandler(() => idp)));
+        using HttpClient anon = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        AuthResponse admin = await TestAppFactory.RegisterUserAsync(anon, "oidc-sec@example.com");
+        using HttpClient adminClient = TestAppFactory.CreateAuthenticatedClient(factory, admin.AccessToken);
+
+        await adminClient.PostAsJsonAsync(
+            "/api/v1/admin/oidc/providers",
+            new UpsertOidcProviderRequest("bad-iss", "Bad Iss", "https://idp.example.test", "recura-web", "secret"),
+            TestAppFactory.JsonOptions);
+
+        HttpResponseMessage mismatchStart = await anon.GetAsync("/api/v1/auth/oidc/bad-iss/login");
+        Assert.Contains("oidc_error=provider_error", mismatchStart.Headers.Location!.ToString(), StringComparison.Ordinal);
+
+        // Non-HTTPS token endpoint must be rejected for an HTTPS issuer.
+        idp.DiscoveryIssuerOverride = null;
+        idp.TokenEndpointOverride = "http://idp.example.test/token";
+        HttpResponseMessage httpTokenStart = await anon.GetAsync("/api/v1/auth/oidc/bad-iss/login");
+        Assert.Contains("oidc_error=provider_error", httpTokenStart.Headers.Location!.ToString(), StringComparison.Ordinal);
     }
 
     private static async Task<string> StartAndCallbackAsync(HttpClient anon, FakeIdpHandler idp, string slug, string? client = null)
@@ -198,6 +277,8 @@ public sealed class OidcEndpointsTests
         public string NextEmail { get; set; } = "user@example.com";
         public bool NextEmailVerified { get; set; } = true;
         public string LastNonce { get; set; } = string.Empty;
+        public string? DiscoveryIssuerOverride { get; set; }
+        public string? TokenEndpointOverride { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -206,9 +287,9 @@ public sealed class OidcEndpointsTests
             {
                 return JsonOk(new
                 {
-                    issuer,
+                    issuer = DiscoveryIssuerOverride ?? issuer,
                     authorization_endpoint = $"{issuer}/authorize",
-                    token_endpoint = $"{issuer}/token",
+                    token_endpoint = TokenEndpointOverride ?? $"{issuer}/token",
                     jwks_uri = $"{issuer}/jwks",
                 });
             }

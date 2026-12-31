@@ -5,6 +5,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Recura.Api.Auth;
 using Recura.Application.Admin;
@@ -217,11 +218,16 @@ public static partial class AdminEndpoints
                 await SendInviteEmailAsync(emailSender, configuration, user, rawInviteToken, isInvite: true, cancellationToken);
             }
 #pragma warning disable CA1031 // Compensate by removing the brand-new account so failed SMTP does not leave an orphan.
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
-                LogAdminEmailFailed(logger, user.Email, ex);
+                LogAdminEmailFailed(logger, user.Id, ex);
                 dbContext.Users.Remove(user);
                 await dbContext.SaveChangesAsync(CancellationToken.None);
+
+                if (ex is OperationCanceledException)
+                {
+                    throw;
+                }
 
                 return Results.Problem(
                     title: "Invite email delivery failed",
@@ -266,6 +272,11 @@ public static partial class AdminEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
+        await using IDbContextTransaction? transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await AuthEndpoints.AcquireUserAdminLockAsync(dbContext, cancellationToken);
+
         User? target = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (target is null)
         {
@@ -300,6 +311,11 @@ public static partial class AdminEndpoints
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         List<AdminUserSummaryResponse> summary = await BuildUserSummariesAsync(
             dbContext,
             configuration,
@@ -330,36 +346,55 @@ public static partial class AdminEndpoints
         }
 
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
-        List<RefreshToken> activeRefreshTokens = await dbContext.RefreshTokens
-            .Where(rt => rt.UserId == id && rt.RevokedAt == null && rt.ExpiresAt > utcNow)
-            .ToListAsync(cancellationToken);
-
-        foreach (RefreshToken token in activeRefreshTokens)
-        {
-            token.RevokedAt = utcNow;
-        }
-
+        int revokedRefreshTokens;
         int revokedApiTokens = 0;
-        if (request?.IncludeApiTokens == true)
+
+        if (dbContext.Database.IsRelational())
         {
-            List<ApiToken> activeApiTokens = await dbContext.ApiTokens
-                .Where(t => t.UserId == id && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow))
+            revokedRefreshTokens = await dbContext.RefreshTokens
+                .Where(rt => rt.UserId == id && rt.RevokedAt == null && rt.ExpiresAt > utcNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, utcNow), cancellationToken);
+
+            if (request?.IncludeApiTokens == true)
+            {
+                revokedApiTokens = await dbContext.ApiTokens
+                    .Where(t => t.UserId == id && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow))
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, utcNow), cancellationToken);
+            }
+        }
+        else
+        {
+            List<RefreshToken> activeRefreshTokens = await dbContext.RefreshTokens
+                .Where(rt => rt.UserId == id && rt.RevokedAt == null && rt.ExpiresAt > utcNow)
                 .ToListAsync(cancellationToken);
 
-            foreach (ApiToken token in activeApiTokens)
+            foreach (RefreshToken token in activeRefreshTokens)
             {
                 token.RevokedAt = utcNow;
             }
 
-            revokedApiTokens = activeApiTokens.Count;
+            revokedRefreshTokens = activeRefreshTokens.Count;
+            if (request?.IncludeApiTokens == true)
+            {
+                List<ApiToken> activeApiTokens = await dbContext.ApiTokens
+                    .Where(t => t.UserId == id && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow))
+                    .ToListAsync(cancellationToken);
+
+                foreach (ApiToken token in activeApiTokens)
+                {
+                    token.RevokedAt = utcNow;
+                }
+
+                revokedApiTokens = activeApiTokens.Count;
+            }
+
+            if (revokedRefreshTokens > 0 || revokedApiTokens > 0)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
 
-        if (activeRefreshTokens.Count > 0 || revokedApiTokens > 0)
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        return TypedResults.Ok(new AdminRevokeSessionsResponse(activeRefreshTokens.Count, revokedApiTokens));
+        return TypedResults.Ok(new AdminRevokeSessionsResponse(revokedRefreshTokens, revokedApiTokens));
     }
 
     private static async Task<IResult> SendPasswordResetAsync(
@@ -392,34 +427,21 @@ public static partial class AdminEndpoints
         }
 
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
-        string rawToken = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-
-        List<PasswordResetToken> previous = await dbContext.PasswordResetTokens
-            .Where(t => t.UserId == user.Id && t.UsedAt == null)
-            .ToListAsync(cancellationToken);
-        foreach (PasswordResetToken old in previous)
-        {
-            old.UsedAt = utcNow;
-        }
-
-        PasswordResetToken resetToken = new()
-        {
-            UserId = user.Id,
-            TokenHash = JwtTokenService.HashRefreshToken(rawToken),
-            ExpiresAt = utcNow.Add(InviteTokenLifetime),
-            CreatedAt = utcNow,
-        };
-        dbContext.PasswordResetTokens.Add(resetToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        (string rawToken, PasswordResetToken resetToken) = await PasswordResetEndpoints.ReplaceResetTokenAsync(
+            dbContext,
+            user.Id,
+            InviteTokenLifetime,
+            utcNow,
+            cancellationToken);
 
         try
         {
-            await SendInviteEmailAsync(emailSender, configuration, (User)user, rawToken, isInvite: false, cancellationToken);
+            await SendInviteEmailAsync(emailSender, configuration, user, rawToken, isInvite: false, cancellationToken);
         }
 #pragma warning disable CA1031 // Mark the unsent token used so it cannot linger after a failed SMTP attempt.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogAdminEmailFailed(logger, user.Email, ex);
+            LogAdminEmailFailed(logger, user.Id, ex);
             resetToken.UsedAt = utcNow;
             await dbContext.SaveChangesAsync(CancellationToken.None);
 
@@ -437,6 +459,7 @@ public static partial class AdminEndpoints
         Guid id,
         ClaimsPrincipal principal,
         RecuraDbContext dbContext,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         if (!await IsActiveAdminAsync(principal, dbContext, cancellationToken))
@@ -453,6 +476,11 @@ public static partial class AdminEndpoints
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
+        await using IDbContextTransaction? transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await AuthEndpoints.AcquireUserAdminLockAsync(dbContext, cancellationToken);
+
         User? target = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (target is null)
         {
@@ -461,6 +489,14 @@ public static partial class AdminEndpoints
 
         if (target.IsAdmin)
         {
+            if (AuthEndpoints.IsConfiguredAdminEmail(configuration, target.Email))
+            {
+                return Results.Problem(
+                    title: "Protected administrator",
+                    detail: "This account is pinned as an administrator via the ADMIN_EMAIL environment variable.",
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
             int adminCount = await dbContext.Users.CountAsync(u => u.IsAdmin, cancellationToken);
             if (adminCount <= 1)
             {
@@ -473,6 +509,11 @@ public static partial class AdminEndpoints
 
         dbContext.Users.Remove(target);
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Results.NoContent();
     }
 
@@ -491,36 +532,27 @@ public static partial class AdminEndpoints
         int limit = Math.Clamp(historyLimit ?? 15, 1, 50);
         IReadOnlyList<WorkerDescriptor> descriptors = coordinator.GetDescriptors();
 
-        List<WorkerRun> allRuns = await dbContext.WorkerRuns
-            .AsNoTracking()
-            .Include(r => r.TriggeredByUser)
-            .OrderByDescending(r => r.StartedAt)
-            .Take(limit * descriptors.Count)
-            .ToListAsync(cancellationToken);
+        List<AdminWorkerStatusResponse> workers = new(descriptors.Count);
+        foreach (WorkerDescriptor d in descriptors)
+        {
+            // Query per worker so high-frequency workers never evict slower workers' run history.
+            List<WorkerRun> runs = await dbContext.WorkerRuns
+                .AsNoTracking()
+                .Include(r => r.TriggeredByUser)
+                .Where(r => r.WorkerName == d.Name)
+                .OrderByDescending(r => r.StartedAt)
+                .Take(limit)
+                .ToListAsync(cancellationToken);
 
-        Dictionary<string, List<AdminWorkerRunResponse>> runsByWorker = allRuns
-            .GroupBy(r => r.WorkerName, StringComparer.Ordinal)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Take(limit).Select(ToWorkerRunResponse).ToList(),
-                StringComparer.Ordinal);
-
-        List<AdminWorkerStatusResponse> workers = descriptors
-            .Select(d =>
-            {
-                List<AdminWorkerRunResponse> recent = runsByWorker.TryGetValue(d.Name, out List<AdminWorkerRunResponse>? list)
-                    ? list
-                    : [];
-
-                return new AdminWorkerStatusResponse(
-                    d.Name,
-                    d.IsEnabled,
-                    d.IntervalMinutes,
-                    d.IsRunning,
-                    recent.FirstOrDefault(),
-                    recent);
-            })
-            .ToList();
+            List<AdminWorkerRunResponse> recent = runs.Select(ToWorkerRunResponse).ToList();
+            workers.Add(new AdminWorkerStatusResponse(
+                d.Name,
+                d.IsEnabled,
+                d.IntervalMinutes,
+                d.IsRunning,
+                recent.FirstOrDefault(),
+                recent));
+        }
 
         return TypedResults.Ok(new AdminWorkersResponse(workers));
     }
@@ -610,7 +642,18 @@ public static partial class AdminEndpoints
         if (!string.IsNullOrWhiteSpace(search))
         {
             string normalizedSearch = search.Trim().ToLowerInvariant();
-            query = query.Where(l => l.User.Email.Contains(normalizedSearch));
+            if (dbContext.Database.IsRelational())
+            {
+                string escaped = normalizedSearch
+                    .Replace("\\", "\\\\", StringComparison.Ordinal)
+                    .Replace("%", "\\%", StringComparison.Ordinal)
+                    .Replace("_", "\\_", StringComparison.Ordinal);
+                query = query.Where(l => EF.Functions.Like(l.User.Email, $"%{escaped}%", "\\"));
+            }
+            else
+            {
+                query = query.Where(l => l.User.Email.Contains(normalizedSearch));
+            }
         }
 
         int totalCount = await query.CountAsync(cancellationToken);
@@ -776,7 +819,7 @@ public static partial class AdminEndpoints
         bool isInvite,
         CancellationToken cancellationToken)
     {
-        string link = $"{configuration["PUBLIC_BASE_URL"]!.TrimEnd('/')}/?reset_token={rawToken}";
+        string link = PasswordResetEndpoints.BuildResetLink(configuration, rawToken);
         bool polish = string.Equals(user.Locale, "pl", StringComparison.OrdinalIgnoreCase);
 
         string subject;
@@ -837,6 +880,6 @@ public static partial class AdminEndpoints
         principal.TryGetUserId(out Guid userId) &&
         await dbContext.Users.AnyAsync(u => u.Id == userId && u.IsAdmin, cancellationToken);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Admin email delivery failed for {Email}.")]
-    private static partial void LogAdminEmailFailed(ILogger logger, string email, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Admin email delivery failed for user {UserId}.")]
+    private static partial void LogAdminEmailFailed(ILogger logger, Guid userId, Exception exception);
 }

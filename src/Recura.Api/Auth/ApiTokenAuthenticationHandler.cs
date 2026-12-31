@@ -41,11 +41,11 @@ public sealed class ApiTokenAuthenticationHandler(
         DateTimeOffset utcNow = timeProvider.GetUtcNow();
         string hash = JwtTokenService.HashRefreshToken(rawToken);
 
-        ApiToken? token = await dbContext.ApiTokens
-            .Include(t => t.User)
-            .FirstOrDefaultAsync(
-                t => t.TokenHash == hash && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow),
-                Context.RequestAborted);
+        var token = await dbContext.ApiTokens
+            .AsNoTracking()
+            .Where(t => t.TokenHash == hash && t.RevokedAt == null && (t.ExpiresAt == null || t.ExpiresAt > utcNow))
+            .Select(t => new { t.Id, t.UserId, t.Scope, t.LastUsedAt, Email = t.User.Email })
+            .FirstOrDefaultAsync(Context.RequestAborted);
 
         if (token is null)
         {
@@ -54,14 +54,27 @@ public sealed class ApiTokenAuthenticationHandler(
 
         if (token.LastUsedAt is null || utcNow - token.LastUsedAt.Value >= TimeSpan.FromMinutes(1))
         {
-            token.LastUsedAt = utcNow;
-            await dbContext.SaveChangesAsync(Context.RequestAborted);
+            if (dbContext.Database.IsRelational())
+            {
+                await dbContext.ApiTokens
+                    .Where(t => t.Id == token.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.LastUsedAt, utcNow), Context.RequestAborted);
+            }
+            else
+            {
+                ApiToken? tracked = await dbContext.ApiTokens.FirstOrDefaultAsync(t => t.Id == token.Id, Context.RequestAborted);
+                if (tracked is not null)
+                {
+                    tracked.LastUsedAt = utcNow;
+                    await dbContext.SaveChangesAsync(Context.RequestAborted);
+                }
+            }
         }
 
         List<Claim> claims =
         [
             new(JwtRegisteredClaimNames.Sub, token.UserId.ToString()),
-            new(JwtRegisteredClaimNames.Email, token.User.Email),
+            new(JwtRegisteredClaimNames.Email, token.Email),
             new(AuthMethodClaim, PatAuthMethod),
             new(PatScopeClaim, token.Scope.ToString()),
         ];

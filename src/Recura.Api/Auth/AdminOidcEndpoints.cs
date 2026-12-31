@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Recura.Application.Auth;
 using Recura.Domain.Users;
 using Recura.Infrastructure.Auth;
@@ -116,7 +117,14 @@ public static class AdminOidcEndpoints
         };
 
         dbContext.OidcProviders.Add(provider);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return DuplicateSlugConflict(slug);
+        }
 
         return TypedResults.Created($"/api/v1/admin/oidc/providers/{provider.Id}", ToResponse(provider));
     }
@@ -175,7 +183,15 @@ public static class AdminOidcEndpoints
         provider.AutoRegister = request.AutoRegister;
         provider.UpdatedAt = timeProvider.GetUtcNow();
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return DuplicateSlugConflict(slug);
+        }
+
         return TypedResults.Ok(ToResponse(provider));
     }
 
@@ -210,6 +226,12 @@ public static class AdminOidcEndpoints
 
     private static string NormalizeScopes(string scopes) =>
         string.Join(' ', scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+    private static IResult DuplicateSlugConflict(string slug) =>
+        Results.Problem(
+            title: "Duplicate provider slug",
+            detail: $"An OIDC provider with slug '{slug}' already exists.",
+            statusCode: StatusCodes.Status409Conflict);
 
     private static AdminOidcProviderResponse ToResponse(OidcProvider p) =>
         new(

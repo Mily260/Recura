@@ -34,7 +34,7 @@ public sealed partial class PasswordResetEndpointsTests
     [Fact]
     public async Task UnknownEmailGetsAcceptedWithoutSendingMail()
     {
-        FakeEmailSender sender = new();
+        using FakeEmailSender sender = new();
         using WebApplicationFactory<Program> factory = CreateFactory(sender);
         using HttpClient client = factory.CreateClient();
 
@@ -47,19 +47,29 @@ public sealed partial class PasswordResetEndpointsTests
     }
 
     [Fact]
-    public async Task ResetTokenWorksOnceAndRevokesRefreshTokens()
+    public async Task ResetTokenWorksOnceUsesFragmentAndRevokesRefreshAndApiTokens()
     {
-        FakeEmailSender sender = new();
+        using FakeEmailSender sender = new();
         using WebApplicationFactory<Program> factory = CreateFactory(sender);
         using HttpClient client = factory.CreateClient();
         AuthResponse auth = await TestAppFactory.RegisterUserAsync(client, "reset@example.com", "OldPassword123!");
+
+        using HttpClient jwtClient = TestAppFactory.CreateAuthenticatedClient(factory, auth.AccessToken);
+        HttpResponseMessage patResp = await jwtClient.PostAsJsonAsync(
+            "/api/v1/auth/tokens",
+            new CreateApiTokenRequest("SurvivingPat", Recura.Domain.Users.ApiTokenScope.ReadWrite, null),
+            TestAppFactory.JsonOptions);
+        patResp.EnsureSuccessStatusCode();
+        CreateApiTokenResponse pat = (await patResp.Content.ReadFromJsonAsync<CreateApiTokenResponse>(TestAppFactory.JsonOptions))!;
 
         HttpResponseMessage forgot = await client.PostAsJsonAsync(
             "/api/v1/auth/forgot-password",
             new ForgotPasswordRequest("RESET@example.com"));
         Assert.Equal(HttpStatusCode.Accepted, forgot.StatusCode);
 
-        string token = TokenRegex().Match(Assert.Single(sender.Messages)).Groups[1].Value;
+        string message = await sender.WaitForMessageAsync(0);
+        Assert.Contains("/#reset_token=", message, StringComparison.Ordinal);
+        string token = TokenRegex().Match(message).Groups[1].Value;
         Assert.NotEmpty(token);
 
         HttpResponseMessage reset = await client.PostAsJsonAsync(
@@ -86,21 +96,37 @@ public sealed partial class PasswordResetEndpointsTests
             "/api/v1/auth/refresh",
             new RefreshRequest(auth.RefreshToken));
         Assert.Equal(HttpStatusCode.Unauthorized, oldRefresh.StatusCode);
+
+        using HttpClient patClient = TestAppFactory.CreateAuthenticatedClient(factory, pat.PlaintextToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await patClient.GetAsync("/api/v1/dashboard")).StatusCode);
     }
 
     [Fact]
-    public async Task ExpiredAndSupersededTokensAreRejected()
+    public async Task ExpiredCooldownAndSupersededTokensAreHandled()
     {
-        FakeEmailSender sender = new();
+        using FakeEmailSender sender = new();
         FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-24T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
         using WebApplicationFactory<Program> factory = CreateFactory(sender, time);
         using HttpClient client = factory.CreateClient();
         await TestAppFactory.RegisterUserAsync(client, "expire@example.com");
 
         await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new ForgotPasswordRequest("expire@example.com"));
+        string firstMsg = await sender.WaitForMessageAsync(0);
+
+        // Immediate repeat inside 60s cooldown returns 202 without sending another email.
+        HttpResponseMessage cooldown = await client.PostAsJsonAsync(
+            "/api/v1/auth/forgot-password",
+            new ForgotPasswordRequest("expire@example.com"));
+        Assert.Equal(HttpStatusCode.Accepted, cooldown.StatusCode);
+        await Task.Delay(50);
+        Assert.Single(sender.Messages);
+
+        time.Advance(TimeSpan.FromMinutes(2));
         await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new ForgotPasswordRequest("expire@example.com"));
-        string first = TokenRegex().Match(sender.Messages[0]).Groups[1].Value;
-        string second = TokenRegex().Match(sender.Messages[1]).Groups[1].Value;
+        string secondMsg = await sender.WaitForMessageAsync(1);
+
+        string first = TokenRegex().Match(firstMsg).Groups[1].Value;
+        string second = TokenRegex().Match(secondMsg).Groups[1].Value;
 
         HttpResponseMessage superseded = await client.PostAsJsonAsync(
             "/api/v1/auth/reset-password",
@@ -122,20 +148,57 @@ public sealed partial class PasswordResetEndpointsTests
                 services.AddSingleton<IEmailSender>(sender);
             }));
 
-    [GeneratedRegex(@"reset_token=([A-Za-z0-9_\-]+)")]
+    [GeneratedRegex(@"#reset_token=([A-Za-z0-9_\-]+)")]
     private static partial Regex TokenRegex();
 
-    private sealed class FakeEmailSender : IEmailSender
+    private sealed class FakeEmailSender : IEmailSender, IDisposable
     {
-        public List<string> Messages { get; } = [];
+        private readonly List<string> _messages = [];
+        private readonly Lock _gate = new();
+        private readonly SemaphoreSlim _signal = new(0);
+
+        public IReadOnlyList<string> Messages
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return [.. _messages];
+                }
+            }
+        }
 
         public bool IsConfigured => true;
 
         public Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
         {
-            Messages.Add(body);
+            lock (_gate)
+            {
+                _messages.Add(body);
+            }
+
+            _signal.Release();
             return Task.CompletedTask;
         }
+
+        public async Task<string> WaitForMessageAsync(int index)
+        {
+            using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+            while (true)
+            {
+                lock (_gate)
+                {
+                    if (_messages.Count > index)
+                    {
+                        return _messages[index];
+                    }
+                }
+
+                await _signal.WaitAsync(cts.Token);
+            }
+        }
+
+        public void Dispose() => _signal.Dispose();
     }
 
     private sealed class FakeTimeProvider(DateTimeOffset start) : TimeProvider

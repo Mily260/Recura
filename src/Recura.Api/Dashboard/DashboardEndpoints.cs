@@ -71,11 +71,12 @@ public static class DashboardEndpoints
             .Where(c => c.UserId == userId && c.DeletedAt == null)
             .ToListAsync(cancellationToken);
 
-        List<decimal> unpaidSettlementAmounts = await dbContext.ShareSettlements
+        IQueryable<ShareSettlement> unpaidQuery = dbContext.ShareSettlements
             .AsNoTracking()
-            .Where(s => s.UserId == userId && !s.IsPaid)
-            .Select(s => s.AmountBase)
-            .ToListAsync(cancellationToken);
+            .Where(s => s.UserId == userId && !s.IsPaid);
+
+        decimal unpaidSettlementTotal = await unpaidQuery.SumAsync(s => (decimal?)s.AmountBase, cancellationToken) ?? 0m;
+        int unpaidSettlementCount = await unpaidQuery.CountAsync(cancellationToken);
 
         DateOnly firstOfMonth = new(userToday.Year, userToday.Month, 1);
         DateOnly lastOfMonth = new(userToday.Year, userToday.Month, DateTime.DaysInMonth(userToday.Year, userToday.Month));
@@ -95,8 +96,8 @@ public static class DashboardEndpoints
             currentMonthPayments,
             user.MonthlyBudgetLimit,
             categories,
-            unpaidSettlementAmounts.Sum(),
-            unpaidSettlementAmounts.Count);
+            unpaidSettlementTotal,
+            unpaidSettlementCount);
 
         return TypedResults.Ok(dashboard);
     }

@@ -53,7 +53,16 @@ public sealed class AesGcmSecretProtector : ISecretProtector
             throw new CryptographicException("Unsupported secret payload format.");
         }
 
-        byte[] combined = Convert.FromBase64String(protectedValue[Prefix.Length..]);
+        byte[] combined;
+        try
+        {
+            combined = Convert.FromBase64String(protectedValue[Prefix.Length..]);
+        }
+        catch (FormatException ex)
+        {
+            throw new CryptographicException("Secret payload is not valid base64.", ex);
+        }
+
         if (combined.Length < NonceSize + TagSize)
         {
             throw new CryptographicException("Secret payload is truncated.");

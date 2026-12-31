@@ -318,8 +318,8 @@ public sealed class FinanceSection1Tests
         using WebApplicationFactory<Program> factory = TestAppFactory.Create(new FixedTimeProvider(now));
         using HttpClient anon = factory.CreateClient();
 
-        // Register a second user to verify automatic LinkedUserId resolution on shares.
-        AuthResponse friendAuth = await TestAppFactory.RegisterUserAsync(anon, "friend@example.com");
+        // Register a second user to verify share setup never leaks LinkedUserId by email.
+        _ = await TestAppFactory.RegisterUserAsync(anon, "friend@example.com");
         AuthResponse ownerAuth = await TestAppFactory.RegisterUserAsync(anon, "owner@example.com");
         using HttpClient client = TestAppFactory.CreateAuthenticatedClient(factory, ownerAuth.AccessToken);
 
@@ -372,8 +372,22 @@ public sealed class FinanceSection1Tests
         SubscriptionSharesResponse shares = (await sharesResp.Content.ReadFromJsonAsync<SubscriptionSharesResponse>(TestAppFactory.JsonOptions))!;
         Assert.Equal(40.00m, shares.OwnerAmountOriginal);
         Assert.Single(shares.Shares);
-        Assert.Equal(friendAuth.User.Id, shares.Shares[0].LinkedUserId);
+        Assert.Null(shares.Shares[0].LinkedUserId);
         Assert.Equal(40.00m, shares.Shares[0].CalculatedAmountOriginal);
+
+        // Bulk endpoints must reject > 500 IDs instead of silently truncating.
+        List<Guid> tooManyIds = Enumerable.Range(0, 501).Select(_ => Guid.NewGuid()).ToList();
+        HttpResponseMessage bulkReviewTooMany = await client.PostAsJsonAsync(
+            "/api/v1/subscriptions/bulk-review",
+            new BulkSubscriptionReviewRequest(tooManyIds, true),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, bulkReviewTooMany.StatusCode);
+
+        HttpResponseMessage bulkCancelTooMany = await client.PostAsJsonAsync(
+            "/api/v1/subscriptions/bulk-cancel",
+            new BulkSubscriptionCancelRequest(tooManyIds),
+            TestAppFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, bulkCancelTooMany.StatusCode);
 
         // Update overall monthly budget to 35 PLN -> owner share 40 PLN exceeds overall (114.3%), category limit 50 PLN is 80% warning!
         HttpResponseMessage budgetResp = await client.PutAsJsonAsync(

@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Recura.Application.Auth;
 using Recura.Infrastructure.Persistence;
 
@@ -302,5 +303,36 @@ public sealed class AuthEndpointsTests
             new LoginRequest("a@example.com", "WrongPass123!"));
         Assert.Equal(HttpStatusCode.TooManyRequests, thirdRequest.StatusCode);
         Assert.True(thirdRequest.Headers.Contains("Retry-After"));
+    }
+
+    [Fact]
+    public async Task LoginEnforcesPerAccountFailedAttemptThrottleAndEncryptionKeyValidation()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory(extraConfig: new()
+        {
+            ["RateLimiting:AuthPermitLimit"] = "100",
+        });
+        using HttpClient client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest("locked@example.com", "CorrectPass123!"));
+
+        for (int i = 0; i < 10; i++)
+        {
+            HttpResponseMessage fail = await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new LoginRequest("locked@example.com", "WrongPass123!"));
+            Assert.Equal(HttpStatusCode.Unauthorized, fail.StatusCode);
+        }
+
+        HttpResponseMessage throttled = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest("locked@example.com", "CorrectPass123!"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+        Assert.True(throttled.Headers.Contains("Retry-After"));
+
+        using WebApplicationFactory<Program> badKeyFactory = CreateFactory(extraConfig: new()
+        {
+            ["ENCRYPTION_KEY"] = "too-short",
+        });
+        Assert.Throws<OptionsValidationException>(() => badKeyFactory.CreateClient());
     }
 }
