@@ -40,6 +40,14 @@ final class SettingsRepository: Sendable {
         try await apiClient.sendNoContent(method: "DELETE", path: "/api/v1/payment-methods/\(id)")
     }
 
+    func fetchBudgets() async throws -> BudgetSummaryDTO {
+        try await apiClient.send(method: "GET", path: "/api/v1/budgets")
+    }
+
+    func updateBudgets(_ request: UpdateBudgetsRequestDTO) async throws -> BudgetSummaryDTO {
+        try await apiClient.send(method: "PUT", path: "/api/v1/budgets", body: request)
+    }
+
     func loadNotifications() async throws -> NotificationsBundle {
         async let config: NotificationConfigDTO = apiClient.send(method: "GET", path: "/api/v1/notifications/config")
         async let channels: [NotificationChannelDTO] = apiClient.send(method: "GET", path: "/api/v1/notifications/channels")

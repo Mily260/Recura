@@ -6,11 +6,13 @@ struct LedgerRefreshPayload: Sendable {
     let subscriptions: [SubscriptionDTO]
     let categories: [CategoryDTO]
     let paymentMethods: [PaymentMethodDTO]
+    let unpaidSettlements: SettlementsListResponseDTO?
 }
 
 struct SubscriptionDetailBundle: Equatable, Sendable {
     let priceHistory: SubscriptionPriceHistoryDTO?
     let paymentRecords: [PaymentRecordDTO]
+    let shares: SubscriptionSharesResponseDTO?
     let isOffline: Bool
 }
 
@@ -27,13 +29,19 @@ final class LedgerRepository: Sendable {
         async let subscriptions: [SubscriptionDTO] = apiClient.send(method: "GET", path: "/api/v1/subscriptions")
         async let categories: [CategoryDTO] = apiClient.send(method: "GET", path: "/api/v1/categories")
         async let paymentMethods: [PaymentMethodDTO] = apiClient.send(method: "GET", path: "/api/v1/payment-methods")
+        async let unpaidSettlements: SettlementsListResponseDTO? = try? await apiClient.send(
+            method: "GET",
+            path: "/api/v1/settlements",
+            queryItems: [URLQueryItem(name: "unpaidOnly", value: "true")]
+        )
 
         return try await LedgerRefreshPayload(
             dashboard: dashboard,
             priceChanges: priceChanges,
             subscriptions: subscriptions,
             categories: categories,
-            paymentMethods: paymentMethods
+            paymentMethods: paymentMethods,
+            unpaidSettlements: unpaidSettlements
         )
     }
 
@@ -48,15 +56,20 @@ final class LedgerRepository: Sendable {
                 path: "/api/v1/payment-records",
                 queryItems: [URLQueryItem(name: "subscriptionId", value: subscriptionId)]
             )
+            async let shares: SubscriptionSharesResponseDTO? = try? await apiClient.send(
+                method: "GET",
+                path: "/api/v1/subscriptions/\(subscriptionId)/shares"
+            )
             return try await SubscriptionDetailBundle(
                 priceHistory: history,
                 paymentRecords: records,
+                shares: shares,
                 isOffline: false
             )
         } catch let error as APIError where error == .serverUnreachable {
-            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], isOffline: true)
+            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], shares: nil, isOffline: true)
         } catch {
-            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], isOffline: false)
+            return SubscriptionDetailBundle(priceHistory: nil, paymentRecords: [], shares: nil, isOffline: false)
         }
     }
 
@@ -80,12 +93,85 @@ final class LedgerRepository: Sendable {
             promoAmount: sub.promoAmount,
             promoEndsOn: sub.promoEndsOn,
             isUnderReview: newStatus.caseInsensitiveCompare("Cancelled") == .orderedSame ? false : sub.isUnderReview,
-            auditIntervalMonths: sub.auditIntervalMonths
+            auditIntervalMonths: sub.auditIntervalMonths,
+            contractEndDate: sub.contractEndDate,
+            noticePeriodDays: sub.noticePeriodDays,
+            autoRenewMonths: sub.autoRenewMonths
         )
         return try await apiClient.send(
             method: "PUT",
             path: "/api/v1/subscriptions/\(sub.id)",
             body: request
+        )
+    }
+
+    func fetchSubscriptionShares(subscriptionId: String) async throws -> SubscriptionSharesResponseDTO {
+        try await apiClient.send(
+            method: "GET",
+            path: "/api/v1/subscriptions/\(subscriptionId)/shares"
+        )
+    }
+
+    func upsertSubscriptionShares(
+        subscriptionId: String,
+        request: UpsertSubscriptionSharesRequestDTO
+    ) async throws -> SubscriptionSharesResponseDTO {
+        try await apiClient.send(
+            method: "PUT",
+            path: "/api/v1/subscriptions/\(subscriptionId)/shares",
+            body: request
+        )
+    }
+
+    func fetchSettlements(
+        subscriptionId: String? = nil,
+        unpaidOnly: Bool = false
+    ) async throws -> SettlementsListResponseDTO {
+        var query: [URLQueryItem] = []
+        if let subscriptionId {
+            query.append(URLQueryItem(name: "subscriptionId", value: subscriptionId))
+        }
+        if unpaidOnly {
+            query.append(URLQueryItem(name: "unpaidOnly", value: "true"))
+        }
+        return try await apiClient.send(
+            method: "GET",
+            path: "/api/v1/settlements",
+            queryItems: query
+        )
+    }
+
+    func updateSettlement(id: String, isPaid: Bool) async throws -> ShareSettlementDTO {
+        try await apiClient.send(
+            method: "PATCH",
+            path: "/api/v1/settlements/\(id)",
+            body: UpdateSettlementRequestDTO(isPaid: isPaid)
+        )
+    }
+
+    func createManualPaymentRecord(_ request: CreateManualPaymentRecordRequestDTO) async throws -> PaymentRecordDTO {
+        try await apiClient.send(
+            method: "POST",
+            path: "/api/v1/payment-records",
+            body: request
+        )
+    }
+
+    func updatePaymentRecord(
+        id: String,
+        request: UpdatePaymentRecordRequestDTO
+    ) async throws -> PaymentRecordDTO {
+        try await apiClient.send(
+            method: "PUT",
+            path: "/api/v1/payment-records/\(id)",
+            body: request
+        )
+    }
+
+    func deleteManualPaymentRecord(id: String) async throws {
+        try await apiClient.sendNoContent(
+            method: "DELETE",
+            path: "/api/v1/payment-records/\(id)"
         )
     }
 

@@ -11,11 +11,77 @@ struct CategoryRequestDTO: Codable, Equatable, Sendable {
     let name: String
     let colorHex: String
     let icon: String?
+    let monthlyBudgetLimit: DecimalNumber?
 
-    init(name: String, colorHex: String, icon: String? = nil) {
+    init(
+        name: String,
+        colorHex: String,
+        icon: String? = nil,
+        monthlyBudgetLimit: DecimalNumber? = nil
+    ) {
         self.name = name
         self.colorHex = colorHex
         self.icon = icon
+        self.monthlyBudgetLimit = monthlyBudgetLimit
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(colorHex, forKey: .colorHex)
+        try c.encodeIfPresent(icon, forKey: .icon)
+        try c.encode(monthlyBudgetLimit, forKey: .monthlyBudgetLimit)
+    }
+}
+
+enum NotificationLogKind: Codable, Equatable, Sendable {
+    case renewal
+    case trialEnding
+    case cardExpiring
+    case usageAudit
+    case monthlySummary
+    case yearlySummary
+    case budgetExceeded
+    case contractNotice
+    case unknown(String)
+
+    var rawValue: String {
+        switch self {
+        case .renewal: "Renewal"
+        case .trialEnding: "TrialEnding"
+        case .cardExpiring: "CardExpiring"
+        case .usageAudit: "UsageAudit"
+        case .monthlySummary: "MonthlySummary"
+        case .yearlySummary: "YearlySummary"
+        case .budgetExceeded: "BudgetExceeded"
+        case .contractNotice: "ContractNotice"
+        case .unknown(let value): value
+        }
+    }
+
+    init(rawString: String) {
+        switch rawString {
+        case "Renewal": self = .renewal
+        case "TrialEnding": self = .trialEnding
+        case "CardExpiring": self = .cardExpiring
+        case "UsageAudit": self = .usageAudit
+        case "MonthlySummary": self = .monthlySummary
+        case "YearlySummary": self = .yearlySummary
+        case "BudgetExceeded": self = .budgetExceeded
+        case "ContractNotice": self = .contractNotice
+        default: self = .unknown(rawString)
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        let raw = try c.decode(String.self)
+        self.init(rawString: raw)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
     }
 }
 

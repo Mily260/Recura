@@ -12,6 +12,7 @@ final class SettingsStore {
     private(set) var newlyCreatedTokenPlaintext: String?
     private(set) var oidcProviders: [AdminOidcProviderDTO] = []
     private(set) var lastImportResult: ImportDataResponseDTO?
+    private(set) var budgetSummary: BudgetSummaryDTO?
 
     private(set) var isBusy = false
     private(set) var errorMessage: String?
@@ -77,6 +78,30 @@ final class SettingsStore {
             try await repository.deletePaymentMethod(id: id)
             await ledgerStore.refreshAll()
         }
+    }
+
+    func loadBudgets() async {
+        await runVoidTask {
+            budgetSummary = try await repository.fetchBudgets()
+        }
+    }
+
+    func saveBudgets(
+        overallMonthlyLimit: Decimal?,
+        categoryLimits: [CategoryBudgetLimitInputDTO]
+    ) async -> Bool {
+        let saved: BudgetSummaryDTO? = await runTask {
+            let request = UpdateBudgetsRequestDTO(
+                overallMonthlyLimit: overallMonthlyLimit.map { DecimalNumber($0) },
+                categoryLimits: categoryLimits
+            )
+            let updated = try await repository.updateBudgets(request)
+            budgetSummary = updated
+            await ledgerStore.refreshAll()
+            statusMessage = String(localized: "settings_saved_feedback")
+            return updated
+        }
+        return saved != nil
     }
 
     func loadNotifications() async {

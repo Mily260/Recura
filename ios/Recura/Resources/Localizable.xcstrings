@@ -816,6 +816,22 @@
         }
       }
     },
+    "badge_shared": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Współdzielona"
+          }
+        }
+      }
+    },
     "badge_under_review": {
       "localizations": {
         "en": {
@@ -894,6 +910,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odblokuj"
+          }
+        }
+      }
+    },
+    "budgets_categories_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category budgets"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżety kategorii"
+          }
+        }
+      }
+    },
+    "budgets_clear_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave a field empty to remove the limit."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostaw pole puste, aby usunąć limit."
+          }
+        }
+      }
+    },
+    "budgets_current_spend_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current spend:"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bieżące wydatki:"
+          }
+        }
+      }
+    },
+    "budgets_no_limit_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez limitu"
+          }
+        }
+      }
+    },
+    "budgets_overall_limit_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overall monthly limit"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogólny limit miesięczny"
+          }
+        }
+      }
+    },
+    "budgets_overall_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overall budget"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżet ogólny"
+          }
+        }
+      }
+    },
+    "budgets_validation_error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget limits must be empty or positive amounts (max 2 decimals)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limity budżetu muszą być puste lub dodatnie (maks. 2 miejsca po przecinku)."
           }
         }
       }
@@ -1314,6 +1442,22 @@
         }
       }
     },
+    "category_monthly_budget_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly limit"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit miesięczny"
+          }
+        }
+      }
+    },
     "category_name_placeholder": {
       "extractionState": "stale",
       "localizations": {
@@ -1463,6 +1607,22 @@
         }
       }
     },
+    "confirm_delete_payment_message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the manual payment record from %@?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć ręczny wpis płatności z dnia %@?"
+          }
+        }
+      }
+    },
     "confirm_delete_payment_method_title": {
       "extractionState": "stale",
       "localizations": {
@@ -1476,6 +1636,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usunąć metodę płatności?"
+          }
+        }
+      }
+    },
+    "confirm_delete_payment_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete payment record?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć wpis płatności?"
           }
         }
       }
@@ -1614,6 +1790,86 @@
         }
       }
     },
+    "contract_auto_renew_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-renew (months)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-odnowienie (mies.)"
+          }
+        }
+      }
+    },
+    "contract_cancel_deadline_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancellation deadline"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin wypowiedzenia"
+          }
+        }
+      }
+    },
+    "contract_enable_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track contract end date"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Śledź koniec umowy"
+          }
+        }
+      }
+    },
+    "contract_end_date_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contract end date"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koniec umowy"
+          }
+        }
+      }
+    },
+    "contract_notice_period_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice period (days)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres wypowiedzenia (dni)"
+          }
+        }
+      }
+    },
     "dashboard_active_count_suffix": {
       "localizations": {
         "en": {
@@ -1630,6 +1886,22 @@
         }
       }
     },
+    "dashboard_budgets_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly budgets"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżety miesięczne"
+          }
+        }
+      }
+    },
     "dashboard_categories_section": {
       "localizations": {
         "en": {
@@ -1642,6 +1914,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podział na kategorie"
+          }
+        }
+      }
+    },
+    "dashboard_contract_cancel_by_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel by %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypowiedz do %@"
+          }
+        }
+      }
+    },
+    "dashboard_contracts_card_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming cancellation deadlines"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zbliżające się terminy wypowiedzenia"
+          }
+        }
+      }
+    },
+    "dashboard_cost_mode_full": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full cost"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pełny koszt"
+          }
+        }
+      }
+    },
+    "dashboard_cost_mode_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost view"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok kosztów"
+          }
+        }
+      }
+    },
+    "dashboard_cost_mode_owner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój udział"
+          }
+        }
+      }
+    },
+    "dashboard_full_cost_counterpart_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full cost: %@/mo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pełny koszt: %@/mies."
           }
         }
       }
@@ -1711,6 +2079,22 @@
         }
       }
     },
+    "dashboard_owner_share_counterpart_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share: %@/mo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój udział: %@/mies."
+          }
+        }
+      }
+    },
     "dashboard_paid_label": {
       "localizations": {
         "en": {
@@ -1772,6 +2156,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ostatnie zmiany cen"
+          }
+        }
+      }
+    },
+    "dashboard_reimbursements_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending reimbursements"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oczekujące zwroty"
           }
         }
       }
@@ -2769,6 +3169,54 @@
         }
       }
     },
+    "form_budget_warning_category_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ budget: %@ projected vs %@ limit."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżet kategorii %@: prognoza %@ przy limicie %@."
+          }
+        }
+      }
+    },
+    "form_budget_warning_overall_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overall budget: %@ projected vs %@ limit."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżet ogólny: prognoza %@ przy limicie %@."
+          }
+        }
+      }
+    },
+    "form_budget_warning_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly budget warning"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostrzeżenie o budżecie miesięcznym"
+          }
+        }
+      }
+    },
     "form_cancel_url_placeholder": {
       "extractionState": "stale",
       "localizations": {
@@ -2803,6 +3251,22 @@
         }
       }
     },
+    "form_error_contract_end_required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contract end date is required when notice period or auto-renew is set."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data końca umowy jest wymagana, gdy ustawiono wypowiedzenie lub auto-odnowienie."
+          }
+        }
+      }
+    },
     "form_error_invalid_amount": {
       "extractionState": "stale",
       "localizations": {
@@ -2832,6 +3296,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cykl przeglądu musi wynosić od 1 do 24 miesięcy."
+          }
+        }
+      }
+    },
+    "form_error_invalid_auto_renew": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-renew must be between 1 and 120 months."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-odnowienie musi mieścić się w przedziale 1–120 miesięcy."
           }
         }
       }
@@ -2900,6 +3380,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podaj poprawną długość cyklu rozliczeniowego."
+          }
+        }
+      }
+    },
+    "form_error_invalid_notice_period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice period must be between 0 and 365 days."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres wypowiedzenia musi mieścić się w przedziale 0–365 dni."
           }
         }
       }
@@ -3150,6 +3646,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okres promocyjny"
+          }
+        }
+      }
+    },
+    "form_section_contract": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contract & notice period"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umowa i wypowiedzenie"
           }
         }
       }
@@ -4452,6 +4964,294 @@
         }
       }
     },
+    "payment_add_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add payment"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj płatność"
+          }
+        }
+      }
+    },
+    "payment_add_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add manual payment"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj płatność ręcznie"
+          }
+        }
+      }
+    },
+    "payment_amount_base_optional_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount in %@ (optional)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota w %@ (opcjonalnie)"
+          }
+        }
+      }
+    },
+    "payment_amount_currency_label_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (%@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota (%@)"
+          }
+        }
+      }
+    },
+    "payment_badge_manual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ręczna"
+          }
+        }
+      }
+    },
+    "payment_badge_override": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overridden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadpisana"
+          }
+        }
+      }
+    },
+    "payment_badge_refunded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refunded"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwrot"
+          }
+        }
+      }
+    },
+    "payment_billing_date_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billing date"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data płatności"
+          }
+        }
+      }
+    },
+    "payment_edit_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit payment"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edytuj płatność"
+          }
+        }
+      }
+    },
+    "payment_error_invalid_rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid positive exchange rate (max 6 decimals)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawny dodatni kurs waluty (maks. 6 miejsc po przecinku)."
+          }
+        }
+      }
+    },
+    "payment_error_invalid_refund": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid positive refund amount (max 2 decimals)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawną dodatnią kwotę zwrotu (maks. 2 miejsca po przecinku)."
+          }
+        }
+      }
+    },
+    "payment_error_refund_exceeds_base": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund amount cannot exceed the payment base amount."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota zwrotu nie może przekraczać kwoty płatności."
+          }
+        }
+      }
+    },
+    "payment_exchange_rate_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange rate"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurs wymiany"
+          }
+        }
+      }
+    },
+    "payment_exchange_rate_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange rate (optional)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurs wymiany (opcjonalnie)"
+          }
+        }
+      }
+    },
+    "payment_form_details_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment details"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szczegóły płatności"
+          }
+        }
+      }
+    },
+    "payment_full_refund_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full refund if empty"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puste = pełny zwrot"
+          }
+        }
+      }
+    },
+    "payment_fx_override_footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave blank to use automatic exchange rates."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostaw puste, aby użyć automatycznego kursu walut."
+          }
+        }
+      }
+    },
+    "payment_fx_override_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FX override"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadpisanie kursu"
+          }
+        }
+      }
+    },
     "payment_method_add_title": {
       "localizations": {
         "en": {
@@ -4547,6 +5347,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie dodano jeszcze żadnej metody płatności."
+          }
+        }
+      }
+    },
+    "payment_net_amount_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netto: %@"
+          }
+        }
+      }
+    },
+    "payment_notes_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional note…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcjonalna notatka…"
+          }
+        }
+      }
+    },
+    "payment_records_empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payment records yet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zapisanych płatności."
+          }
+        }
+      }
+    },
+    "payment_refund_amount_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refunded (%@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota zwrotu (%@)"
+          }
+        }
+      }
+    },
+    "payment_refund_footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave refund amount empty for a full refund."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostaw kwotę pustą, aby oznaczyć pełny zwrot."
+          }
+        }
+      }
+    },
+    "payment_refund_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwrot środków"
+          }
+        }
+      }
+    },
+    "payment_refunded_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as refunded"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznacz jako zwróconą"
           }
         }
       }
@@ -5748,6 +6660,22 @@
         }
       }
     },
+    "settings_item_budgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly budgets"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budżety miesięczne"
+          }
+        }
+      }
+    },
     "settings_item_categories": {
       "extractionState": "stale",
       "localizations": {
@@ -5986,6 +6914,454 @@
         }
       }
     },
+    "settlement_mark_paid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opłacone"
+          }
+        }
+      }
+    },
+    "shares_active_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktywny"
+          }
+        }
+      }
+    },
+    "shares_add_participant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add participant"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj uczestnika"
+          }
+        }
+      }
+    },
+    "shares_empty_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cost-splitting participants configured."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie skonfigurowano podziału kosztów."
+          }
+        }
+      }
+    },
+    "shares_error_empty_name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every participant must have a name."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy uczestnik musi mieć nazwę."
+          }
+        }
+      }
+    },
+    "shares_error_exceeds_total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combined participant shares cannot exceed the subscription amount."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suma udziałów nie może przekraczać kwoty subskrypcji."
+          }
+        }
+      }
+    },
+    "shares_error_fixed_positive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed split amount must be greater than 0."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stała kwota udziału musi być większa od 0."
+          }
+        }
+      }
+    },
+    "shares_error_invalid_email": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid email address."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawny adres e-mail."
+          }
+        }
+      }
+    },
+    "shares_error_invalid_value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid split value (max 2 decimals)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj poprawną wartość podziału (maks. 2 miejsca po przecinku)."
+          }
+        }
+      }
+    },
+    "shares_error_percent_range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentage must be greater than 0 and at most 100."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procent musi być większy od 0 i nie przekraczać 100."
+          }
+        }
+      }
+    },
+    "shares_error_percent_total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total percentage cannot exceed 100%."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suma procentów nie może przekraczać 100%."
+          }
+        }
+      }
+    },
+    "shares_fixed_amount_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed amount"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stała kwota"
+          }
+        }
+      }
+    },
+    "shares_full_amount_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full amount"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pełna kwota"
+          }
+        }
+      }
+    },
+    "shares_inactive_badge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactive"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieaktywny"
+          }
+        }
+      }
+    },
+    "shares_linked_badge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked account"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Powiązane konto"
+          }
+        }
+      }
+    },
+    "shares_manage_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage split"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zarządzaj"
+          }
+        }
+      }
+    },
+    "shares_owner_share_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój udział"
+          }
+        }
+      }
+    },
+    "shares_participant_email_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email (optional)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-mail (opcjonalnie)"
+          }
+        }
+      }
+    },
+    "shares_participant_name_placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Participant name"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa uczestnika"
+          }
+        }
+      }
+    },
+    "shares_participants_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Participants"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uczestnicy"
+          }
+        }
+      }
+    },
+    "shares_percent_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentage"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procent"
+          }
+        }
+      }
+    },
+    "shares_preview_section": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split summary"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podsumowanie podziału"
+          }
+        }
+      }
+    },
+    "shares_section_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost splitting"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podział kosztów"
+          }
+        }
+      }
+    },
+    "shares_sheet_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost splitting"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podział kosztów"
+          }
+        }
+      }
+    },
+    "shares_split_equal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equal"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Równo"
+          }
+        }
+      }
+    },
+    "shares_split_fixed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota"
+          }
+        }
+      }
+    },
+    "shares_split_percent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percent"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procent"
+          }
+        }
+      }
+    },
+    "shares_split_type_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split type"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ podziału"
+          }
+        }
+      }
+    },
     "sort_amount_asc": {
       "extractionState": "stale",
       "localizations": {
@@ -6117,6 +7493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okres próbny"
+          }
+        }
+      }
+    },
+    "subscription_owner_share_short_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty: %@"
           }
         }
       }

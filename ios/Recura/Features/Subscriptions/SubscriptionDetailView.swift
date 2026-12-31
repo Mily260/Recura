@@ -14,9 +14,18 @@ struct SubscriptionDetailView: View {
     @State private var safariURL: IdentifiableURL?
     @State private var showDeleteConfirm = false
     @State private var showEditSheet = false
+    @State private var showSharesSheet = false
+    @State private var showAddPaymentSheet = false
+    @State private var editingPaymentRecord: PaymentRecordDTO?
+    @State private var pendingDeletePaymentRecord: PaymentRecordDTO?
+    @State private var financeError: String?
 
     private var subscription: SubscriptionDTO? {
         store.subscription(byId: subscriptionId)
+    }
+
+    private var baseCurrency: String {
+        store.dashboard?.baseCurrency ?? detail?.priceHistory?.baseCurrency ?? subscription?.currency ?? "PLN"
     }
 
     var body: some View {
@@ -24,16 +33,24 @@ struct SubscriptionDetailView: View {
             if let sub = subscription {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
+                        if let financeError {
+                            Label(financeError, systemImage: "exclamationmark.triangle")
+                                .font(.footnote)
+                                .foregroundStyle(RecuraColors.danger)
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RecuraColors.dangerSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+
                         headerSection(sub)
                         HairlineDivider()
                         billingDetailsSection(sub)
                         HairlineDivider()
+                        costSplittingSection(sub)
+                        HairlineDivider()
                         priceHistorySection(sub)
-
-                        if let records = detail?.paymentRecords, !records.isEmpty {
-                            HairlineDivider()
-                            paymentRecordsSection(records)
-                        }
+                        HairlineDivider()
+                        paymentRecordsSection(sub)
 
                         HairlineDivider()
                         actionsSection(sub)
@@ -57,9 +74,58 @@ struct SubscriptionDetailView: View {
                         editing: sub
                     )
                 }
+                .sheet(isPresented: $showSharesSheet) {
+                    SubscriptionSharesSheet(
+                        subscription: sub,
+                        initialShares: detail?.shares?.shares ?? [],
+                        store: store,
+                        privacyMode: privacyMode
+                    ) { _ in
+                        Task { await reloadDetail() }
+                    }
+                }
+                .sheet(isPresented: $showAddPaymentSheet) {
+                    AddPaymentRecordSheet(
+                        subscription: sub,
+                        baseCurrency: baseCurrency,
+                        store: store
+                    ) {
+                        Task { await reloadDetail() }
+                    }
+                }
+                .sheet(item: $editingPaymentRecord) { rec in
+                    EditPaymentRecordSheet(
+                        record: rec,
+                        store: store
+                    ) {
+                        Task { await reloadDetail() }
+                    }
+                }
                 .sheet(item: $safariURL) { item in
                     SafariSheetView(url: item.url)
                         .ignoresSafeArea()
+                }
+                .confirmationDialog(
+                    "confirm_delete_payment_title",
+                    isPresented: Binding(
+                        get: { pendingDeletePaymentRecord != nil },
+                        set: { if !$0 { pendingDeletePaymentRecord = nil } }
+                    ),
+                    titleVisibility: .visible,
+                    presenting: pendingDeletePaymentRecord
+                ) { rec in
+                    Button("action_delete", role: .destructive) {
+                        pendingDeletePaymentRecord = nil
+                        Task {
+                            financeError = await store.deleteManualPaymentRecord(id: rec.id)
+                            await reloadDetail()
+                        }
+                    }
+                    Button("action_cancel", role: .cancel) {
+                        pendingDeletePaymentRecord = nil
+                    }
+                } message: { rec in
+                    Text(String(format: String(localized: "confirm_delete_payment_message"), BillingFormatters.shortDate(rec.billingDate)))
                 }
                 .confirmationDialog(
                     "confirm_delete_subscription_title",
@@ -87,10 +153,14 @@ struct SubscriptionDetailView: View {
             }
         }
         .task(id: subscriptionId) {
-            isLoadingDetail = true
-            detail = await store.loadSubscriptionDetail(subscriptionId: subscriptionId)
-            isLoadingDetail = false
+            await reloadDetail()
         }
+    }
+
+    private func reloadDetail() async {
+        isLoadingDetail = true
+        detail = await store.loadSubscriptionDetail(subscriptionId: subscriptionId)
+        isLoadingDetail = false
     }
 
     private func headerSection(_ sub: SubscriptionDTO) -> some View {
@@ -196,6 +266,34 @@ struct SubscriptionDetailView: View {
                 detailRow(label: "detail_next_audit", value: BillingFormatters.shortDate(nextAudit))
             }
 
+            if let contractEnd = sub.contractEndDate {
+                detailRow(label: "contract_end_date_label", value: BillingFormatters.shortDate(contractEnd))
+            }
+            if let noticeDays = sub.noticePeriodDays {
+                detailRow(
+                    label: "contract_notice_period_label",
+                    value: String(format: String(localized: "detail_reminder_days_format"), noticeDays)
+                )
+            }
+            if let autoRenew = sub.autoRenewMonths {
+                detailRow(
+                    label: "contract_auto_renew_label",
+                    value: String(format: String(localized: "audit_cycle_months_format"), autoRenew)
+                )
+            }
+            if let deadline = sub.cancellationDeadline {
+                let daysLeft = CalendarDate.today().days(until: deadline)
+                HStack {
+                    Text("contract_cancel_deadline_label")
+                        .font(.subheadline)
+                        .foregroundStyle(RecuraColors.textSecondary)
+                    Spacer()
+                    Text(BillingFormatters.shortDate(deadline))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(daysLeft <= 14 ? RecuraColors.warning : RecuraColors.text)
+                }
+            }
+
             if let notes = sub.notes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("detail_notes_label")
@@ -284,50 +382,296 @@ struct SubscriptionDetailView: View {
         }
     }
 
-    private func paymentRecordsSection(_ records: [PaymentRecordDTO]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("detail_payment_records_section")
-                .font(RecuraTypography.sectionHeader)
-                .foregroundStyle(RecuraColors.textSecondary)
-                .textCase(.uppercase)
+    private func costSplittingSection(_ sub: SubscriptionDTO) -> some View {
+        let sharesResp = detail?.shares
 
-            VStack(spacing: 0) {
-                ForEach(Array(records.prefix(12).enumerated()), id: \.element.id) { index, rec in
-                    HStack {
-                        Text(BillingFormatters.shortDate(rec.billingDate))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(RecuraColors.text)
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 1) {
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("shares_section_title")
+                    .font(RecuraTypography.sectionHeader)
+                    .foregroundStyle(RecuraColors.textSecondary)
+                    .textCase(.uppercase)
+                Spacer()
+                Button {
+                    showSharesSheet = true
+                } label: {
+                    Text("shares_manage_button")
+                        .font(.caption.weight(.semibold))
+                }
+                .recuraGlassButtonStyle(prominent: false)
+                .tint(RecuraColors.accent)
+            }
+
+            if let sharesResp, !sharesResp.shares.isEmpty {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("shares_owner_share_label")
+                            .font(.caption)
+                            .foregroundStyle(RecuraColors.textMuted)
+                        MaskedMoneyText(
+                            formattedAmount: MoneyFormatter.format(
+                                sharesResp.ownerAmountOriginal.value,
+                                currencyCode: sharesResp.currency
+                            ),
+                            isPrivate: privacyMode,
+                            font: RecuraTypography.moneyPrimary,
+                            color: RecuraColors.accent
+                        )
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("shares_full_amount_label")
+                            .font(.caption)
+                            .foregroundStyle(RecuraColors.textMuted)
+                        MaskedMoneyText(
+                            formattedAmount: MoneyFormatter.format(
+                                sharesResp.fullAmountOriginal.value,
+                                currencyCode: sharesResp.currency
+                            ),
+                            isPrivate: privacyMode,
+                            font: RecuraTypography.moneySecondary,
+                            color: RecuraColors.textSecondary
+                        )
+                    }
+                }
+
+                VStack(spacing: 0) {
+                    ForEach(Array(sharesResp.shares.enumerated()), id: \.element.id) { index, share in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(share.participantName)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(share.isActive ? RecuraColors.text : RecuraColors.textMuted)
+                                    if share.linkedUserId != nil {
+                                        StatusPill(text: "shares_linked_badge", tone: .accent)
+                                    }
+                                    if !share.isActive {
+                                        StatusPill(text: "shares_inactive_badge", tone: .neutral)
+                                    }
+                                }
+                                HStack(spacing: 6) {
+                                    Text(splitLabel(share, currency: sharesResp.currency))
+                                    if let email = share.participantEmail, !email.isEmpty {
+                                        Text("·")
+                                        Text(email)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                    }
+                                }
+                                .font(.caption)
+                                .foregroundStyle(RecuraColors.textSecondary)
+                            }
+                            Spacer(minLength: 8)
                             MaskedMoneyText(
                                 formattedAmount: MoneyFormatter.format(
-                                    rec.amountOriginal.value,
-                                    currencyCode: rec.currencyOriginal
+                                    share.calculatedAmountOriginal.value,
+                                    currencyCode: sharesResp.currency
                                 ),
                                 isPrivate: privacyMode,
-                                font: RecuraTypography.moneySecondary
+                                font: RecuraTypography.moneySecondary,
+                                color: share.isActive ? RecuraColors.text : RecuraColors.textMuted
                             )
-                            if rec.currencyOriginal.caseInsensitiveCompare(rec.currencyBase) != .orderedSame {
-                                MaskedMoneyText(
-                                    formattedAmount: MoneyFormatter.format(
-                                        rec.amountBase.value,
-                                        currencyCode: rec.currencyBase
-                                    ),
-                                    isPrivate: privacyMode,
-                                    font: .caption2.monospacedDigit(),
-                                    color: RecuraColors.textMuted
-                                )
-                            }
+                        }
+                        .padding(.vertical, 8)
+
+                        if index < sharesResp.shares.count - 1 {
+                            HairlineDivider()
                         }
                     }
-                    .padding(.vertical, 8)
+                }
+            } else {
+                Text("shares_empty_hint")
+                    .font(.footnote)
+                    .foregroundStyle(RecuraColors.textSecondary)
+            }
+        }
+    }
 
-                    if index < min(records.count, 12) - 1 {
-                        HairlineDivider()
+    private func splitLabel(_ share: SubscriptionShareDTO, currency: String) -> String {
+        switch share.splitType {
+        case .equal:
+            String(localized: "shares_split_equal")
+        case .fixedAmount:
+            MoneyFormatter.format(share.splitValue.value, currencyCode: currency)
+        case .percentage:
+            "\(share.splitValue.value)%"
+        }
+    }
+
+    private func paymentRecordsSection(_ sub: SubscriptionDTO) -> some View {
+        let records = detail?.paymentRecords ?? []
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("detail_payment_records_section")
+                    .font(RecuraTypography.sectionHeader)
+                    .foregroundStyle(RecuraColors.textSecondary)
+                    .textCase(.uppercase)
+                Spacer()
+                Button {
+                    showAddPaymentSheet = true
+                } label: {
+                    Label("payment_add_button", systemImage: "plus")
+                        .font(.caption.weight(.semibold))
+                }
+                .recuraGlassButtonStyle(prominent: false)
+                .tint(RecuraColors.accent)
+            }
+
+            if records.isEmpty {
+                Text("payment_records_empty")
+                    .font(.footnote)
+                    .foregroundStyle(RecuraColors.textSecondary)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(records.prefix(24).enumerated()), id: \.element.id) { index, rec in
+                        paymentRecordRow(rec)
+                        if index < min(records.count, 24) - 1 {
+                            HairlineDivider()
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func paymentRecordRow(_ rec: PaymentRecordDTO) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(BillingFormatters.shortDate(rec.billingDate))
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .foregroundStyle(RecuraColors.text)
+
+                    HStack(spacing: 4) {
+                        if rec.isManualEntry {
+                            StatusPill(text: "payment_badge_manual", tone: .neutral)
+                        }
+                        if rec.isManualOverride {
+                            StatusPill(text: "payment_badge_override", tone: .accent)
+                        }
+                        if rec.isRefunded {
+                            StatusPill(text: "payment_badge_refunded", tone: .warning)
+                        }
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    if rec.isRefunded {
+                        MaskedMoneyText(
+                            formattedAmount: String(
+                                format: String(localized: "payment_net_amount_format"),
+                                MoneyFormatter.format(rec.effectiveNetAmountBase, currencyCode: rec.currencyBase)
+                            ),
+                            isPrivate: privacyMode,
+                            font: RecuraTypography.moneySecondary,
+                            color: RecuraColors.text
+                        )
+                        MaskedMoneyText(
+                            formattedAmount: MoneyFormatter.format(rec.amountBase.value, currencyCode: rec.currencyBase),
+                            isPrivate: privacyMode,
+                            font: .caption2.monospacedDigit(),
+                            color: RecuraColors.textMuted
+                        )
+                        .strikethrough(!privacyMode)
+                    } else {
+                        MaskedMoneyText(
+                            formattedAmount: MoneyFormatter.format(
+                                rec.amountOriginal.value,
+                                currencyCode: rec.currencyOriginal
+                            ),
+                            isPrivate: privacyMode,
+                            font: RecuraTypography.moneySecondary
+                        )
+                        if rec.currencyOriginal.caseInsensitiveCompare(rec.currencyBase) != .orderedSame {
+                            MaskedMoneyText(
+                                formattedAmount: MoneyFormatter.format(
+                                    rec.amountBase.value,
+                                    currencyCode: rec.currencyBase
+                                ),
+                                isPrivate: privacyMode,
+                                font: .caption2.monospacedDigit(),
+                                color: RecuraColors.textMuted
+                            )
+                        }
+                    }
+                }
+            }
+
+            if let notes = rec.notes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(notes)
+                    .font(.caption)
+                    .foregroundStyle(RecuraColors.textSecondary)
+            }
+
+            if !rec.settlements.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(rec.settlements) { settlement in
+                            Button {
+                                Task {
+                                    let res = await store.setSettlementPaid(id: settlement.id, isPaid: !settlement.isPaid)
+                                    financeError = res.error
+                                    await reloadDetail()
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: settlement.isPaid ? "checkmark.circle.fill" : "circle")
+                                        .font(.caption2)
+                                    Text(verbatim: settlement.participantName)
+                                        .font(.caption2.weight(.medium))
+                                    Text(
+                                        MoneyMasker.display(
+                                            MoneyFormatter.format(
+                                                settlement.amountOriginal.value,
+                                                currencyCode: settlement.currencyOriginal
+                                            ),
+                                            isPrivate: privacyMode
+                                        )
+                                    )
+                                    .font(.caption2.monospacedDigit())
+                                }
+                                .foregroundStyle(settlement.isPaid ? RecuraColors.accent : RecuraColors.warning)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(
+                                    settlement.isPaid ? RecuraColors.accentSoft : RecuraColors.warningSoft,
+                                    in: Capsule()
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(store.isMutating)
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 16) {
+                Button {
+                    editingPaymentRecord = rec
+                } label: {
+                    Label("action_edit", systemImage: "pencil")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(RecuraColors.textSecondary)
+                }
+                .buttonStyle(.plain)
+
+                if rec.isManualEntry {
+                    Button(role: .destructive) {
+                        pendingDeletePaymentRecord = rec
+                    } label: {
+                        Label("action_delete", systemImage: "trash")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(RecuraColors.danger)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.vertical, 10)
     }
 
     private func actionsSection(_ sub: SubscriptionDTO) -> some View {
