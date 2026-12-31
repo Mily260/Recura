@@ -9,6 +9,9 @@ PROJECT="${SANDBOX_PROJECT:-recura-sandbox}"
 APP_PORT="${SANDBOX_PORT:-8088}"
 APP_BIND_ADDRESS="${SANDBOX_BIND:-127.0.0.1}"
 POSTGRES_PORT="${SANDBOX_PG_PORT:-5439}"
+MAILPIT_PORT="${SANDBOX_MAILPIT_PORT:-8025}"
+MAILPIT_SMTP_PORT="${SANDBOX_SMTP_PORT:-1025}"
+USE_MAILPIT="${SANDBOX_MAILPIT:-1}"
 POSTGRES_DB="${SANDBOX_PG_DB:-recura}"
 POSTGRES_USER="${SANDBOX_PG_USER:-recura}"
 POSTGRES_PASSWORD="${SANDBOX_PG_PASSWORD:-recura_sandbox_pass}"
@@ -41,7 +44,7 @@ Commands:
   seed            Seed sample data into running sandbox (idempotent — skips existing items)
   reset           Wipe sandbox database volume, rebuild/start fresh, and re-seed demo data
   status          Show container status, URL, demo credentials, and record counts
-  logs [service]  Show Docker logs (service: recura | postgres, optional -f/--follow)
+  logs [service]  Show Docker logs (service: recura | postgres | mailpit, optional -f/--follow)
   down            Stop sandbox containers (keeps DB volume unless --clean / -v is passed)
   help            Show this help message
 
@@ -49,6 +52,9 @@ Options:
   -p, --port <port>          Web/API port on host (default: ${APP_PORT})
       --bind <addr>          Host bind address, e.g. 0.0.0.0 for LAN/mobile (default: ${APP_BIND_ADDRESS})
       --pg-port <port>       PostgreSQL port on host (default: ${POSTGRES_PORT})
+      --mailpit-port <port>  Mailpit Web UI port on host (default: ${MAILPIT_PORT})
+      --smtp-port <port>     Mailpit SMTP port on host (default: ${MAILPIT_SMTP_PORT})
+      --no-mailpit           Disable Mailpit e-mail catcher container
       --project <name>       Docker Compose project name (default: ${PROJECT})
       --profile <full|min>   Seed data profile: full (10 subs) or minimal (4 subs) (default: ${PROFILE})
       --locale <pl|en>       Demo user locale and category names (default: ${LOCALE})
@@ -87,6 +93,10 @@ require_cmd() {
 }
 
 compose() {
+  local compose_files=(-f docker-compose.yml)
+  if [[ "${USE_MAILPIT}" -eq 1 ]]; then
+    compose_files+=(-f docker-compose.sandbox.yml)
+  fi
   (
     cd "${REPO_ROOT}"
     POSTGRES_DB="${POSTGRES_DB}" \
@@ -95,12 +105,14 @@ compose() {
     POSTGRES_PORT="${POSTGRES_PORT}" \
     APP_BIND_ADDRESS="${APP_BIND_ADDRESS}" \
     APP_PORT="${APP_PORT}" \
+    MAILPIT_PORT="${MAILPIT_PORT}" \
+    MAILPIT_SMTP_PORT="${MAILPIT_SMTP_PORT}" \
     JWT_SECRET="${JWT_SECRET}" \
     ALLOW_REGISTRATION="true" \
     AUTO_MIGRATE="true" \
     ALLOW_LAN_HTTP_WEBHOOKS="true" \
     ADMIN_EMAIL="${DEMO_EMAIL}" \
-    docker compose -p "${PROJECT}" "$@"
+    docker compose "${compose_files[@]}" -p "${PROJECT}" "$@"
   )
 }
 
@@ -155,6 +167,7 @@ run_seed() {
   SANDBOX_CURRENCY="${CURRENCY}" \
   SANDBOX_EMAIL="${DEMO_EMAIL}" \
   SANDBOX_PASSWORD="${DEMO_PASSWORD}" \
+  SANDBOX_MAILPIT="${USE_MAILPIT}" \
   python3 - <<'PY'
 import datetime
 import json
@@ -593,7 +606,22 @@ st, _ = api("PUT", "/api/v1/budgets", {
 if st == 404:
     skipped_features.append("budgets")
 
-print(f"Seed complete: subscriptions_added={created_subs}, payments_added={created_payments}, demo_account_new={demo_created}, friend_account_new={friend_created}")
+# 6. Enable Email notification channel when Mailpit is active (idempotent)
+email_channel_enabled = False
+if os.environ.get("SANDBOX_MAILPIT", "1") == "1":
+    st, channels = api("GET", "/api/v1/notifications/channels", token=token)
+    has_email = isinstance(channels, list) and any(c.get("type") == "Email" for c in channels)
+    if not has_email:
+        st_ch, _ = api("POST", "/api/v1/notifications/channels", {
+            "type": "Email",
+            "isEnabled": True,
+            "configJson": "{}",
+        }, token=token)
+        email_channel_enabled = st_ch in (200, 201)
+    else:
+        email_channel_enabled = True
+
+print(f"Seed complete: subscriptions_added={created_subs}, payments_added={created_payments}, demo_account_new={demo_created}, friend_account_new={friend_created}, email_channel={email_channel_enabled}")
 if skipped_features:
     print(f"Note: skipped newer endpoints unavailable on this branch: {', '.join(skipped_features)}")
 PY
@@ -606,6 +634,9 @@ print_summary() {
   echo ""
   log_ok "Sandbox is ready!"
   echo "  URL:         http://${APP_BIND_ADDRESS}:${APP_PORT}"
+  if [[ "${USE_MAILPIT}" -eq 1 ]]; then
+    echo "  Mailpit UI:  http://${APP_BIND_ADDRESS}:${MAILPIT_PORT} (SMTP 127.0.0.1:${MAILPIT_SMTP_PORT})"
+  fi
   echo "  Postgres:    127.0.0.1:${POSTGRES_PORT} (db=${POSTGRES_DB}, user=${POSTGRES_USER}, pass=${POSTGRES_PASSWORD})"
   echo "  Project:     ${PROJECT}"
   echo "  Code:        ${branch} @ ${commit}"
@@ -737,6 +768,9 @@ while [[ $# -gt 0 ]]; do
     -p|--port)        APP_PORT="$2"; shift 2 ;;
     --bind)           APP_BIND_ADDRESS="$2"; shift 2 ;;
     --pg-port)        POSTGRES_PORT="$2"; shift 2 ;;
+    --mailpit-port)   MAILPIT_PORT="$2"; shift 2 ;;
+    --smtp-port)      MAILPIT_SMTP_PORT="$2"; shift 2 ;;
+    --no-mailpit)     USE_MAILPIT=0; shift ;;
     --project)        PROJECT="$2"; shift 2 ;;
     --profile)        PROFILE="$2"; shift 2 ;;
     --locale)         LOCALE="$2"; shift 2 ;;
@@ -751,7 +785,7 @@ while [[ $# -gt 0 ]]; do
     -v|--clean)       CLEAN_VOLUMES=1; shift ;;
     -f|--follow)      FOLLOW_LOGS=1; shift ;;
     -h|--help)        usage; exit 0 ;;
-    recura|postgres)  LOG_SERVICE="$1"; shift ;;
+    recura|postgres|mailpit) LOG_SERVICE="$1"; shift ;;
     *)
       log_err "Unknown option: $1"
       usage
