@@ -16,10 +16,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recura} -d ${POSTGRES_DB:-recura}"]
-      interval: 5s
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-recura}", "-d", "${POSTGRES_DB:-recura}"]
+      interval: 60s
       timeout: 5s
-      retries: 10
+      start_period: 15s
+      start_interval: 5s
+      retries: 3
 
   recura:
     build:

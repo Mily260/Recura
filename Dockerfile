@@ -42,6 +42,8 @@ LABEL org.opencontainers.image.title="Recura" \
 
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_gcServer=0
+ENV DOTNET_EnableDiagnostics=0
 
 EXPOSE 8080
 
@@ -52,6 +54,6 @@ COPY catalog/ ./catalog
 USER $APP_UID
 
 HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["dotnet", "/app/Recura.Api.dll", "--healthcheck"]
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -t 3 -r line <&3 && [[ \"$line\" == *\" 200 \"* ]]"]
 
 ENTRYPOINT ["dotnet", "Recura.Api.dll"]
