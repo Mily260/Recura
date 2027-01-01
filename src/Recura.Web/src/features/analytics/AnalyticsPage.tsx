@@ -24,6 +24,7 @@ import {
   formatDateOnly,
   formatMoney,
   formatPercent,
+  getDateFormatter,
   getTodayDateInTimeZone,
 } from '../../utils/formatMoney';
 
@@ -36,17 +37,19 @@ export interface AnalyticsPageProps {
 function formatMonthLabel(yearMonth: string, locale: string): string {
   const [y, m] = yearMonth.split('-').map((n) => Number.parseInt(n, 10));
   if (!y || !m) return yearMonth;
-  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(y, m - 1, 1)),
-  );
+  return getDateFormatter(
+    locale,
+    { month: 'short', timeZone: 'UTC' },
+    `month-short:${locale}`,
+  ).format(new Date(Date.UTC(y, m - 1, 1)));
 }
 
 function formatFullMonth(year: number, month: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
+  return getDateFormatter(
+    locale,
+    { month: 'long', year: 'numeric', timeZone: 'UTC' },
+    `month-year:${locale}`,
+  ).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 function MonthLoadBars({

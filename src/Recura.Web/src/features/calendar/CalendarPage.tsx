@@ -5,7 +5,7 @@ import type { UserProfile } from '../../api/authTypes';
 import { useCalendarQuery, useForecastQuery, type CalendarItem } from '../../api/calendar';
 import { MaskedMoney } from '../../components/MaskedMoney';
 import { ServiceIcon } from '../../components/ServiceIcon';
-import { formatDateOnly, getTodayDateInTimeZone } from '../../utils/formatMoney';
+import { formatDateOnly, getDateFormatter, getTodayDateInTimeZone } from '../../utils/formatMoney';
 
 export interface CalendarPageProps {
   user: UserProfile;
@@ -40,16 +40,25 @@ export function CalendarPage({ user, privacyMode }: CalendarPageProps) {
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   // Monday-first offset of the 1st (getUTCDay: Sunday = 0).
   const leadingBlanks = (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
-  const monthLabel = new Intl.DateTimeFormat(intlLocale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
-  const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
-    new Intl.DateTimeFormat(intlLocale, { weekday: 'short', timeZone: 'UTC' }).format(
-      new Date(Date.UTC(2024, 0, 1 + index)),
-    ),
+  const monthLabel = useMemo(
+    () =>
+      getDateFormatter(
+        intlLocale,
+        { month: 'long', year: 'numeric', timeZone: 'UTC' },
+        `month-year:${intlLocale}`,
+      ).format(new Date(Date.UTC(year, monthNumber - 1, 1))),
+    [intlLocale, year, monthNumber],
   );
+  const weekdayLabels = useMemo(() => {
+    const formatter = getDateFormatter(
+      intlLocale,
+      { weekday: 'short', timeZone: 'UTC' },
+      `weekday-short:${intlLocale}`,
+    );
+    return Array.from({ length: 7 }, (_, index) =>
+      formatter.format(new Date(Date.UTC(2024, 0, 1 + index))),
+    );
+  }, [intlLocale]);
 
   const activeDate =
     selectedDate && selectedDate.startsWith(month)
@@ -232,11 +241,11 @@ export function CalendarPage({ user, privacyMode }: CalendarPageProps) {
         <ol className="space-y-2">
           {forecastMonths.map((entry) => {
             const [entryYear, entryMonth] = entry.month.split('-').map(Number);
-            const label = new Intl.DateTimeFormat(intlLocale, {
-              month: 'short',
-              year: '2-digit',
-              timeZone: 'UTC',
-            }).format(new Date(Date.UTC(entryYear, entryMonth - 1, 1)));
+            const label = getDateFormatter(
+              intlLocale,
+              { month: 'short', year: '2-digit', timeZone: 'UTC' },
+              `month-short-year2:${intlLocale}`,
+            ).format(new Date(Date.UTC(entryYear, entryMonth - 1, 1)));
             return (
               <li key={entry.month} className="grid grid-cols-[4.5rem_1fr_7rem] items-center gap-3">
                 <span className="text-xs text-[var(--ui-text-muted)] capitalize">{label}</span>

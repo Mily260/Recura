@@ -406,4 +406,111 @@ describe('Dashboard & Subscriptions', () => {
       status: 'Active',
     });
   });
+
+  it('starts dashboard and price-changes in parallel with auth/me and defers categories/payment-methods', async () => {
+    let resolveMe!: (value: Response) => void;
+    const mePromise = new Promise<Response>((resolve) => {
+      resolveMe = resolve;
+    });
+    const requestedUrls: string[] = [];
+
+    const fetchMock = vi.fn().mockImplementation(async (input: string | URL) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url === '/api/v1/auth/me') {
+        return mePromise;
+      }
+      if (url === '/api/v1/dashboard') {
+        return mockJsonResponse(sampleDashboard);
+      }
+      if (url === '/api/v1/price-changes') {
+        return mockJsonResponse([]);
+      }
+      return mockJsonResponse([], 200);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+
+    // Even before /auth/me resolves, dashboard and price-changes are already in flight.
+    await waitFor(() => {
+      expect(requestedUrls).toContain('/api/v1/auth/me');
+      expect(requestedUrls).toContain('/api/v1/dashboard');
+      expect(requestedUrls).toContain('/api/v1/price-changes');
+    });
+
+    resolveMe(mockJsonResponse(sampleUser));
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+
+    expect(requestedUrls).not.toContain('/api/v1/categories');
+    expect(requestedUrls).not.toContain('/api/v1/payment-methods');
+  });
+
+  it('optimistically updates review and delete on Subscriptions and rolls back on 500', async () => {
+    let resolveReview!: (value: Response) => void;
+    const reviewPromise = new Promise<Response>((resolve) => {
+      resolveReview = resolve;
+    });
+    let resolveDelete!: (value: Response) => void;
+    const deletePromise = new Promise<Response>((resolve) => {
+      resolveDelete = resolve;
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/me') {
+          return mockJsonResponse(sampleUser);
+        }
+        if (url === '/api/v1/dashboard') {
+          return mockJsonResponse(sampleDashboard);
+        }
+        if (url === '/api/v1/price-changes') {
+          return mockJsonResponse([]);
+        }
+        if (url === '/api/v1/categories') {
+          return mockJsonResponse(sampleCategories);
+        }
+        if (url === '/api/v1/subscriptions/sub-netflix/review' && init?.method === 'POST') {
+          return reviewPromise;
+        }
+        if (url === '/api/v1/subscriptions/sub-netflix' && init?.method === 'DELETE') {
+          return deletePromise;
+        }
+        if (url.startsWith('/api/v1/subscriptions')) {
+          return mockJsonResponse(sampleSubscriptions);
+        }
+        return mockJsonResponse({}, 404);
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Subscriptions' }));
+    const subsSection = await screen.findByRole('region', { name: 'Subscriptions' });
+    expect(await within(subsSection).findByText('Netflix')).toBeInTheDocument();
+
+    // Optimistic review toggle -> rollback on 500
+    const reviewButtons = within(subsSection).getAllByRole('button', { name: 'Flag for review' });
+    fireEvent.click(reviewButtons[0]);
+    expect(await within(subsSection).findByText('Under review')).toBeInTheDocument();
+
+    resolveReview(mockJsonResponse({ title: 'Boom' }, 500));
+    await waitFor(() => {
+      expect(within(subsSection).queryByText('Under review')).not.toBeInTheDocument();
+    });
+
+    // Optimistic delete -> rollback on 500 with row alert
+    fireEvent.click(within(subsSection).getAllByRole('button', { name: 'Delete Netflix' })[0]);
+    fireEvent.click(
+      within(subsSection).getAllByRole('button', { name: 'Confirm deleting Netflix' })[0],
+    );
+    await waitFor(() => {
+      expect(within(subsSection).queryByText('Netflix')).not.toBeInTheDocument();
+    });
+
+    resolveDelete(mockJsonResponse({ title: 'Boom' }, 500));
+    expect(await within(subsSection).findByText('Netflix')).toBeInTheDocument();
+    expect(await within(subsSection).findByRole('alert')).toBeInTheDocument();
+  });
 });

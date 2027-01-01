@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { apiRequest } from './client';
-import type { BudgetSummaryResponse } from './coreTypes';
+import type { BudgetSummaryResponse, DashboardResponse } from './coreTypes';
 import { PRICE_HISTORY_QUERY_KEYS } from './priceHistory';
 import { CORE_QUERY_KEYS } from './subscriptions';
 
@@ -192,6 +192,11 @@ export function useSettlementsQuery(
   });
 }
 
+interface SettlementOptimisticContext {
+  previousSettlements: Array<[QueryKey, SettlementsListResponse | undefined]>;
+  previousDashboard: DashboardResponse | undefined;
+}
+
 export function useUpdateSettlementMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -200,7 +205,85 @@ export function useUpdateSettlementMutation() {
         method: 'PATCH',
         body: { isPaid },
       }),
-    onSuccess: () => {
+    onMutate: async ({ id, isPaid }): Promise<SettlementOptimisticContext> => {
+      await queryClient.cancelQueries({ queryKey: ['settlements'] });
+      await queryClient.cancelQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+
+      const previousSettlements = queryClient.getQueriesData<SettlementsListResponse>({
+        queryKey: ['settlements'],
+      });
+      const previousDashboard = queryClient.getQueryData<DashboardResponse>(
+        CORE_QUERY_KEYS.dashboard,
+      );
+
+      let matched: ShareSettlement | undefined;
+      for (const [queryKey, response] of previousSettlements) {
+        if (!response) {
+          continue;
+        }
+        const item = response.items.find((entry) => entry.id === id);
+        if (!item) {
+          continue;
+        }
+        if (!matched) {
+          matched = item;
+        }
+        const params =
+          queryKey.length > 1 && typeof queryKey[1] === 'object' && queryKey[1] !== null
+            ? (queryKey[1] as { unpaidOnly?: boolean })
+            : undefined;
+        const statusChanged = item.isPaid !== isPaid;
+        const deltaCount = statusChanged ? (isPaid ? -1 : 1) : 0;
+        const deltaTotal = statusChanged ? (isPaid ? -item.amountBase : item.amountBase) : 0;
+        const items =
+          params?.unpaidOnly && isPaid
+            ? response.items.filter((entry) => entry.id !== id)
+            : response.items.map((entry) => (entry.id === id ? { ...entry, isPaid } : entry));
+
+        queryClient.setQueryData<SettlementsListResponse>(queryKey, {
+          ...response,
+          pendingCount: Math.max(0, response.pendingCount + deltaCount),
+          pendingTotalBase: Math.max(
+            0,
+            Math.round((response.pendingTotalBase + deltaTotal) * 100) / 100,
+          ),
+          items,
+        });
+      }
+
+      if (previousDashboard && matched && matched.isPaid !== isPaid) {
+        const deltaCount = isPaid ? -1 : 1;
+        const deltaTotal = isPaid ? -matched.amountBase : matched.amountBase;
+        queryClient.setQueryData<DashboardResponse>(CORE_QUERY_KEYS.dashboard, {
+          ...previousDashboard,
+          pendingSettlementsCount: Math.max(
+            0,
+            (previousDashboard.pendingSettlementsCount ?? 0) + deltaCount,
+          ),
+          pendingSettlementsTotal: Math.max(
+            0,
+            Math.round(((previousDashboard.pendingSettlementsTotal ?? 0) + deltaTotal) * 100) / 100,
+          ),
+        });
+      }
+
+      return { previousSettlements, previousDashboard };
+    },
+    onError: (_error, _variables, context) => {
+      if (!context) {
+        return;
+      }
+      for (const [queryKey, data] of context.previousSettlements) {
+        queryClient.setQueryData<SettlementsListResponse | undefined>(queryKey, data);
+      }
+      if (context.previousDashboard !== undefined) {
+        queryClient.setQueryData<DashboardResponse>(
+          CORE_QUERY_KEYS.dashboard,
+          context.previousDashboard,
+        );
+      }
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['settlements'] });
       void queryClient.invalidateQueries({ queryKey: ['payment-records'] });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });

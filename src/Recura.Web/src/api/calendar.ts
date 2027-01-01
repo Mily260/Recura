@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './client';
 
 export type CalendarItemKind = 'Paid' | 'Upcoming' | 'TrialEnd';
@@ -45,6 +45,7 @@ export function useCalendarQuery(month: string) {
     queryKey: CALENDAR_QUERY_KEYS.month(month),
     queryFn: ({ signal }) =>
       apiRequest<CalendarResponse>(`/api/v1/calendar?month=${month}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

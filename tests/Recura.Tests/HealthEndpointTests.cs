@@ -101,6 +101,47 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
         Assert.True(paths.TryGetProperty("/api/v1/health", out _));
     }
 
+    [Fact]
+    public async Task StaticAssetsAndSpaFallbackEmitExpectedCacheControlHeaders()
+    {
+        string tempWebRoot = Path.Combine(Path.GetTempPath(), $"recura-webroot-{Guid.NewGuid():N}");
+        string assetsDir = Path.Combine(tempWebRoot, "assets");
+        Directory.CreateDirectory(assetsDir);
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(tempWebRoot, "index.html"), "<!doctype html><title>Recura</title>");
+            await File.WriteAllTextAsync(Path.Combine(tempWebRoot, "registerSW.js"), "// sw");
+            await File.WriteAllTextAsync(Path.Combine(tempWebRoot, "theme-init.js"), "// theme");
+            await File.WriteAllTextAsync(Path.Combine(assetsDir, "app-abc123.js"), "// bundle");
+
+            using WebApplicationFactory<Program> staticFactory = _factory.WithWebHostBuilder(builder =>
+                builder.UseWebRoot(tempWebRoot));
+
+            using HttpClient client = staticFactory.CreateClient();
+
+            HttpResponseMessage hashedAsset = await client.GetAsync(new Uri("/assets/app-abc123.js", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, hashedAsset.StatusCode);
+            Assert.Equal("public, max-age=31536000, immutable", hashedAsset.Headers.CacheControl?.ToString());
+
+            HttpResponseMessage registerSw = await client.GetAsync(new Uri("/registerSW.js", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, registerSw.StatusCode);
+            Assert.Equal("no-cache", registerSw.Headers.CacheControl?.ToString());
+
+            HttpResponseMessage themeInit = await client.GetAsync(new Uri("/theme-init.js", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, themeInit.StatusCode);
+            Assert.Equal("public, max-age=86400", themeInit.Headers.CacheControl?.ToString());
+
+            HttpResponseMessage spaRoute = await client.GetAsync(new Uri("/subscriptions", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, spaRoute.StatusCode);
+            Assert.Equal("no-cache", spaRoute.Headers.CacheControl?.ToString());
+        }
+        finally
+        {
+            Directory.Delete(tempWebRoot, recursive: true);
+        }
+    }
+
     private sealed class ThrowingRouteStartupFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>

@@ -40,10 +40,11 @@ export const PRICE_HISTORY_QUERY_KEYS = {
   subscription: (id: string) => ['price-history', 'subscription', id] as const,
 };
 
-export function usePriceChangesQuery() {
+export function usePriceChangesQuery(enabled = true) {
   return useQuery({
     queryKey: PRICE_HISTORY_QUERY_KEYS.changes,
     queryFn: ({ signal }) => apiRequest<PriceChangeSummary[]>('/api/v1/price-changes', { signal }),
+    enabled,
     staleTime: 60_000,
     retry: false,
   });

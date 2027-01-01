@@ -345,21 +345,52 @@ if (catalogIconsDir is not null)
     {
         FileProvider = new PhysicalFileProvider(catalogIconsDir),
         RequestPath = "/catalog/icons",
+        OnPrepareResponse = context =>
+            context.Context.Response.Headers.CacheControl = "public, max-age=86400",
     });
 }
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ApplyStaticCacheHeaders,
+});
 
 // Return 404 for unknown API paths instead of falling through to SPA index.html (HTTP 200).
 app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
 
 if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html")))
 {
-    app.MapFallbackToFile("index.html");
+    app.MapFallbackToFile("index.html", new StaticFileOptions
+    {
+        OnPrepareResponse = ApplyStaticCacheHeaders,
+    });
 }
 
 await app.RunAsync();
+
+static void ApplyStaticCacheHeaders(Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext context)
+{
+    PathString path = context.Context.Request.Path;
+    IHeaderDictionary headers = context.Context.Response.Headers;
+
+    if (path.StartsWithSegments("/assets", StringComparison.OrdinalIgnoreCase))
+    {
+        headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+    else if (path.Equals("/index.html", StringComparison.OrdinalIgnoreCase) ||
+             path.Equals("/sw.js", StringComparison.OrdinalIgnoreCase) ||
+             path.Equals("/registerSW.js", StringComparison.OrdinalIgnoreCase) ||
+             path.Equals("/sw-push.js", StringComparison.OrdinalIgnoreCase) ||
+             path.Equals("/site.webmanifest", StringComparison.OrdinalIgnoreCase))
+    {
+        headers.CacheControl = "no-cache";
+    }
+    else
+    {
+        headers.CacheControl = "public, max-age=86400";
+    }
+}
 
 static void AddFixedRateLimitPolicy(
     Microsoft.AspNetCore.RateLimiting.RateLimiterOptions options,

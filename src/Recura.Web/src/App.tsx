@@ -23,7 +23,8 @@ import { useLogoutMutation, useMeQuery, useUpdateProfileMutation } from './api/a
 import type { UserProfile } from './api/authTypes';
 import { isUnauthorizedError, readJwtSubject } from './api/client';
 import type { Subscription } from './api/coreTypes';
-import { useCategoriesQuery, usePaymentMethodsQuery } from './api/subscriptions';
+import { usePriceChangesQuery } from './api/priceHistory';
+import { useCategoriesQuery, useDashboardQuery, usePaymentMethodsQuery } from './api/subscriptions';
 import { clearTokens, getTokens, subscribeTokens } from './api/tokenStorage';
 import { RecuraLogo } from './components/RecuraLogo';
 import { AuthScreen } from './features/auth/AuthScreen';
@@ -32,20 +33,31 @@ import { SubscriptionsPage } from './features/subscriptions/SubscriptionsPage';
 import { usePwaStatus } from './hooks/usePwaStatus';
 import { useTheme, type ThemePreference } from './hooks/useTheme';
 
-const AnalyticsPage = lazy(() =>
-  import('./features/analytics/AnalyticsPage').then((mod) => ({ default: mod.AnalyticsPage })),
-);
-const CalendarPage = lazy(() =>
-  import('./features/calendar/CalendarPage').then((mod) => ({ default: mod.CalendarPage })),
-);
-const SettingsPage = lazy(() =>
-  import('./features/settings/SettingsPage').then((mod) => ({ default: mod.SettingsPage })),
-);
-const SubscriptionModal = lazy(() =>
+const loadAnalyticsPage = () =>
+  import('./features/analytics/AnalyticsPage').then((mod) => ({ default: mod.AnalyticsPage }));
+const loadCalendarPage = () =>
+  import('./features/calendar/CalendarPage').then((mod) => ({ default: mod.CalendarPage }));
+const loadSettingsPage = () =>
+  import('./features/settings/SettingsPage').then((mod) => ({ default: mod.SettingsPage }));
+const loadSubscriptionModal = () =>
   import('./features/subscriptions/SubscriptionModal').then((mod) => ({
     default: mod.SubscriptionModal,
-  })),
-);
+  }));
+
+const AnalyticsPage = lazy(loadAnalyticsPage);
+const CalendarPage = lazy(loadCalendarPage);
+const SettingsPage = lazy(loadSettingsPage);
+const SubscriptionModal = lazy(loadSubscriptionModal);
+
+function prefetchView(view: AppView): void {
+  if (view === 'calendar') {
+    void loadCalendarPage();
+  } else if (view === 'analytics') {
+    void loadAnalyticsPage();
+  } else if (view === 'settings') {
+    void loadSettingsPage();
+  }
+}
 
 const PRIVACY_MODE_STORAGE_KEY = 'recura.privacyMode';
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
@@ -158,10 +170,9 @@ function AuthenticatedShell({
   const updateProfileMutation = useUpdateProfileMutation();
   const { isOnline, canInstall, promptInstall } = usePwaStatus();
 
-  const categoriesQuery = useCategoriesQuery();
-  const paymentMethodsQuery = usePaymentMethodsQuery();
-
   const [modalOpen, setModalOpen] = useState(false);
+  const categoriesQuery = useCategoriesQuery(modalOpen);
+  const paymentMethodsQuery = usePaymentMethodsQuery(modalOpen);
   const [modalInitialTab, setModalInitialTab] = useState<'catalog' | 'form'>('catalog');
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [underReviewFocusTick, setUnderReviewFocusTick] = useState(0);
@@ -347,6 +358,8 @@ function AuthenticatedShell({
 
             <button
               type="button"
+              onMouseEnter={() => void loadSubscriptionModal()}
+              onFocus={() => void loadSubscriptionModal()}
               onClick={() => openAddModal('catalog')}
               className="ui-btn-primary w-full"
             >
@@ -362,6 +375,8 @@ function AuthenticatedShell({
                     key={id}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
+                    onMouseEnter={() => prefetchView(id)}
+                    onFocus={() => prefetchView(id)}
                     onClick={() => onChangeView(id)}
                     className={`flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors ${
                       isActive
@@ -507,6 +522,8 @@ function AuthenticatedShell({
             <button
               type="button"
               aria-label={t('nav.addQuickAria')}
+              onMouseEnter={() => void loadSubscriptionModal()}
+              onFocus={() => void loadSubscriptionModal()}
               onClick={() => openAddModal('catalog')}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ui-accent)] transition-colors hover:bg-[var(--ui-accent-soft)]"
             >
@@ -658,6 +675,8 @@ function AuthenticatedShell({
                 key={id}
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
+                onMouseEnter={() => prefetchView(id)}
+                onFocus={() => prefetchView(id)}
                 onClick={() => onChangeView(id)}
                 className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors min-[360px]:text-[11px] ${
                   isActive
@@ -688,7 +707,14 @@ export function App() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const tokens = useSyncExternalStore(subscribeTokens, getTokens);
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    typeof window !== 'undefined' ? parseViewFromPath(window.location.pathname) : 'overview',
+  );
   const meQuery = useMeQuery(tokens !== null);
+  useDashboardQuery(tokens !== null && activeView === 'overview');
+  usePriceChangesQuery(
+    tokens !== null && (activeView === 'overview' || activeView === 'subscriptions'),
+  );
   const sessionSubject = tokens ? readJwtSubject(tokens.accessToken) : null;
   const prevSessionSubjectRef = useRef<string | null>(sessionSubject);
   const prevUserIdRef = useRef<string | null>(null);
@@ -743,9 +769,6 @@ export function App() {
     prevUserIdRef.current = userId;
   }, [meQuery.data?.id, queryClient]);
 
-  const [activeView, setActiveView] = useState<AppView>(() =>
-    typeof window !== 'undefined' ? parseViewFromPath(window.location.pathname) : 'overview',
-  );
   const [privacyMode, setPrivacyMode] = useState<boolean>(readInitialPrivacyMode);
 
   useEffect(() => {

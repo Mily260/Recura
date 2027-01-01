@@ -1,4 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { apiRequest } from './client';
 import type {
   CatalogService,
@@ -49,10 +56,11 @@ function buildCatalogUrl(q: string): string {
   return `/api/v1/catalog?${params.toString()}`;
 }
 
-export function useDashboardQuery() {
+export function useDashboardQuery(enabled = true) {
   return useQuery({
     queryKey: CORE_QUERY_KEYS.dashboard,
     queryFn: ({ signal }) => apiRequest<DashboardResponse>('/api/v1/dashboard', { signal }),
+    enabled,
   });
 }
 
@@ -105,6 +113,80 @@ export function useUpdateSubscriptionMutation() {
   });
 }
 
+interface SubscriptionOptimisticContext {
+  previousSubscriptions: Array<[QueryKey, Subscription[] | undefined]>;
+  previousDashboard: DashboardResponse | undefined;
+}
+
+function getSubscriptionFiltersFromKey(queryKey: QueryKey): SubscriptionFilters | undefined {
+  if (queryKey.length > 1 && typeof queryKey[1] === 'object' && queryKey[1] !== null) {
+    return queryKey[1] as SubscriptionFilters;
+  }
+  return undefined;
+}
+
+function restoreSubscriptionSnapshots(
+  queryClient: QueryClient,
+  context: SubscriptionOptimisticContext | undefined,
+): void {
+  if (!context) {
+    return;
+  }
+  for (const [queryKey, data] of context.previousSubscriptions) {
+    queryClient.setQueryData<Subscription[] | undefined>(queryKey, data);
+  }
+  if (context.previousDashboard !== undefined) {
+    queryClient.setQueryData<DashboardResponse>(
+      CORE_QUERY_KEYS.dashboard,
+      context.previousDashboard,
+    );
+  }
+}
+
+async function patchSubscriptionReviewOptimistically(
+  queryClient: QueryClient,
+  id: string,
+  isUnderReview: boolean,
+): Promise<SubscriptionOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+  await queryClient.cancelQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+
+  const previousSubscriptions = queryClient.getQueriesData<Subscription[]>({
+    queryKey: CORE_QUERY_KEYS.subscriptions,
+  });
+  const previousDashboard = queryClient.getQueryData<DashboardResponse>(CORE_QUERY_KEYS.dashboard);
+
+  let matched: Subscription | undefined;
+  for (const [queryKey, rows] of previousSubscriptions) {
+    if (!rows) {
+      continue;
+    }
+    if (!matched) {
+      matched = rows.find((sub) => sub.id === id);
+    }
+    const filters = getSubscriptionFiltersFromKey(queryKey);
+    const updated = rows
+      .map((sub) => (sub.id === id && sub.status !== 'Cancelled' ? { ...sub, isUnderReview } : sub))
+      .filter((sub) => !(filters?.underReview === true && !sub.isUnderReview));
+    queryClient.setQueryData<Subscription[]>(queryKey, updated);
+  }
+
+  if (
+    previousDashboard &&
+    matched &&
+    (matched.status === 'Active' || matched.status === 'Trial') &&
+    Boolean(matched.isUnderReview) !== isUnderReview
+  ) {
+    const delta = isUnderReview ? 1 : -1;
+    queryClient.setQueryData<DashboardResponse>(CORE_QUERY_KEYS.dashboard, {
+      ...previousDashboard,
+      underReviewCount: Math.max(0, (previousDashboard.underReviewCount ?? 0) + delta),
+    });
+  }
+
+  return { previousSubscriptions, previousDashboard };
+}
+
 export function useDeleteSubscriptionMutation() {
   const queryClient = useQueryClient();
 
@@ -113,7 +195,57 @@ export function useDeleteSubscriptionMutation() {
       apiRequest<void>(`/api/v1/subscriptions/${id}`, {
         method: 'DELETE',
       }),
-    onSuccess: () => {
+    onMutate: async (id): Promise<SubscriptionOptimisticContext> => {
+      await queryClient.cancelQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
+      await queryClient.cancelQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
+
+      const previousSubscriptions = queryClient.getQueriesData<Subscription[]>({
+        queryKey: CORE_QUERY_KEYS.subscriptions,
+      });
+      const previousDashboard = queryClient.getQueryData<DashboardResponse>(
+        CORE_QUERY_KEYS.dashboard,
+      );
+
+      let removed: Subscription | undefined;
+      for (const [queryKey, rows] of previousSubscriptions) {
+        if (!rows) {
+          continue;
+        }
+        if (!removed) {
+          removed = rows.find((sub) => sub.id === id);
+        }
+        queryClient.setQueryData<Subscription[]>(
+          queryKey,
+          rows.filter((sub) => sub.id !== id),
+        );
+      }
+
+      if (previousDashboard && removed) {
+        const isActive = removed.status === 'Active';
+        const isTrial = removed.status === 'Trial';
+        const wasCountedReview = (isActive || isTrial) && Boolean(removed.isUnderReview);
+        queryClient.setQueryData<DashboardResponse>(CORE_QUERY_KEYS.dashboard, {
+          ...previousDashboard,
+          activeSubscriptionsCount: Math.max(
+            0,
+            previousDashboard.activeSubscriptionsCount - (isActive ? 1 : 0),
+          ),
+          trialSubscriptionsCount: Math.max(
+            0,
+            previousDashboard.trialSubscriptionsCount - (isTrial ? 1 : 0),
+          ),
+          underReviewCount: wasCountedReview
+            ? Math.max(0, (previousDashboard.underReviewCount ?? 0) - 1)
+            : previousDashboard.underReviewCount,
+        });
+      }
+
+      return { previousSubscriptions, previousDashboard };
+    },
+    onError: (_error, _id, context) => {
+      restoreSubscriptionSnapshots(queryClient, context);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
@@ -133,7 +265,12 @@ export function useSetSubscriptionReviewMutation() {
         method: 'POST',
         body: { isUnderReview },
       }),
-    onSuccess: () => {
+    onMutate: ({ id, isUnderReview }) =>
+      patchSubscriptionReviewOptimistically(queryClient, id, isUnderReview),
+    onError: (_error, _variables, context) => {
+      restoreSubscriptionSnapshots(queryClient, context);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });
@@ -149,7 +286,11 @@ export function useConfirmSubscriptionAuditMutation() {
       apiRequest<Subscription>(`/api/v1/subscriptions/${id}/audit-confirm`, {
         method: 'POST',
       }),
-    onSuccess: () => {
+    onMutate: (id) => patchSubscriptionReviewOptimistically(queryClient, id, false),
+    onError: (_error, _id, context) => {
+      restoreSubscriptionSnapshots(queryClient, context);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.subscriptions });
       void queryClient.invalidateQueries({ queryKey: CORE_QUERY_KEYS.dashboard });
       void queryClient.invalidateQueries({ queryKey: ['analytics'] });

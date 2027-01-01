@@ -1,25 +1,63 @@
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getNumberFormatter(
+  locale: string,
+  options: Intl.NumberFormatOptions,
+  cacheKey: string,
+): Intl.NumberFormat {
+  let formatter = numberFormatters.get(cacheKey);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    numberFormatters.set(cacheKey, formatter);
+  }
+  return formatter;
+}
+
+export function getDateFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  cacheKey: string,
+): Intl.DateTimeFormat {
+  let formatter = dateFormatters.get(cacheKey);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormatters.set(cacheKey, formatter);
+  }
+  return formatter;
+}
+
 export function formatMoney(amount: number, currency: string, locale: string): string {
   const intlLocale = locale.toLowerCase().startsWith('pl') ? 'pl-PL' : 'en-US';
+  const normalizedCurrency = currency.toUpperCase();
   try {
-    return new Intl.NumberFormat(intlLocale, {
-      style: 'currency',
-      currency: currency.toUpperCase(),
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-      useGrouping: true,
-    }).format(amount);
+    return getNumberFormatter(
+      intlLocale,
+      {
+        style: 'currency',
+        currency: normalizedCurrency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: true,
+      },
+      `currency:${intlLocale}:${normalizedCurrency}`,
+    ).format(amount);
   } catch {
-    return `${amount.toFixed(2)} ${currency.toUpperCase()}`;
+    return `${amount.toFixed(2)} ${normalizedCurrency}`;
   }
 }
 
 export function formatPercent(value: number, locale: string, maximumFractionDigits = 1): string {
   const intlLocale = locale.toLowerCase().startsWith('pl') ? 'pl-PL' : 'en-US';
-  return new Intl.NumberFormat(intlLocale, {
-    style: 'percent',
-    minimumFractionDigits: 0,
-    maximumFractionDigits,
-  }).format(value / 100);
+  return getNumberFormatter(
+    intlLocale,
+    {
+      style: 'percent',
+      minimumFractionDigits: 0,
+      maximumFractionDigits,
+    },
+    `percent:${intlLocale}:${maximumFractionDigits}`,
+  ).format(value / 100);
 }
 
 export function formatDateOnly(dateIso: string, locale: string): string {
@@ -35,12 +73,16 @@ export function formatDateOnly(dateIso: string, locale: string): string {
 
   // Use UTC midnight so DateOnly values never shift across timezones.
   const date = new Date(Date.UTC(year, month - 1, day));
-  return new Intl.DateTimeFormat(intlLocale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return getDateFormatter(
+    intlLocale,
+    {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    },
+    `date-only:${intlLocale}`,
+  ).format(date);
 }
 
 export function formatShortDate(dateIso: string, locale: string): string {
@@ -55,11 +97,15 @@ export function formatShortDate(dateIso: string, locale: string): string {
   const intlLocale = locale.toLowerCase().startsWith('pl') ? 'pl-PL' : 'en-US';
 
   const date = new Date(Date.UTC(year, month - 1, day));
-  return new Intl.DateTimeFormat(intlLocale, {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return getDateFormatter(
+    intlLocale,
+    {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    },
+    `short-date:${intlLocale}`,
+  ).format(date);
 }
 
 export function formatDateTimeUtc(dateIso: string, locale: string, timezone?: string): string {
@@ -68,23 +114,32 @@ export function formatDateTimeUtc(dateIso: string, locale: string, timezone?: st
     return dateIso;
   }
   const intlLocale = locale.toLowerCase().startsWith('pl') ? 'pl-PL' : 'en-US';
+  const tz = timezone || undefined;
   try {
-    return new Intl.DateTimeFormat(intlLocale, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: timezone || undefined,
-    }).format(parsed);
+    return getDateFormatter(
+      intlLocale,
+      {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: tz,
+      },
+      `datetime:${intlLocale}:${tz ?? 'local'}`,
+    ).format(parsed);
   } catch {
-    return new Intl.DateTimeFormat(intlLocale, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(parsed);
+    return getDateFormatter(
+      intlLocale,
+      {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      },
+      `datetime:${intlLocale}:local`,
+    ).format(parsed);
   }
 }
 
@@ -92,12 +147,16 @@ export function getTodayDateInTimeZone(timezone?: string): string {
   const now = new Date();
   if (timezone) {
     try {
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        timeZone: timezone,
-      }).formatToParts(now);
+      const parts = getDateFormatter(
+        'en-CA',
+        {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          timeZone: timezone,
+        },
+        `iso-today:${timezone}`,
+      ).formatToParts(now);
       const year = parts.find((part) => part.type === 'year')?.value;
       const month = parts.find((part) => part.type === 'month')?.value;
       const day = parts.find((part) => part.type === 'day')?.value;

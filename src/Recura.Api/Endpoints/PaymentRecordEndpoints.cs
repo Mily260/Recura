@@ -487,10 +487,16 @@ public static class PaymentRecordEndpoints
             return Results.Unauthorized();
         }
 
-        List<PaymentRecord> records = await dbContext.PaymentRecords
+        List<PriceChangeRecord> records = await dbContext.PaymentRecords
             .AsNoTracking()
-            .Include(pr => pr.Subscription)
             .Where(pr => pr.UserId == userId && pr.Subscription.DeletedAt == null)
+            .Select(pr => new PriceChangeRecord(
+                pr.SubscriptionId,
+                pr.Subscription.Name,
+                pr.BillingDate,
+                pr.AmountOriginal,
+                pr.CurrencyOriginal,
+                pr.CreatedAt))
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(PriceHistoryCalculator.ComputeLatestChanges(records));

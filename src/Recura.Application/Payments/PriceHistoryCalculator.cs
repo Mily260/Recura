@@ -2,6 +2,14 @@ using Recura.Domain.Payments;
 
 namespace Recura.Application.Payments;
 
+public sealed record PriceChangeRecord(
+    Guid SubscriptionId,
+    string SubscriptionName,
+    DateOnly BillingDate,
+    decimal AmountOriginal,
+    string CurrencyOriginal,
+    DateTimeOffset CreatedAt);
+
 public static class PriceHistoryCalculator
 {
     public static SubscriptionPriceHistoryResponse ComputeForSubscription(
@@ -49,7 +57,14 @@ public static class PriceHistoryCalculator
             }
         }
 
-        PriceChangeSummary? latestChange = FindLatestChange(subscriptionId, subscriptionName, ordered);
+        List<PriceChangeRecord> projections = [.. ordered.Select(r => new PriceChangeRecord(
+            subscriptionId,
+            subscriptionName,
+            r.BillingDate,
+            r.AmountOriginal,
+            r.CurrencyOriginal,
+            r.CreatedAt))];
+        PriceChangeSummary? latestChange = FindLatestChange(subscriptionId, subscriptionName, projections);
 
         return new SubscriptionPriceHistoryResponse(
             subscriptionId,
@@ -66,14 +81,27 @@ public static class PriceHistoryCalculator
     {
         ArgumentNullException.ThrowIfNull(records);
 
+        return ComputeLatestChanges(records.Select(r => new PriceChangeRecord(
+            r.SubscriptionId,
+            r.Subscription?.Name ?? string.Empty,
+            r.BillingDate,
+            r.AmountOriginal,
+            r.CurrencyOriginal,
+            r.CreatedAt)));
+    }
+
+    public static IReadOnlyList<PriceChangeSummary> ComputeLatestChanges(IEnumerable<PriceChangeRecord> records)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+
         List<PriceChangeSummary> changes = [];
-        foreach (IGrouping<Guid, PaymentRecord> group in records.GroupBy(r => r.SubscriptionId))
+        foreach (IGrouping<Guid, PriceChangeRecord> group in records.GroupBy(r => r.SubscriptionId))
         {
-            List<PaymentRecord> ordered = [.. group
+            List<PriceChangeRecord> ordered = [.. group
                 .OrderBy(r => r.BillingDate)
                 .ThenBy(r => r.CreatedAt)];
 
-            string subscriptionName = ordered[0].Subscription?.Name ?? string.Empty;
+            string subscriptionName = ordered[0].SubscriptionName;
             PriceChangeSummary? latest = FindLatestChange(group.Key, subscriptionName, ordered);
             if (latest is not null)
             {
@@ -89,13 +117,13 @@ public static class PriceHistoryCalculator
     private static PriceChangeSummary? FindLatestChange(
         Guid subscriptionId,
         string subscriptionName,
-        List<PaymentRecord> ordered)
+        List<PriceChangeRecord> ordered)
     {
         PriceChangeSummary? latest = null;
         for (int i = 1; i < ordered.Count; i++)
         {
-            PaymentRecord prev = ordered[i - 1];
-            PaymentRecord curr = ordered[i];
+            PriceChangeRecord prev = ordered[i - 1];
+            PriceChangeRecord curr = ordered[i];
             string prevCurrency = prev.CurrencyOriginal.Trim().ToUpperInvariant();
             string currCurrency = curr.CurrencyOriginal.Trim().ToUpperInvariant();
 

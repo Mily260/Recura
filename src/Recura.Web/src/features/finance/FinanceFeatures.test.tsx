@@ -388,4 +388,92 @@ describe('Section 1 Finance features (Splits, Budgets, Contracts, Payment Overri
       );
     });
   });
+
+  it('optimistically hides settlement on mark paid and rolls back when server returns 500', async () => {
+    let rejectOrResolvePatch!: (value: Response) => void;
+    const patchPromise = new Promise<Response>((resolve) => {
+      rejectOrResolvePatch = resolve;
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/api/v1/dashboard')) {
+        return mockJson({
+          baseCurrency: 'PLN',
+          asOfDate: '2026-06-10',
+          exchangeRateDate: '2026-06-10',
+          missingCurrencies: [],
+          normalizedMonthlyTotal: 100,
+          normalizedYearlyTotal: 1200,
+          ownerNormalizedMonthlyTotal: 50,
+          ownerNormalizedYearlyTotal: 600,
+          hasSharedSubscriptions: true,
+          pendingSettlementsTotal: 50,
+          pendingSettlementsCount: 1,
+          currentMonthSpent: 40,
+          currentMonthRemaining: 60,
+          activeSubscriptionsCount: 1,
+          trialSubscriptionsCount: 0,
+          categoryBreakdown: [],
+          upcoming7Days: [],
+          upcoming30Days: [],
+        });
+      }
+      if (url.endsWith('/api/v1/price-changes')) {
+        return mockJson([]);
+      }
+      if (url.includes('/api/v1/settlements?unpaidOnly=true')) {
+        return mockJson({
+          baseCurrency: 'PLN',
+          pendingTotalBase: 50,
+          pendingCount: 1,
+          items: [
+            {
+              id: 'set-1',
+              paymentRecordId: 'pay-1',
+              subscriptionId: 'sub-1',
+              subscriptionName: 'Netflix Family',
+              billingDate: '2026-06-01',
+              participantName: 'Anna',
+              amountOriginal: 50,
+              currencyOriginal: 'PLN',
+              amountBase: 50,
+              currencyBase: 'PLN',
+              isPaid: false,
+              paidAt: null,
+            },
+          ],
+        });
+      }
+      if (url.endsWith('/api/v1/settlements/set-1') && init?.method === 'PATCH') {
+        return patchPromise;
+      }
+      return mockJson({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProviders(
+      <DashboardPage
+        user={TEST_USER}
+        privacyMode={false}
+        onAddSubscription={vi.fn()}
+        onAddManual={vi.fn()}
+        onNavigateSubscriptions={vi.fn()}
+      />,
+    );
+
+    const paidBtn = await screen.findByRole('button', { name: 'Paid' });
+    fireEvent.click(paidBtn);
+
+    // Immediately hidden before PATCH resolves.
+    await waitFor(() => {
+      expect(screen.queryByText('Pending reimbursements')).not.toBeInTheDocument();
+    });
+
+    // Server failure rolls back both dashboard count and settlement item.
+    rejectOrResolvePatch(mockJson({ title: 'Server error' }, 500));
+
+    expect(await screen.findByText('Pending reimbursements')).toBeInTheDocument();
+    expect(await screen.findByText('Anna')).toBeInTheDocument();
+  });
 });
