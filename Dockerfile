@@ -9,7 +9,7 @@ COPY src/Recura.Web/ ./
 RUN npm run build
 
 # Stage 2: Build and publish .NET 10 API
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS api-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS api-build
 WORKDIR /src
 
 COPY Directory.Build.props ./
